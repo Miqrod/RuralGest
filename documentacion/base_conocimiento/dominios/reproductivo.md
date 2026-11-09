@@ -1,640 +1,933 @@
-# Dominio Reproductivo
+# Dominio reproductivo
 
-> Este documento describe la arquitectura del dominio.
->
-> Los conceptos y reglas de negocio del modelo reproductivo se documentan en `documentacion/modelo/modelo_reproductivo.md`.
+## 1. Objetivo
 
-## Introducción
+El dominio reproductivo es responsable de interpretar y gestionar los procesos biológicos relacionados con la reproducción de los animales de una explotación ganadera.
 
-El dominio reproductivo es uno de los dominios especializados de la aplicación y es responsable de gestionar todo el conocimiento relacionado con el proceso reproductivo de los animales reproductores.
+Su responsabilidad no se limita a registrar eventos reproductivos. Debe mantener la coherencia entre los hechos biológicos registrados, los ciclos reproductivos, los estados derivados y las dependencias funcionales que se generan entre los animales.
 
-Su responsabilidad consiste en interpretar los eventos biológicos registrados para construir una representación coherente del estado reproductivo del animal y de la evolución de su ciclo reproductivo, proporcionando al resto del sistema una visión consistente, reutilizable y basada exclusivamente en hechos registrados.
+El dominio debe permitir:
 
-A diferencia del dominio ganadero, que representa la realidad física de la explotación, el dominio reproductivo modela únicamente el conocimiento necesario para gestionar la reproducción de aquellos animales que participan en dicho proceso.
+- Registrar e interpretar eventos reproductivos.
+- Gestionar la continuidad y finalización de los ciclos reproductivos.
+- Determinar la elegibilidad de los animales para realizar operaciones reproductivas.
+- Mantener la coherencia entre el historial reproductivo y el estado reproductivo actual.
+- Gestionar los vínculos funcionales entre madres y crías.
+- Generar información derivada para su consulta por el resto de la aplicación.
+- Proporcionar información para la revisión y el análisis de la actividad reproductiva.
 
-Este documento describe el propósito, alcance, principios y organización del dominio reproductivo.
+El objetivo es mantener las reglas biológicas y funcionales centralizadas, evitando que cada caso de uso tenga que interpretar por su cuenta las consecuencias de un evento.
 
-La representación de este conocimiento mediante entidades, relaciones, estados y estructuras de datos se documenta en `modelo/modelo_reproductivo.md`.
-
----
-
-# Índice
-
-1. Objetivo
-2. Alcance del dominio
-3. Conceptos fundamentales
-4. Principios del dominio
-5. Organización interna
-6. Componentes del dominio
-7. Relación con los Use Cases
-8. Relación con otros dominios
-9. Estado actual
-10. Evolución prevista
+El dominio reproductivo debe poder evolucionar incorporando nuevos eventos y reglas sin trasladar ese conocimiento a los casos de uso, la interfaz o la capa de persistencia.
 
 ---
 
-## Objetivo
+## 2. Alcance del dominio
 
-El dominio reproductivo encapsula todo el conocimiento relacionado con la gestión reproductiva de la explotación.
+El dominio reproductivo gestiona los procesos relacionados con la reproducción de los animales cuya finalidad productiva es la reproducción.
 
-Su finalidad es centralizar las reglas de negocio asociadas al ciclo reproductivo para que puedan ser reutilizadas por cualquier funcionalidad presente o futura, manteniendo separadas las decisiones de negocio de la infraestructura y de los casos de uso.
+Su ámbito incluye:
 
-Para ello implementa el patrón arquitectónico **Context → Rules → Projection (CRP)** definido en:
+- Ciclos reproductivos.
+- Estados reproductivos.
+- Eventos de Cubrición.
+- Confirmación de Gestación.
+- Parto.
+- Aborto.
+- Machorra.
+- Dependencia funcional madre-cría.
+- Finalización de los vínculos maternos mediante Destete u otras circunstancias.
+- Proyección del estado reproductivo.
+- Revisión reproductiva.
+- Consulta y analítica reproductiva.
+
+El dominio también debe interpretar las consecuencias reproductivas de determinados hechos que se originan en otros ámbitos del sistema, cuando estos afectan a la continuidad de los procesos reproductivos o a los vínculos entre animales.
+
+No es responsabilidad de este dominio:
+
+- Definir la clasificación productiva general de los animales.
+- Gestionar el ciclo de vida general del animal.
+- Definir el catálogo general de eventos del dominio ganadero.
+- Gestionar instalaciones y ubicaciones.
+- Gestionar las operaciones económicas derivadas de los eventos.
+- Resolver directamente la persistencia de los datos.
+
+Estas responsabilidades corresponden a otros dominios o capas de la aplicación.
+
+---
+
+## 3. Conceptos fundamentales
+
+### 3.1. Animal reproductor
+
+Un animal puede participar en el dominio reproductivo cuando su finalidad productiva es la reproducción.
+
+La clasificación productiva pertenece al dominio ganadero y se representa mediante `tipo_productivo`.
+
+El dominio reproductivo utiliza la propiedad derivada `es_reproductora` como condición de elegibilidad para iniciar nuevos procesos reproductivos.
+
+Esta propiedad:
+
+- Es de uso interno del backend.
+- Se deriva de `tipo_productivo = REPRODUCTORA`.
+- Solo puede ser verdadera para animales hembra.
+- No constituye un dato independiente que el usuario pueda modificar.
+
+Un ciclo reproductivo únicamente puede iniciarse para animales cuya finalidad productiva sea la reproducción.
+
+Sin embargo, un animal que deja de ser reproductor puede conservar un proceso reproductivo histórico pendiente de completar. En ese caso, podrá seguir participando en las operaciones necesarias para finalizarlo, aunque ya no cumpla la condición de reproductora.
+
+### 3.2. Ciclo reproductivo
+
+El ciclo reproductivo representa una unidad de seguimiento de la actividad reproductiva de un animal.
+
+Agrupa los eventos relacionados con un mismo proceso y permite conocer su evolución y desenlace.
+
+Un ciclo puede contener, entre otros:
+
+- Cubriciones.
+- Confirmaciones de gestación.
+- Partos.
+- Abortos.
+- Otros eventos relacionados con el proceso reproductivo.
+
+El ciclo no debe confundirse con el estado reproductivo actual del animal.
+
+Un animal puede encontrarse en un nuevo ciclo reproductivo mientras todavía mantiene dependencias maternas procedentes de un parto anterior.
+
+Por tanto, el historial de los ciclos y la situación reproductiva actual son dimensiones relacionadas, pero no equivalentes.
+
+### 3.3. Estado reproductivo
+
+El estado reproductivo representa la situación actual del animal dentro del proceso reproductivo.
+
+Los estados contemplados son:
+
+| Estado | Significado |
+|---|---|
+| `VACÍA` | Hembra reproductora sin gestación confirmada ni cubrición pendiente de resolución. |
+| `CUBIERTA` | Hembra con una cubrición registrada cuya gestación todavía no ha sido confirmada. |
+| `GESTANTE` | Hembra con gestación confirmada. |
+
+El estado reproductivo es una representación de la situación actual, no un sustituto del historial de eventos ni del ciclo reproductivo.
+
+**No existe un estado reproductivo `LACTANTE`.**
+
+La lactancia y la dependencia funcional de las crías se representan mediante los vínculos maternos, sin alterar el estado reproductivo de la madre.
+
+Después de un parto, la madre puede encontrarse en estado `VACÍA` y comenzar un nuevo ciclo reproductivo mientras conserva vínculos maternos activos procedentes del ciclo anterior.
+
+### 3.4. Resultado del ciclo
+
+El resultado representa el desenlace biológico del ciclo reproductivo.
+
+Entre los resultados contemplados se encuentran:
+
+- `parto`
+- `aborto`
+- `machorra`
+
+El resultado es un dato histórico del ciclo.
+
+Una vez establecido, es inmutable. La evolución posterior del animal o de sus crías no debe modificar retrospectivamente el resultado biológico registrado.
+
+El cierre del ciclo y su resultado son conceptos distintos:
+
+- El resultado describe cómo terminó el proceso biológico.
+- El cierre determina cuándo han finalizado las dependencias que mantienen abierto el ciclo.
+
+Por este motivo, un ciclo puede tener un resultado de parto y continuar abierto mientras existan vínculos maternos activos asociados a ese nacimiento.
+
+### 3.5. Vínculo funcional madre-cría
+
+El vínculo funcional madre-cría representa la dependencia de una cría respecto a su madre dentro del seguimiento reproductivo.
+
+Debe distinguirse de la genealogía.
+
+La genealogía es una relación histórica permanente que identifica quién es la madre de un animal.
+
+El vínculo funcional representa una dependencia operativa que puede finalizar a lo largo de la vida de la cría.
+
+Se utilizan conceptos distintos:
+
+- `madre_id`: identifica la madre biológica y conserva la relación genealógica.
+- `estado_vinculo_materno`: representa la situación funcional del vínculo.
+
+El vínculo funcional puede finalizar por diferentes circunstancias, entre ellas:
+
+- Destete.
+- Venta de la cría.
+- Muerte de la cría.
+- Venta de la madre.
+- Muerte de la madre.
+
+La finalización del vínculo no elimina ni modifica la genealogía.
+
+---
+
+## 4. Principios del dominio
+
+### 4.1. Los eventos representan los hechos
+
+Los eventos son la fuente de verdad del sistema.
+
+El dominio reproductivo interpreta los hechos registrados y determina sus consecuencias sobre los ciclos, los estados y las dependencias funcionales.
+
+No debe existir una modificación del estado reproductivo sin un hecho que justifique dicha modificación.
+
+### 4.2. Estado y proyección son información derivada
+
+Los estados y snapshots permiten consultar de forma eficiente la situación actual del animal.
+
+No sustituyen a los eventos.
+
+La información proyectada debe poder reproducirse a partir de los hechos registrados y de reglas de dominio deterministas.
+
+Una proyección no debe introducir información que no esté justificada por los hechos disponibles o por las reglas que los interpretan.
+
+### 4.3. Separación entre historial reproductivo y situación actual
+
+El historial reproductivo y la situación actual del animal deben mantenerse separados.
+
+Un evento puede pertenecer a un ciclo histórico aunque el animal ya se encuentre en otro ciclo.
+
+Esta separación es especialmente importante después del parto y durante el seguimiento de las crías.
+
+### 4.4. Los vínculos maternos tienen ciclo de vida propio
+
+La finalización de un vínculo materno no implica necesariamente que finalice el ciclo reproductivo actual de la madre.
+
+Del mismo modo, la apertura de un nuevo ciclo de la madre no finaliza automáticamente los vínculos maternos anteriores.
+
+Cada vínculo debe gestionarse de acuerdo con su propio hecho de finalización.
+
+### 4.5. No existen cierres temporales automáticos
+
+El cierre de un ciclo debe responder a condiciones funcionales y biológicas verificables.
+
+No se utilizarán mecanismos de cierre basados exclusivamente en el tiempo transcurrido.
+
+No existe un `TIMEOUT` que cierre automáticamente un ciclo por antigüedad.
+
+### 4.6. Las operaciones deben ser transaccionales
+
+Las operaciones que modifican el estado reproductivo deben ejecutarse de forma atómica.
+
+El evento, sus relaciones y las proyecciones afectadas deben persistirse de forma coherente.
+
+Si una operación no puede completarse íntegramente, no debe dejar modificaciones parciales.
+
+### 4.7. El dominio reproductivo no sustituye al dominio ganadero
+
+El dominio ganadero determina la clasificación productiva y gestiona el ciclo de vida general del animal.
+
+El dominio reproductivo interpreta los procesos biológicos y funcionales relacionados con la reproducción.
+
+Ambos dominios colaboran, pero mantienen responsabilidades diferenciadas.
+
+---
+
+## 5. Organización interna
+
+El dominio reproductivo se organiza conceptualmente siguiendo el patrón Context → Rules → Projection (CRP).
+
+Este patrón permite separar la información necesaria para interpretar una operación, las reglas que determinan su validez y comportamiento, y la información derivada que se ofrece al resto del sistema.
+
+La organización conceptual es:
 
 ```text
-documentacion/arquitectura/patterns/context-rules-projection.md
+Reproductive
+│
+├── Context
+│   └── ReproductiveContext
+│
+├── Rules
+│   ├── ReproductiveEligibilityRules
+│   ├── ReproductiveCycleRules
+│   └── ReproductiveProjection
+│
+├── Types
+│
+└── Events
 ```
 
-Este documento recoge exclusivamente las decisiones específicas del dominio reproductivo.
+Esta estructura representa la distribución de responsabilidades del dominio. No obliga a que todas las operaciones recorran exactamente los mismos componentes ni determina necesariamente la organización física de todos los archivos.
 
-Las reglas generales del patrón arquitectónico se documentan en el documento correspondiente.
+El patrón CRP es una referencia para mantener el conocimiento reproductivo centralizado y separado de la orquestación de los casos de uso.
 
----
+### 5.1. Flujo conceptual
 
-## Visión general del dominio
-
-El dominio reproductivo actúa como el núcleo de decisión de todas las funcionalidades relacionadas con la reproducción.
-
-Los casos de uso no implementan reglas reproductivas.
-
-Su única responsabilidad consiste en proporcionar al dominio la información necesaria para interpretar el evento solicitado y persistir posteriormente el resultado.
-
-```mermaid
-flowchart TD
-
-A[Usuario]
-
---> B[Acción de negocio]
-
-B --> C[Use Case]
-
-C --> D[ReproductiveContext]
-
-D --> E[ReproductiveRules]
-
-E --> F[Eventos]
-
-F --> G[ReproductiveProjection]
-
-G --> H[Snapshot reproductivo]
-```
-
-Este flujo resume el funcionamiento general del dominio y sirve como referencia para el resto del documento.
-
----
-
-# Alcance del dominio
-
-El dominio reproductivo es responsable de:
-
-- interpretar los eventos reproductivos registrados;
-- gestionar la evolución del ciclo reproductivo;
-- determinar el estado reproductivo observable del animal;
-- proyectar la información derivada necesaria para el resto del sistema;
-- encapsular todas las reglas de negocio relacionadas con la reproducción.
-
-No es responsable de:
-
-- representar animales, lotes o movimientos;
-- gestionar la persistencia de datos;
-- implementar casos de uso;
-- consultas SQL;
-- RPC;
-- infraestructura;
-- interfaz de usuario.
-
-Estas responsabilidades pertenecen a otros dominios o capas de la aplicación.
-
----
-
-# Conceptos fundamentales
-
-## Animal reproductor
-
-No todos los animales de la explotación forman parte del dominio reproductivo.
-
-Este dominio únicamente gestiona aquellos animales cuya finalidad productiva incluye la reproducción.
-
-La pertenencia al dominio reproductivo no depende únicamente de la capacidad biológica del animal, sino de una decisión de negocio tomada por la explotación.
-
----
-
-## Tipo productivo
-
-El acceso al dominio reproductivo comienza con una decisión de negocio.
-
-Un animal únicamente puede participar en el ciclo reproductivo cuando su **tipo_productivo** pasa a ser **REPRODUCTORA**.
-
-Esta decisión pertenece al dominio ganadero y determina la finalidad productiva del animal dentro de la explotación.
-
-Por tanto, la existencia del ciclo reproductivo no depende de la edad del animal, ni de su capacidad biológica para reproducirse, sino de la decisión explícita de utilizarlo como reproductor.
-
-El dominio reproductivo nunca toma esta decisión; únicamente la utiliza como condición de entrada.
-
----
-
-## Ciclo reproductivo
-
-El ciclo reproductivo constituye la unidad funcional principal del dominio.
-
-Agrupa todos los eventos que forman parte de un mismo proceso reproductivo y permite interpretar la evolución del animal a lo largo del tiempo como una única historia coherente.
-
-Un ciclo reproductivo únicamente puede existir para animales cuya finalidad productiva sea la reproducción.
-
----
-
-## Estado reproductivo
-
-El estado reproductivo representa el mayor nivel de conocimiento confirmado que el sistema posee sobre la situación reproductiva actual del animal.
-
-No pretende inferir la realidad biológica, sino reflejar exclusivamente los hechos registrados mediante eventos.
-
-Su valor es siempre consecuencia de la interpretación realizada por este dominio.
-
----
-
-# Relación con el modelo ganadero
-
-El dominio reproductivo amplía el conocimiento representado por el dominio ganadero.
-
-El dominio ganadero determina qué animales forman parte del proceso reproductivo mediante la asignación del tipo_productivo.
-
-A partir de ese momento, el dominio reproductivo pasa a gestionar la evolución del ciclo reproductivo de dicho animal.
-
-Ambos dominios comparten los mismos eventos físicos, pero cada uno los interpreta desde su propio ámbito de responsabilidad.
-
----
-
-# Principios del dominio
-
-Antes de definir las reglas concretas del dominio resulta importante comprender qué representa realmente este módulo.
-
-El dominio reproductivo no pretende reconstruir con exactitud la realidad biológica del animal.
-
-Su responsabilidad consiste en representar el mayor nivel de conocimiento confirmado que la explotación posee sobre dicha realidad en cada momento.
-
-Como consecuencia, el dominio acepta que la información disponible puede ser incompleta o incierta. Todas las decisiones, estados y proyecciones se construyen exclusivamente a partir de los hechos registrados, sin inventar acontecimientos ni completar información ausente mediante inferencias.
-
-Además de los principios generales definidos por la arquitectura del proyecto, el dominio reproductivo se rige por las siguientes reglas:
-
-- el ciclo reproductivo constituye la unidad funcional principal del dominio;
-- un animal únicamente puede participar en el dominio reproductivo cuando ha sido seleccionado como reproductor mediante `tipo_productivo = REPRODUCTORA`;
-- el dominio reproductivo nunca decide qué animales son reproductores; consume dicha decisión del dominio ganadero;
-- todo estado reproductivo deriva exclusivamente de eventos registrados;
-- el dominio representa el conocimiento confirmado disponible, no una reconstrucción completa de la realidad biológica;
-- la ausencia de información constituye una situación válida del dominio y nunca debe compensarse inventando eventos no registrados;
-- el dominio nunca realiza inferencias biológicas no respaldadas por hechos registrados;
-- la historia nunca se modifica;
-- las proyecciones nunca constituyen la fuente de verdad;
-- todas las reglas reproductivas deben permanecer centralizadas dentro de este dominio.
-- el dominio únicamente representa conocimiento confirmado.
-
-Las proyecciones podrán estimar información derivada (por ejemplo, fechas previstas), pero nunca crearán hechos biológicos inexistentes ni modificarán el historial de eventos registrado por el usuario.
-
-Estos principios deberán respetarse en todas las futuras ampliaciones del módulo reproductivo.
-
----
-
-# Organización interna
-
-El dominio reproductivo implementa el patrón arquitectónico **Context → Rules → Projection (CRP)**.
-
-La adopción de este patrón responde a la necesidad de encapsular un conjunto de reglas de negocio que evolucionan conjuntamente y son reutilizadas por múltiples casos de uso.
-
-La arquitectura del dominio se organiza en:
+Cuando una operación utiliza el patrón completo, su recorrido conceptual es:
 
 ```text
-Reproductive Domain
-    ↓
+Evento solicitado
+      ↓
 ReproductiveContext
-    ↓
-ReproductiveRules
-    ↓
-Domain Result
-    ↓
-ReproductiveProjection
-    ↓
-Snapshot reproductivo
-```
-
-Cada componente mantiene una única responsabilidad y colabora con el resto para interpretar los eventos reproductivos y construir el estado observable del dominio.
-
-Los principios generales del patrón CRP se documentan en:
-
-```text
-documentacion/arquitectura/patterns/context-rules-projection.md
-```
-
-En este documento únicamente se describen las particularidades de su aplicación al dominio reproductivo.
-
----
-
-# Componentes del dominio
-
-## Responsabilidad de cada componente
-
-| Componente | Responsabilidad     |
-| ---------- | ------------------- |
-| Context    | Reunir información  |
-| Rules      | Tomar decisiones    |
-| Projection | Construir snapshots |
-| Snapshot   | Optimizar lectura   |
-
-Las reglas del dominio utilizan las relaciones y estados derivados ya existentes en el modelo ganadero.
-
-En particular:
-
-* `madre_id` representa la relación genealógica permanente;
-* `estado_vinculo_materno` representa el estado derivado del vínculo funcional;
-* `tipo_productivo` permite identificar las crías que siguen perteneciendo a la etapa productiva `CRÍA`;
-* `estado_vital` permite determinar si una cría continúa viva y operativamente presente.
-
-El dominio reproductivo interpreta estas informaciones para determinar la continuidad del ciclo, pero no redefine el significado de dichas entidades o campos.
-
-
-## ReproductiveContext
-
-### Objetivo
-
-Reunir toda la información necesaria para interpretar correctamente un evento reproductivo.
-
-El Context representa el estado conocido del dominio antes de aplicar ninguna regla de negocio.
-
-Inicialmente podrá contener:
-
-* animal;
-* ciclo reproductivo activo;
-* último evento biológico;
-* evento solicitado;
-* crías con vínculo materno funcional relevante para el ciclo;
-* estado actual de los vínculos maternos.
-
-La información sobre los vínculos se obtiene a partir de `ANIMAL`.
-
-El dominio no introduce una entidad independiente para representar el vínculo madre-cría.
-
-La relación genealógica se mantiene mediante `madre_id`, mientras que `estado_vinculo_materno` proporciona el conocimiento derivado sobre la existencia actual del vínculo funcional.
-
-El Context debe proporcionar a las reglas la información necesaria para determinar si una operación afecta a uno o varios vínculos y si, después de aplicarla, permanece alguna dependencia funcional que permita mantener abierto el ciclo.
-
-El Context nunca:
-
-* interpreta reglas;
-* modifica estados;
-* calcula proyecciones;
-* persiste información.
-
-Su única responsabilidad consiste en proporcionar a las reglas todo el contexto necesario para tomar decisiones.
-
----
-
-### ReproductiveCycleRules
-
-Responsabilidad:
-
-Interpretar la evolución del ciclo reproductivo.
-
-Entre otras tareas:
-
-* apertura de ciclos;
-* reutilización de ciclos existentes;
-* determinación de la continuidad del ciclo;
-* finalización de ciclos;
-* interpretación de eventos biológicos;
-* determinación del estado reproductivo;
-* cálculo de la evolución del ciclo.
-
-### Continuidad del ciclo y vínculos maternos
-
-Cuando un ciclo ha alcanzado la fase posterior al Parto, su continuidad depende de la existencia de crías que mantengan una dependencia funcional activa de la madre.
-
-La regla de continuidad se basa en los vínculos maternos derivados del modelo `ANIMAL`.
-
-Conceptualmente:
-
-```text
-Existe al menos una cría:
-    tipo_productivo = CRÍA
-    estado_vital = VIVO
-    estado_vinculo_materno = ACTIVO
-        ↓
-    El ciclo continúa abierto
-```
-
-Cuando ya no existe ninguna cría que cumpla estas condiciones:
-
-```text
-0 vínculos maternos funcionalmente activos
-        ↓
-    El ciclo puede finalizar
-```
-
-La finalización del ciclo es una consecuencia derivada del estado de los vínculos y no constituye un evento independiente.
-
-### Creación del ciclo siguiente
-
-Cuando un ciclo finaliza, las reglas determinan si la reproductora continúa siendo elegible para participar en un nuevo ciclo.
-
-Si continúa siendo `REPRODUCTORA`, se crea inmediatamente el siguiente ciclo en estado `VACÍA`.
-
-La creación del nuevo ciclo tampoco constituye un evento del historial.
-
-El historial conserva únicamente los hechos registrados en la explotación.
-
-### Finalización individual de vínculos
-
-La finalización de un vínculo materno puede ser consecuencia de diferentes hechos registrados.
-
-Entre ellos se encuentran:
-
-* Destete;
-* Venta de una cría que mantiene un vínculo activo;
-* Muerte de una cría que mantiene un vínculo activo;
-* Venta de la madre;
-* Muerte de la madre.
-
-El dominio interpreta las consecuencias de estos hechos sobre los vínculos, pero no crea eventos artificiales para representar la finalización del vínculo.
-
-### Regla específica del Destete
-
-El Destete se inicia desde el contexto de la madre, pero afecta individualmente a las crías seleccionadas.
-
-La operación puede afectar a una, varias o todas las crías con vínculo activo.
-
-Para cada cría destetada:
-
-```text
-estado_vinculo_materno
-ACTIVO → FINALIZADO
-
-tipo_productivo
-CRÍA → RECRÍA
-```
-
-Ambos cambios forman parte de una única operación de negocio y deben persistirse de forma atómica.
-
-El Destete de una cría no implica por sí mismo el cierre del ciclo.
-
-El ciclo únicamente finaliza cuando, después de procesar el hecho, ya no existe ninguna cría que mantenga un vínculo funcional activo.
-
-### Vínculos ya finalizados
-
-Una vez que `estado_vinculo_materno = FINALIZADO`, los acontecimientos posteriores de esa cría no afectan al ciclo reproductivo de la madre.
-
-En particular, una cría que ya ha sido destetada y posteriormente es vendida o muere no debe volver a participar en las reglas de continuidad del ciclo.
-
-### TIMEOUT y discontinuidad temporal
-
-La finalización del ciclo por discontinuidad temporal queda fuera del alcance actual del dominio implementado.
-
-No existe un mecanismo automático de cierre por tiempo ni un evento `TIMEOUT`.
-
-La posible detección futura de discontinuidades temporales deberá evaluarse al registrar nuevos eventos reproductivos y no mediante un proceso temporal que genere eventos artificiales.
-
----
-
-### ReproductiveEligibilityRules
-
-Responsabilidad:
-
-Determinar si un evento reproductivo puede registrarse.
-
-Entre otras validaciones podrá comprobar:
-
-* elegibilidad del animal;
-* coherencia con el tipo productivo;
-* compatibilidad del estado actual;
-* restricciones biológicas;
-* coherencia del evento solicitado.
-
-Nunca modifica información.
-
-Nunca construye snapshots.
-
-Su única responsabilidad consiste en decidir si una operación es válida desde el punto de vista del dominio.
-
----
-
-### ReproductiveCycleRules
-
-Responsabilidad:
-
-Interpretar la evolución del ciclo reproductivo.
-
-Entre otras tareas:
-
-* apertura de ciclos;
-* reutilización de ciclos existentes;
-* cierre de ciclos;
-* interpretación de eventos biológicos;
-* determinación del estado reproductivo;
-* cálculo de la evolución del ciclo.
-
-Nunca construye proyecciones.
-
-Nunca realiza tareas orientadas exclusivamente a lectura.
-
-Su responsabilidad consiste únicamente en interpretar las reglas del dominio.
-
-ReproductiveCycleRules únicamente interpreta aquellos eventos clasificados como eventos biológicos dentro del dominio ganadero.
-
-El dominio reproductivo no decide qué eventos son reproductivos; eso pertenece al dominio ganadero. El dominio reproductivo simplemente interpreta los eventos que ya han sido identificados como biológicos.
-
----
-
-## ReproductiveProjection
-
-### Objetivo
-
-Construir la representación observable del estado reproductivo para el resto de la aplicación.
-
-La Projection nunca toma decisiones de negocio.
-
-La información proyectada constituye un snapshot derivado optimizado para consulta.
-
-Inicialmente podrá incluir:
-
-* estado reproductivo;
-* identificador del ciclo activo;
-* fecha prevista de parto;
-* días restantes.
-
-Las proyecciones podrán construirse tanto a partir de hechos registrados como de estimaciones derivadas cuando el dominio disponga de información suficiente.
-
-El origen de dichas estimaciones forma parte del conocimiento del dominio y nunca altera la historia de eventos registrada.
-
-Conforme evolucione el dominio podrán añadirse nuevas proyecciones derivadas sin modificar las reglas de negocio.
-
-La Projection nunca interpreta eventos.
-
-Únicamente transforma el resultado obtenido por las Rules en una representación persistible y eficiente para lectura.
-
----
-
-# Snapshot reproductivo
-
-El snapshot reproductivo representa una proyección derivada del historial de eventos.
-
-Nunca constituye una fuente de verdad.
-
-Toda la información persistida debe poder reconstruirse completamente a partir de los eventos registrados.
-
-Su finalidad consiste exclusivamente en optimizar las consultas realizadas por el resto de la aplicación.
-
----
-
-# Relación con los Use Cases
-
-Cada funcionalidad reproductiva se implementa mediante un Use Case específico.
-
-flowchart LR
-
-subgraph Aplicación
-
-UC[Use Case]
-
-end
-
-subgraph Dominio
-
-CTX[Context]
-
-RULES[Rules]
-
-PROJ[Projection]
-
-end
-
-UC --> CTX
-
-CTX --> RULES
-
-RULES --> PROJ
-
-El Use Case nunca implementa reglas reproductivas. Actúa exclusivamente como orquestador entre la infraestructura y el dominio.
-
-El Use Case actúa como coordinador de la operación y es responsable de:
-
-- construir el `ReproductiveContext`;
-- invocar el dominio reproductivo;
-- coordinar la persistencia de los cambios;
-- devolver el resultado de la operación.
-
-Toda la lógica de negocio relacionada con la reproducción permanece encapsulada dentro del dominio reproductivo.
-
-Esta separación permite mantener los Use Cases pequeños, independientes y centrados exclusivamente en la orquestación de la operación.
-
----
-
-# Relación con otros dominios
-
-El dominio reproductivo forma parte de la arquitectura de dominios de la aplicación y mantiene una relación de dependencia funcional con el dominio ganadero.
-
-```text
-Ganadero
-    │
-    ▼
-Reproductivo
-```
-
-El dominio ganadero representa la realidad física de la explotación y es responsable de conceptos fundamentales como:
-
-- animales;
-- lotes;
-- eventos;
-- movimientos;
-- tipo productivo.
-
-El dominio reproductivo utiliza estos conceptos para construir conocimiento especializado sobre la reproducción, pero nunca redefine ni modifica su significado.
-
-Esta relación convierte al dominio ganadero en la fuente de verdad de la realidad física de la explotación, mientras que el dominio reproductivo constituye una interpretación especializada de esa realidad para la gestión reproductiva.
-
-En particular, la decisión de que un animal participe en el proceso reproductivo pertenece exclusivamente al dominio ganadero mediante la asignación del `tipo_productivo`.
-
-Una vez que un animal pasa a tener `tipo_productivo = REPRODUCTORA`, el dominio reproductivo puede comenzar a gestionar su ciclo reproductivo.
-
-Otros dominios especializados, como Financiero, Sanitario u Operacional, podrán relacionarse con el dominio ganadero siguiendo el mismo principio de separación de responsabilidades y podrán implementar el mismo patrón CRP mediante sus propios Context, Rules y Projection especializados.
-
----
-
-# Estado actual del dominio
-
-El dominio reproductivo constituye actualmente el primer dominio especializado construido sobre el patrón **Context → Rules → Projection (CRP)**.
-
-La arquitectura se encuentra consolidada y se reutiliza para las distintas funcionalidades del ciclo reproductivo.
-
-Actualmente el dominio contempla:
-
-* Cubrición;
-* Confirmación de Gestación;
-* Parto;
-* creación de las crías asociadas al Parto;
-* relación genealógica madre-cría mediante `madre_id`;
-* paso de la madre a `VACÍA` tras el Parto, con apertura inmediata de un nuevo ciclo;
-* gestión de la dependencia funcional madre-cría mediante `estado_vinculo_materno`.
-
-Las funcionalidades implementadas reutilizan los componentes:
-
-```text
-ReproductiveContext
+      ↓
 ReproductiveEligibilityRules
+      ↓
 ReproductiveCycleRules
+      ↓
 ReproductiveProjection
+      ↓
+Operación transaccional (RPC)
+      ↓
+Persistencia
 ```
 
-La evolución del ciclo reproductivo se realiza mediante eventos reales registrados en la explotación.
+No todas las operaciones utilizan todos estos pasos.
 
-El dominio no genera eventos artificiales para representar:
+Algunas operaciones tienen reglas específicas y una persistencia transaccional propia. Destete y Machorra son ejemplos de operaciones cuyo comportamiento no debe forzarse dentro de una secuencia CRP uniforme.
 
-* inicio de ciclo;
-* cierre de ciclo;
-* finalización de vínculo;
-* TIMEOUT.
+El Use Case mantiene la responsabilidad de orquestar la operación, mientras que el conocimiento biológico y las reglas de dominio permanecen centralizados.
 
-El cierre del ciclo constituye una consecuencia derivada de las reglas del dominio.
+---
 
-En el caso de la dependencia madre-cría, el dominio utiliza el estado `estado_vinculo_materno` persistido en `ANIMAL` para determinar si continúa existiendo una dependencia funcional que mantenga abierto el ciclo.
+## 6. Componentes del dominio
 
-El detalle conceptual de esta relación se documenta en:
+### 6.1. ReproductiveContext
+
+El contexto representa la información necesaria para interpretar una operación reproductiva.
+
+Su responsabilidad consiste en agrupar el conocimiento disponible en el momento de ejecutar la operación.
+
+No calcula resultados, no modifica estados y no contiene reglas de negocio.
+
+Conceptualmente, la información necesaria para interpretar un evento puede incluir:
+
+- Animal afectado.
+- Ciclo reproductivo activo o ciclo histórico relacionado.
+- Último evento biológico relevante.
+- Evento que se desea registrar.
+- Crías relacionadas con el proceso.
+- Relaciones genealógicas relevantes.
+- Estado actual de los vínculos maternos.
+
+Parte de esta información puede obtenerse mediante consultas específicas y no tiene por qué formar parte de una única estructura materializada en todas las operaciones.
+
+El contexto implementado puede ser más reducido que este modelo conceptual. Cada operación debe construir el contexto con la información que realmente necesita, sin introducir consultas o dependencias innecesarias.
+
+El contexto describe la realidad disponible para una operación. No decide qué debe suceder con ella.
+
+### 6.2. ReproductiveEligibilityRules
+
+Este componente determina si un animal puede participar en una operación reproductiva concreta.
+
+Responde a la pregunta:
 
 ```text
-documentacion/modelo/modelo_reproductivo.md
+¿Puede realizarse esta operación
+sobre este animal en su situación actual?
 ```
 
+Entre sus responsabilidades se encuentran:
+
+- Comprobar la elegibilidad del animal.
+- Validar la compatibilidad entre el estado reproductivo actual y el evento solicitado.
+- Detectar incompatibilidades biológicas.
+- Evitar operaciones que contradigan la situación del animal.
+
+Debe distinguirse entre iniciar un nuevo proceso reproductivo y completar un proceso histórico.
+
+**Inicio de un proceso:**
+
+Si no existe un ciclo reproductivo abierto, el animal debe cumplir las condiciones necesarias para iniciar uno, incluyendo ser reproductora.
+
+**Continuación de un proceso histórico:**
+
+Si existe un ciclo reproductivo abierto que debe completarse, la condición `es_reproductora = true` no es obligatoria para registrar los eventos necesarios para finalizar ese proceso.
+
+Esto permite mantener la coherencia histórica cuando un animal deja de ser reproductor, pero todavía tiene operaciones pendientes relacionadas con su ciclo anterior.
+
+La elegibilidad para Destete se valida mediante reglas específicas y se evalúa sobre las crías, no sobre la madre.
+
+En el modelo actual, una cría es elegible para Destete cuando cumple simultáneamente:
+
+- `tipo_productivo_nombre = 'Cría'`
+- `estado_vital = 'vivo'`
+- `estado_vinculo_materno = 'activo'`
+- `madre_id` no es nulo.
+
+La validación de Destete se realiza mediante `canWean` y `getWeaningBlockers`, separadamente de la validación general de elegibilidad.
+
+Las reglas de elegibilidad no modifican estados, no crean ciclos y no persisten información.
+
+### 6.3. ReproductiveCycleRules
+
+Este componente interpreta cómo un evento afecta al ciclo reproductivo.
+
+Su responsabilidad consiste en mantener la coherencia de la narrativa biológica del ciclo, determinando si una operación debe reutilizar el ciclo existente o cómo debe interpretarse su desenlace.
+
+En la implementación actual, `evalCycleRules` contempla:
+
+- Cubrición.
+- Confirmación de Gestación.
+- Parto.
+- Aborto.
+
+Cuando existe un ciclo abierto, estas operaciones lo reutilizan como contexto histórico del proceso.
+
+La función no crea ni cierra ciclos directamente ni accede a la base de datos.
+
+La apertura y finalización efectiva de ciclos se ejecuta mediante las operaciones transaccionales correspondientes.
+
+#### Continuidad del ciclo después del Parto
+
+El parto establece el resultado biológico del ciclo:
+
+```text
+resultado = 'parto'
+```
+
+Sin embargo, el ciclo no se cierra necesariamente en ese momento.
+
+La continuidad del ciclo está vinculada a la existencia de crías que mantienen una dependencia funcional activa respecto a la madre.
+
+El ciclo permanece abierto mientras exista al menos una cría asociada que cumpla simultáneamente:
+
+- `tipo_productivo = CRÍA`
+- `estado_vital = VIVO`
+- `estado_vinculo_materno = ACTIVO`
+
+Cuando ninguna cría asociada cumple estas condiciones, el ciclo puede cerrarse.
+
+El cierre es una consecuencia derivada de la finalización de las dependencias maternas, no un evento biológico independiente.
+
+No se necesita registrar un evento `CIERRE_CICLO` para representar esta circunstancia.
+
+#### Relación entre Parto y nuevo ciclo
+
+Cuando la madre continúa siendo reproductora, el registro del parto produce dos consecuencias diferenciadas:
+
+1. El ciclo del nacimiento conserva el resultado `parto` y permanece abierto mientras existan vínculos maternos activos.
+2. La madre pasa a estado reproductivo `VACÍA` y comienza un nuevo ciclo reproductivo.
+
+Por tanto, pueden coexistir:
+
+- Un ciclo histórico con resultado `parto`, todavía abierto por dependencias maternas.
+- Un nuevo ciclo reproductivo de la madre en estado `VACÍA`.
+
+El ciclo histórico no se convierte en el ciclo actual de la madre.
+
+#### Destete y finalización de vínculos
+
+El Destete es una operación específica que finaliza uno o varios vínculos maternos.
+
+No utiliza `evalCycleRules` como una operación reproductiva convencional.
+
+El evento de Destete debe asociarse al ciclo histórico al que pertenece el nacimiento de la cría.
+
+Esta relación se obtiene mediante:
+
+```text
+cria.parto_evento_id
+        ↓
+evento.ciclo_id
+```
+
+El Destete no debe asociarse al ciclo reproductivo actual de la madre, que puede ser posterior al parto.
+
+La finalización del vínculo produce:
+
+- `estado_vinculo_materno`: `ACTIVO` → `FINALIZADO`.
+- `tipo_productivo`: `CRÍA` → `RECRÍA`.
+
+Ambos cambios deben producirse de forma atómica.
+
+El Destete puede registrarse para una cría, varias crías o todas las crías de una madre.
+
+La operación múltiple se ejecuta mediante `registrar_destete_crias`.
+
+La operación debe ser completamente atómica: si alguna de las crías incluidas no cumple las condiciones necesarias, se revierte el conjunto de la operación.
+
+La evaluación del cierre del ciclo histórico debe realizarse después de procesar el conjunto completo de crías de la operación, no después de cada cría individual.
+
+Cuando ninguna cría mantiene un vínculo activo, el ciclo histórico puede cerrarse.
+
+Los vínculos ya finalizados no intervienen en la continuidad de ciclos posteriores.
+
+#### Otras causas de finalización de vínculos
+
+El vínculo materno también puede finalizar por venta o muerte de la cría, o por venta o muerte de la madre.
+
+Estas operaciones pertenecen a sus respectivos procesos de negocio, pero deben aplicar las consecuencias necesarias sobre los vínculos maternos y los ciclos históricos afectados.
+
+La genealogía debe conservarse en todos los casos.
+
+#### Aborto
+
+El aborto establece el resultado:
+
+```text
+resultado = 'aborto'
+```
+
+El ciclo correspondiente se finaliza dentro de la operación transaccional.
+
+Si el animal continúa siendo reproductora, se crea un nuevo ciclo en estado `VACÍA`.
+
+Si deja de ser reproductora, no se abre un nuevo ciclo.
+
+#### Machorra
+
+Machorra representa un desenlace reproductivo registrado explícitamente por el usuario.
+
+No constituye un diagnóstico automático de infertilidad.
+
+Puede registrarse desde los estados `VACÍA` o `CUBIERTA`, pero no desde `GESTANTE`.
+
+El ciclo se finaliza con:
+
+```text
+resultado = 'machorra'
+```
+
+La fecha de finalización corresponde a la fecha de ejecución del sistema.
+
+Si el animal continúa siendo reproductora, se crea un nuevo ciclo en estado `VACÍA`.
+
+Machorra tiene una operación transaccional específica y no se procesa mediante `evalCycleRules`.
+
+#### Cierre manual por cambio de finalidad productiva
+
+Cuando un animal deja de tener finalidad productiva reproductora, puede ser necesario finalizar su ciclo actual.
+
+Si el animal está en estado `GESTANTE`, no puede abandonar la condición de reproductora mediante este cambio.
+
+Si se encuentra en estado `VACÍA` o `CUBIERTA`, puede dejar de ser reproductora y el ciclo se finaliza con:
+
+```text
+cierre_manual
+```
+
+Este cierre no representa un desenlace biológico como Parto, Aborto o Machorra.
+
+Es una consecuencia del cambio de finalidad productiva del animal.
+
+Los vínculos maternos existentes deben conservarse y gestionarse independientemente del cambio productivo.
+
+Si el animal vuelve a adquirir finalidad reproductora, se abre un nuevo ciclo en estado `VACÍA`. No se reabre el ciclo histórico finalizado.
+
+#### Criterio general de cierre
+
+El cierre de un ciclo es una consecuencia del estado de sus dependencias y de las reglas aplicables.
+
+No constituye un evento independiente.
+
+No se deben introducir eventos artificiales de inicio o cierre de ciclo para representar transiciones que pueden derivarse de los hechos biológicos y funcionales registrados.
+
+No se utilizarán mecanismos temporales automáticos para cerrar ciclos.
+
+### 6.4. ReproductiveProjection
+
+Este componente transforma la interpretación del dominio en información derivada que puede utilizar el resto de la aplicación.
+
+Su responsabilidad consiste en construir una representación coherente y optimizada para lectura.
+
+No decide la elegibilidad de una operación.
+
+No interpreta por sí mismo la historia de eventos.
+
+No modifica directamente la persistencia.
+
+La proyección puede producir información como:
+
+- Estado reproductivo.
+- Identificador del ciclo activo.
+- Fecha prevista de parto.
+- Días restantes hasta la fecha prevista.
+- Otros datos derivados que resulten necesarios para la consulta.
+
+La información obtenida puede utilizarse para actualizar el estado proyectado del animal mediante la correspondiente operación transaccional.
+
+La proyección no persiste por sí misma. La persistencia corresponde a la capa transaccional.
+
+En la implementación actual, los valores de duración de gestación contemplados son:
+
+| Especie | Duración estimada |
+|---|---:|
+| Vacuno | 283 días |
+| Porcino | 114 días |
+
+Estos valores se utilizan para calcular la fecha prevista de parto. No deben confundirse con parámetros configurables de la explotación.
+
+La proyección debe mantener una separación clara entre el conocimiento biológico y la estrategia utilizada para almacenarlo o consultarlo.
+
 ---
 
-# Evolución prevista
+## 7. Operaciones reproductivas
 
-El dominio reproductivo está diseñado para evolucionar de forma incremental sin modificar su arquitectura fundamental.
+Las operaciones reproductivas representan los hechos y procesos mediante los cuales evoluciona la situación reproductiva de los animales.
 
-Entre las futuras capacidades del dominio se incluyen:
+No todas las operaciones tienen el mismo comportamiento ni afectan de la misma manera al ciclo.
 
-* aborto;
-* sincronización reproductiva;
-* alertas reproductivas;
-* planificación y seguimiento del calendario reproductivo;
-* nuevas proyecciones derivadas;
-* detección de posibles discontinuidades temporales entre eventos reproductivos.
+### 7.1. Cubrición
 
-La posible detección de discontinuidades temporales no se implementará mediante un mecanismo `TIMEOUT` ni mediante un proceso automático basado únicamente en el paso del tiempo.
+La Cubrición registra el hecho de que una hembra ha sido cubierta.
 
-Si en el futuro se considera necesario, deberá estudiarse como una capacidad específica del dominio que evalúe la continuidad de un ciclo cuando se registra un nuevo evento reproductivo.
+Puede iniciar un ciclo cuando no existe uno abierto o reutilizar el ciclo existente.
 
-Cada nueva funcionalidad reutilizará los componentes existentes del dominio, ampliando las reglas de negocio cuando sea necesario, pero manteniendo la misma estructura arquitectónica.
+La operación actual utiliza el contexto reproductivo, las reglas de elegibilidad, las reglas del ciclo y la proyección necesaria para actualizar la información reproductiva.
+
+El registro de Cubrición sitúa al animal en estado `CUBIERTA`.
+
+### 7.2. Confirmación de Gestación
+
+La Confirmación de Gestación registra el resultado positivo de una comprobación de gestación.
+
+Se asocia al proceso reproductivo correspondiente y sitúa al animal en estado `GESTANTE`.
+
+Puede existir una confirmación sin una Cubrición previa registrada en el sistema, siempre que se cumplan las condiciones establecidas para la operación.
+
+La ausencia de un evento de Cubrición previo no debe impedir automáticamente registrar una gestación confirmada.
+
+### 7.3. Parto
+
+El Parto registra el nacimiento de una o varias crías y consolida el desenlace del ciclo reproductivo correspondiente.
+
+La operación puede generar:
+
+- Evento de Parto.
+- Información específica del parto.
+- Registros de los animales nacidos.
+- Relaciones genealógicas con la madre.
+- Vínculos funcionales madre-cría.
+- Actualización del estado reproductivo de la madre.
+- Apertura de un nuevo ciclo cuando la madre continúa siendo reproductora.
+
+La operación transaccional debe garantizar que todas estas consecuencias se persistan de forma coherente.
+
+El ciclo del nacimiento conserva `resultado = 'parto'` y permanece abierto mientras existan vínculos maternos activos.
+
+La madre pasa a `VACÍA` y dispone de un nuevo ciclo si continúa siendo reproductora.
+
+No se utiliza `LACTANTE` como estado reproductivo.
+
+### 7.4. Destete
+
+El Destete registra la finalización de la dependencia funcional de una cría respecto a su madre.
+
+La operación afecta a la cría y al ciclo histórico del nacimiento, no al ciclo reproductivo actual de la madre.
+
+Al registrar el Destete:
+
+- Se finaliza el vínculo materno.
+- La cría pasa de `CRÍA` a `RECRÍA`.
+- Se conserva la genealogía.
+- Se evalúa si el ciclo histórico del parto puede cerrarse.
+
+La operación admite el registro individual o múltiple de crías.
+
+El registro múltiple se ejecuta de forma atómica mediante `registrar_destete_crias`.
+
+### 7.5. Aborto
+
+El Aborto registra la pérdida de una gestación.
+
+Finaliza el ciclo correspondiente con resultado `aborto`.
+
+Si la hembra continúa siendo reproductora, se abre un nuevo ciclo en estado `VACÍA`.
+
+### 7.6. Machorra
+
+Machorra registra explícitamente que el proceso reproductivo se considera finalizado sin haber producido una gestación viable.
+
+No es una detección automática ni una conclusión basada exclusivamente en el tiempo transcurrido.
+
+Puede registrarse desde `VACÍA` o `CUBIERTA`, nunca desde `GESTANTE`.
+
+Finaliza el ciclo con resultado `machorra` y, si el animal continúa siendo reproductora, abre un nuevo ciclo en estado `VACÍA`.
+
+### 7.7. Cambio de finalidad productiva
+
+El cambio de finalidad productiva puede afectar a la continuidad del ciclo reproductivo.
+
+Cuando un animal deja de ser reproductora, su ciclo puede finalizar mediante `cierre_manual`, siempre que no se encuentre en estado `GESTANTE`.
+
+Los vínculos maternos activos no se eliminan por este cambio.
+
+Si posteriormente vuelve a adquirir finalidad reproductora, se inicia un ciclo nuevo.
 
 ---
 
-# Referencias
+## 8. Consultas y capacidades de lectura
 
-Arquitectura
+El dominio reproductivo no se limita a las operaciones de escritura.
 
-- `documentacion/arquitectura/patterns/context-rules-projection.md`
+También proporciona información derivada que permite conocer la situación actual, consultar el historial y detectar situaciones que requieren atención.
 
-Modelo
+Estas capacidades deben mantener la separación entre consultas y operaciones de modificación.
 
-- `documentacion/modelo/modelo_ganadero.md`
-- `documentacion/modelo/modelo_reproductivo.md`
+### 8.1. Situación reproductiva actual
 
-Dominios relacionados
+La situación actual permite consultar el estado reproductivo de las hembras reproductoras en un momento determinado.
 
-- `documentacion/dominios/ganadero.md`
+Entre los indicadores contemplados se encuentran:
+
+- Número de reproductoras.
+- Reproductoras vacías.
+- Reproductoras cubiertas.
+- Reproductoras gestantes.
+- Animales que requieren revisión reproductiva.
+
+Esta información representa la situación actual de la explotación y no debe depender del periodo seleccionado para consultar la actividad histórica.
+
+### 8.2. Revisión reproductiva
+
+La revisión reproductiva permite identificar hembras que podrían requerir una comprobación de su situación reproductiva.
+
+La detección se realiza mediante una consulta de lectura. No genera eventos ni modifica el estado de los animales.
+
+La regla actual identifica animales que cumplen simultáneamente:
+
+- Son hembras.
+- Están vivas.
+- Tienen `es_reproductora = true`.
+- Tienen un ciclo reproductivo abierto.
+- El ciclo no tiene resultado.
+- Se encuentran en estado `VACÍA` o `CUBIERTA`.
+- Han superado el umbral de días establecido desde el inicio del ciclo.
+
+La condición temporal se expresa conceptualmente como:
+
+```text
+CURRENT_DATE - fecha_inicio
+    > umbral_revision_reproductiva_dias
+```
+
+El umbral se obtiene de la parametrización de la explotación y no debe quedar hardcodeado en la lógica de la consulta.
+
+El valor inicial establecido para vacuno es de 240 días.
+
+La detección no significa que el animal sea infértil ni que deba registrarse automáticamente como Machorra.
+
+Es una indicación para que el usuario valore si necesita realizar una revisión y registrar posteriormente el hecho que corresponda.
+
+### 8.3. Actividad reproductiva histórica
+
+La actividad histórica permite analizar los eventos reproductivos registrados durante un periodo.
+
+Entre los indicadores contemplados se encuentran:
+
+- Cubriciones registradas.
+- Gestaciones confirmadas.
+- Partos.
+- Abortos.
+- Crías nacidas vivas.
+- Crías nacidas muertas.
+- Ciclos finalizados como Machorra.
+
+El periodo seleccionado determina el conjunto de actividad histórica que se consulta.
+
+Cuando la actividad se atribuye a una instalación, debe utilizarse la instalación correspondiente al evento en el momento en que ocurrió, no la ubicación actual del animal.
+
+### 8.4. Seguimiento de cohortes de crías
+
+El seguimiento de crías permite analizar el resultado de los partos del periodo y seguir las crías nacidas hasta que finaliza su dependencia funcional.
+
+El Destete constituye el final objetivo del seguimiento.
+
+El análisis debe distinguir, entre otras situaciones:
+
+- Crías destetadas.
+- Crías fallecidas antes del Destete.
+- Crías cuyo vínculo materno finalizó por otra circunstancia.
+- Crías cuyo vínculo continúa activo.
+
+El seguimiento puede incluir eventos posteriores al periodo original de los partos.
+
+Por ejemplo, una cría nacida dentro del periodo consultado puede ser destetada meses después. Ese Destete debe seguir contabilizándose en el seguimiento de su cohorte.
+
+El seguimiento de crías no debe filtrarse por la instalación actual, ya que una cría puede cambiar de instalación durante la lactancia. Atribuir el resultado del seguimiento a una instalación concreta podría producir una interpretación incorrecta.
+
+### 8.5. Separación entre situación actual y actividad histórica
+
+La situación actual y la actividad histórica responden a preguntas diferentes.
+
+- La situación actual responde a cómo se encuentra la explotación en el momento de la consulta.
+- La actividad histórica responde a qué ha ocurrido durante un periodo determinado.
+- El seguimiento de cohortes responde a qué ha sucedido con los animales nacidos dentro de un periodo, hasta el final de su dependencia funcional.
+
+Estas perspectivas deben mantenerse diferenciadas en las consultas y en la interfaz.
+
+---
+
+## 9. Relación con los casos de uso
+
+Los casos de uso son responsables de orquestar las operaciones del dominio reproductivo.
+
+Su misión consiste en coordinar la obtención de información, la ejecución de las reglas necesarias y la persistencia transaccional.
+
+No deben convertirse en el lugar donde se acumula el conocimiento biológico.
+
+Cuando una operación utiliza el patrón CRP completo, el caso de uso coordina:
+
+1. Construcción del contexto.
+2. Validación de elegibilidad.
+3. Interpretación del ciclo.
+4. Construcción de la proyección.
+5. Persistencia transaccional.
+
+Sin embargo, el flujo debe adaptarse a la naturaleza de cada operación.
+
+Por ejemplo:
+
+- Cubrición y Confirmación de Gestación utilizan el patrón CRP para interpretar el proceso y construir información derivada.
+- Parto utiliza las validaciones y la interpretación del ciclo necesarias, mientras que la RPC gestiona transaccionalmente la creación de crías, los vínculos maternos y las consecuencias sobre la madre. No debe asumirse que utiliza `ReproductiveProjection` si la operación no la invoca.
+- Destete utiliza reglas específicas sobre las crías y una operación transaccional propia.
+- Machorra utiliza su validación específica y una operación transaccional que gestiona el desenlace del ciclo.
+
+La arquitectura debe permitir que los casos de uso compartan reglas y conocimiento sin imponer una secuencia artificial idéntica a todas las operaciones.
+
+### 9.1. Persistencia
+
+La persistencia de las operaciones reproductivas debe realizarse mediante operaciones transaccionales centralizadas en el backend.
+
+La operación transaccional es responsable de aplicar conjuntamente los cambios necesarios sobre:
+
+- Eventos.
+- Ciclos reproductivos.
+- Estado proyectado del animal.
+- Relaciones genealógicas, cuando corresponda.
+- Vínculos maternos.
+- Registros específicos del evento.
+
+La persistencia debe mantener la atomicidad y la coherencia entre el hecho registrado y sus consecuencias.
+
+La proyección no debe realizar escrituras por su cuenta ni sustituir a la operación transaccional.
+
+---
+
+## 10. Relación con otros dominios
+
+### 10.1. Dominio ganadero
+
+El dominio ganadero es responsable de la gestión general del animal y de su finalidad productiva.
+
+Determina `tipo_productivo` y proporciona al dominio reproductivo la información necesaria para conocer si un animal puede iniciar un proceso reproductivo.
+
+El dominio reproductivo gestiona los ciclos y estados relacionados con la reproducción.
+
+La propiedad `es_reproductora` se deriva en backend y no debe convertirse en una segunda clasificación independiente.
+
+El cambio de finalidad productiva puede tener consecuencias sobre el ciclo reproductivo, pero la decisión de clasificación pertenece al dominio ganadero.
+
+### 10.2. Dominio de eventos
+
+El catálogo general de eventos y su clasificación pertenecen al modelo ganadero y a la arquitectura general de eventos.
+
+El dominio reproductivo consume los tipos de evento definidos por ese modelo y determina cuáles tienen significado dentro de sus operaciones y reglas.
+
+No debe definir un catálogo general de eventos paralelo ni duplicar la clasificación transversal del sistema.
+
+Su responsabilidad consiste en interpretar el significado reproductivo de los eventos que recibe.
+
+### 10.3. Dominio de instalaciones
+
+Las instalaciones proporcionan una dimensión operativa para contextualizar dónde se producen determinados hechos.
+
+El dominio reproductivo puede utilizar la instalación asociada a un evento para consultas y analítica histórica.
+
+La atribución histórica debe respetar la instalación que correspondía al evento cuando se produjo, sin sustituirla por la ubicación actual del animal.
+
+### 10.4. Otros dominios
+
+Los eventos reproductivos pueden generar consecuencias en otros ámbitos de la aplicación.
+
+Por ejemplo, el nacimiento de animales puede afectar a la gestión ganadera, a la genealogía, a la ubicación y a otras capacidades operativas.
+
+Estas consecuencias deben coordinarse mediante las operaciones correspondientes, manteniendo la responsabilidad de cada dominio.
+
+---
+
+## 11. Estado actual del dominio
+
+El dominio reproductivo dispone de una base funcional consolidada para gestionar el flujo reproductivo principal.
+
+Actualmente contempla:
+
+- Registro de Cubrición.
+- Confirmación de Gestación.
+- Registro de Parto.
+- Creación y gestión de crías.
+- Genealogía materna.
+- Vínculos funcionales madre-cría.
+- Registro de Destete individual y múltiple.
+- Finalización de ciclos mediante Aborto.
+- Registro de Machorra.
+- Cambio de finalidad productiva y cierre manual de ciclos.
+- Separación entre ciclos históricos y ciclo actual de la madre.
+- Proyección del estado reproductivo.
+- Consulta de revisión reproductiva.
+- Analítica reproductiva de situación actual, actividad histórica y seguimiento de cohortes.
+
+El patrón CRP se mantiene como estructura conceptual del dominio, pero su aplicación depende de las necesidades de cada operación.
+
+No existe actualmente una necesidad suficiente para introducir un `ReproductiveEngine` que centralice la ejecución de todas las operaciones reproductivas.
+
+La consolidación realizada en PRD013 concluyó que ese componente añadiría complejidad sin aportar un beneficio proporcional en el estado actual del proyecto.
+
+Solo debería reconsiderarse si la evolución del dominio demuestra una necesidad real de coordinación adicional.
+
+---
+
+## 12. Evolución futura
+
+El dominio debe poder evolucionar sin comprometer los principios y responsabilidades establecidos.
+
+Entre las posibles líneas de evolución se encuentran:
+
+- Incorporación de nuevos eventos reproductivos.
+- Ampliación de las reglas biológicas.
+- Mejora de las proyecciones de lectura.
+- Sincronización de información reproductiva con otros sistemas o fuentes externas.
+- Alertas y recordatorios relacionados con la actividad reproductiva.
+- Planificación de calendarios reproductivos.
+- Detección de discontinuidades o inconsistencias temporales.
+- Ampliación de la analítica reproductiva.
+- Incorporación de nuevas especies y particularidades biológicas.
+
+Estas posibilidades no representan funcionalidades comprometidas ni justifican anticipar complejidad en la implementación actual.
+
+Cualquier ampliación deberá mantener la separación entre hechos, reglas, proyecciones y persistencia.
+
+---
+
+## 13. Referencias
+
+### Modelo de dominio
+
+- `documentacion/base_conocimiento/modelo/modelo_reproductivo.md`
+- `documentacion/base_conocimiento/modelo/modelo_ganadero.md`
+- `documentacion/base_conocimiento/dominios/ganadero.md`
+- `documentacion/base_conocimiento/dominios/eventos.md`
+
+### Arquitectura
+
+- `documentacion/base_conocimiento/arquitectura/overview.md`
+- `documentacion/base_conocimiento/arquitectura/patterns/context-rules-projection-pattern.md`
+- `documentacion/base_conocimiento/arquitectura/patterns/action-usecase-event.md`
+- `documentacion/base_conocimiento/arquitectura/patterns/rpc-transaccional.md`
+
+### Flujos reproductivos
+
+- Documentación de Cubrición.
+- Documentación de Confirmación de Gestación.
+- Documentación de Parto.
+- Documentación de Destete.
+- Documentación de Aborto.
+- Documentación de Machorra.
+
+### Decisiones y evolución
+
+- PRD007: Inicio del dominio reproductivo y registro de Cubrición.
+- PRD008: Confirmación de Gestación.
+- PRD009: Registro de Parto y consolidación del nacimiento.
+- PRD010: Finalización del ciclo reproductivo y dependencia madre-cría.
+- PRD011: Aborto y pérdida de gestación.
+- PRD012: Consolidación del flujo reproductivo y registro de Machorra.
+- PRD013: Consolidación del dominio reproductivo e integración QA.
+- PRD014: Instalaciones y reubicación de animales.
+- PRD015: Revisión reproductiva, Machorra y analítica reproductiva.
+
+Los PRD constituyen el contexto histórico de las decisiones y de su implementación. La documentación permanente de la base de conocimiento es la referencia principal para describir el comportamiento consolidado del dominio.
