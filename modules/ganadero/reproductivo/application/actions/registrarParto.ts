@@ -26,7 +26,10 @@ function calcularRazaCria(
 // El Parto actualiza el estado de la madre, crea la entrada en evento_parto y genera
 // automáticamente un animal por cada cría viva, todo dentro de una única transacción.
 //
-// El ciclo reproductivo permanece ABIERTO — solo se cierra en el Destete.
+// El ciclo del Parto permanece ABIERTO mientras haya crías vivas con vínculo materno
+// activo (se cierra al finalizar el último: destete, venta o muerte de la cría).
+// Si no nace ninguna cría viva, el RPC lo cierra en el propio Parto
+// (ver shouldClosePartoCycleAtBirth).
 //
 // Inferencia de padre: getPadreIdFromCiclo busca primero en el evento CUBRICION
 // (metadata_json.macho_id) y, como fallback, en CONFIRMACION_GESTACION

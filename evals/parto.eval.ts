@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 
 import { checkEligibility }                  from '@/modules/ganadero/reproductivo/domain/rules/ReproductiveEligibilityRules'
-import { shouldCreateNewCycleAfterDesenlace } from '@/modules/ganadero/reproductivo/domain/rules/ReproductiveCycleRules'
+import { shouldCreateNewCycleAfterDesenlace, shouldClosePartoCycleAtBirth } from '@/modules/ganadero/reproductivo/domain/rules/ReproductiveCycleRules'
 import type { ReproductiveContext }           from '@/modules/ganadero/reproductivo/domain/types'
 
 // =============================================================================
@@ -14,6 +14,8 @@ import type { ReproductiveContext }           from '@/modules/ganadero/reproduct
 //   - Crías vivas heredan ubicacion_actual_id de la madre
 //   - Crías nacidas muertas NO reciben CAMBIO_UBICACION
 //   - Nuevo ciclo VACÍA tras parto solo si es_reproductora = true
+//   - Ciclo del parto cerrado en el propio parto si no nacen crías vivas
+//   - Fecha del parto no anterior a fecha_inicio del ciclo
 //
 // Ningún test accede a la BD — toda la lógica es pura.
 // =============================================================================
@@ -195,6 +197,56 @@ describe('EVAL: Parto — nuevo ciclo VACÍA tras desenlace', () => {
     // Un animal que deja de ser reproductora (o que nunca lo era del todo) no
     // genera nuevo ciclo. El estado_reproductivo pasa a NULL.
     expect(shouldCreateNewCycleAfterDesenlace(false)).toBe(false)
+  })
+
+})
+
+// ── Cierre del ciclo del parto sin crías vivas ────────────────────────────────
+
+describe('EVAL: Parto — cierre del ciclo cuando no nacen crías vivas', () => {
+
+  // Invariante del RPC (paso 12, migración 20261112000000): el ciclo del parto sigue
+  // abierto mientras haya alguna cría viva con vínculo activo. Las nacidas muertas se
+  // crean con vínculo 'finalizado', así que con 0 vivos ninguna operación posterior
+  // cerraría el ciclo: debe cerrarse en el propio parto (fecha_fin = fecha del parto).
+
+  it('0 vivos (todas nacidas muertas) → el ciclo se cierra en el parto', () => {
+    expect(shouldClosePartoCycleAtBirth(0)).toBe(true)
+  })
+
+  it('1 o más vivos → el ciclo queda abierto hasta finalizar el último vínculo', () => {
+    expect(shouldClosePartoCycleAtBirth(1)).toBe(false)
+    expect(shouldClosePartoCycleAtBirth(2)).toBe(false)
+  })
+
+  it('fecha_fin del cierre = fecha del parto, solo cuando no hay vivos', () => {
+    // Espejo del CASE del paso 12: CASE WHEN p_numero_vivos = 0 THEN p_fecha ELSE NULL END
+    const fechaParto = '2026-10-01'
+    const fechaFin = (vivos: number) => (shouldClosePartoCycleAtBirth(vivos) ? fechaParto : null)
+    expect(fechaFin(0)).toBe('2026-10-01')
+    expect(fechaFin(2)).toBeNull()
+  })
+
+})
+
+// ── Fecha del parto frente al inicio del ciclo ────────────────────────────────
+
+describe('EVAL: Parto — la fecha no puede ser anterior a fecha_inicio del ciclo', () => {
+
+  // Invariante del RPC (paso 6): p_fecha < ciclo.fecha_inicio → RAISE EXCEPTION.
+  // Solo puede ser un error de entrada; además, cerrar el ciclo con esa fecha violaría
+  // chk_fechas_ciclo (fecha_fin >= fecha_inicio).
+
+  const esFechaPartoValida = (fechaParto: string, fechaInicioCiclo: string) =>
+    fechaParto >= fechaInicioCiclo  // fechas ISO: la comparación léxica es cronológica
+
+  it('parto posterior o igual al inicio del ciclo → válido', () => {
+    expect(esFechaPartoValida('2026-10-01', CICLO_ABIERTO.fecha_inicio)).toBe(true)
+    expect(esFechaPartoValida(CICLO_ABIERTO.fecha_inicio, CICLO_ABIERTO.fecha_inicio)).toBe(true)
+  })
+
+  it('parto anterior al inicio del ciclo → rechazado', () => {
+    expect(esFechaPartoValida('2026-02-28', CICLO_ABIERTO.fecha_inicio)).toBe(false)
   })
 
 })

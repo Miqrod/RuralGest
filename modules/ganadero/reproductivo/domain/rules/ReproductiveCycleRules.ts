@@ -40,3 +40,14 @@ export function evalCycleRules(ctx: ReproductiveContext): ReproductiveCycleDecis
 export function shouldCreateNewCycleAfterDesenlace(esReproductora: boolean): boolean {
   return esReproductora
 }
+
+// Regla de dominio: ¿se cierra el ciclo del Parto en el mismo momento del Parto?
+// El ciclo del Parto sigue abierto mientras haya alguna cría viva con vínculo materno
+// activo. Las crías nacidas muertas no generan vínculo activo, así que sin crías vivas
+// no queda ninguna dependencia que pueda cerrarlo más tarde: se cierra ya, con la
+// fecha del Parto. Si no, quedaría abierto para siempre.
+// El RPC registrar_parto aplica esta misma lógica de forma atómica; esta función la
+// expresa y permite testearla.
+export function shouldClosePartoCycleAtBirth(numeroVivos: number): boolean {
+  return numeroVivos === 0
+}
