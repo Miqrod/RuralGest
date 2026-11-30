@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   filtrarEnRevision,
+  umbralRevisionDesdeParametro,
   type RawAnimalRevision,
   type RawCicloRevision,
 } from '@/modules/ganadero/reproductivo/application/queries/getRevisionReproductiva'
@@ -15,6 +16,8 @@ import {
 //   3. Cálculo de días: normalizado a medianoche — replica CURRENT_DATE - fecha_inicio
 //   4. Ordenación: más días en ciclo primero (urgencia descendente)
 //   5. Edge cases: sin animales, sin ciclos, animal sin ciclo en el mapa
+//   6. Umbral por especie: sin umbral (o con un valor no válido) no se sugiere
+//      revisión; nunca se usa el umbral de otra especie ni uno global
 //
 // Sin acceso a BD — toda la lógica es pura.
 // =============================================================================
@@ -281,6 +284,41 @@ describe('EVAL: filtrarEnRevision — edge cases', () => {
     )
     expect(resultado).toHaveLength(1)
     expect(resultado[0].id).toBe('a2')
+  })
+
+})
+
+// ── 6. Umbral por especie ─────────────────────────────────────────────────────
+
+describe('EVAL: umbralRevisionDesdeParametro — umbral por especie', () => {
+
+  // Regla (2026-11-23): cada especie tiene su propio umbral. Si la especie no lo tiene,
+  // no se sugiere revisión para sus animales (sin error y sin usar el de otra especie).
+  // getRevisionReproductiva(especie) y la ficha del animal aplican esta función.
+
+  const param = (valor: string) => ({ valor, tipo_valor: 'INTEGER' as const })
+
+  it('especie con umbral configurado → se usa ese umbral', () => {
+    expect(umbralRevisionDesdeParametro(param('240'))).toBe(240)
+  })
+
+  it('especie sin umbral configurado → null (no se sugiere revisión)', () => {
+    expect(umbralRevisionDesdeParametro(null)).toBeNull()
+  })
+
+  it('valor no válido (vacío, no numérico, decimal, cero o negativo) → null', () => {
+    for (const v of ['', 'abc', '150.5', '0', '-30']) {
+      expect(umbralRevisionDesdeParametro(param(v))).toBeNull()
+    }
+  })
+
+  it('sin umbral, ningún animal entra en revisión aunque lleve mucho tiempo en ciclo', () => {
+    // Espejo del corte en getRevisionReproductiva: umbral null → lista vacía sin consultar.
+    const umbral = umbralRevisionDesdeParametro(null)
+    const resultado = umbral === null
+      ? []
+      : filtrarEnRevision([animal('a1')], [ciclo('a1', 1, 999, HOY)], umbral, HOY)
+    expect(resultado).toEqual([])
   })
 
 })

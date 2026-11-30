@@ -21,7 +21,7 @@ export default async function HomePage() {
     getAnimalesPendientesIdentificacion('vacuno', 20),
     getAnimalesSinUbicacion(),
     listarDestinosReubicacion(),
-    getRevisionReproductiva(),
+    getRevisionReproductiva('vacuno'),
   ])
 
   return (

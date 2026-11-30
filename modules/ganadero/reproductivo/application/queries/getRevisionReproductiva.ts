@@ -1,7 +1,11 @@
 import { createServerClient } from '../../../../shared/db'
-import { getParametrizacion } from '../../../shared/application/getParametrizacion'
+import { getParametrizacion, type ParametrizacionResult } from '../../../shared/application/getParametrizacion'
 import type { ISODate, UUID } from '../../../../shared/types'
-import type { EstadoReproductivo } from '../../../shared/domain/types'
+import type { Especie, EstadoReproductivo } from '../../../shared/domain/types'
+
+// Código del parámetro que fija, por especie, los días de ciclo a partir de los
+// cuales se sugiere una revisión reproductiva.
+export const CODIGO_UMBRAL_REVISION = 'umbral_revision_reproductiva_dias'
 
 export interface AnimalEnRevisionReproductiva {
   id:                  UUID
@@ -15,10 +19,23 @@ export interface AnimalEnRevisionReproductiva {
 
 export interface RevisionReproductiva {
   animales:   AnimalEnRevisionReproductiva[]
-  umbralDias: number
+  // null = la especie no tiene umbral configurado → no se sugiere revisión
+  umbralDias: number | null
 }
 
 // ── Lógica pura exportada para tests ─────────────────────────────────────────
+
+// Regla de dominio (decisión del usuario, 2026-11-23): cada especie tiene su propio
+// umbral de revisión. No hay umbral global ni se toma prestado el de otra especie.
+// Si la especie no tiene umbral (o su valor no es un entero positivo), no se sugiere
+// revisión para sus animales: se "salta" la revisión, sin error.
+// La usan tanto el listado (getRevisionReproductiva) como la ficha del animal, para
+// que ambas pantallas apliquen exactamente la misma regla.
+export function umbralRevisionDesdeParametro(param: ParametrizacionResult | null): number | null {
+  if (!param) return null
+  const dias = Number(param.valor)
+  return Number.isInteger(dias) && dias > 0 ? dias : null
+}
 
 export interface RawAnimalRevision {
   id:                  string
@@ -85,18 +102,23 @@ export function filtrarEnRevision(
 
 // ── Query principal ───────────────────────────────────────────────────────────
 
-export async function getRevisionReproductiva(): Promise<RevisionReproductiva> {
-  // El umbral se lee de parametrizacion, nunca hardcodeado
-  const param = await getParametrizacion('umbral_revision_reproductiva_dias', 'vacuno')
-  if (!param) throw new Error('Parámetro umbral_revision_reproductiva_dias no encontrado para vacuno')
-  const umbralDias = parseInt(param.valor, 10)
+// Revisión reproductiva de UNA especie, con el umbral de esa especie.
+// Cada pantalla pide su especie (igual que el resto de consultas de analítica), de modo
+// que nunca se evalúa un animal con el umbral de otra especie.
+export async function getRevisionReproductiva(especie: Especie): Promise<RevisionReproductiva> {
+  // El umbral se lee de parametrizacion por especie, nunca hardcodeado
+  const umbralDias = umbralRevisionDesdeParametro(await getParametrizacion(CODIGO_UMBRAL_REVISION, especie))
+
+  // Sin umbral para la especie: no se sugiere revisión (ni se consulta nada más)
+  if (umbralDias === null) return { animales: [], umbralDias: null }
 
   const supabase = await createServerClient()
 
-  // Paso 1: hembras vivas, reproductoras, en estado susceptible de revisión
+  // Paso 1: hembras vivas de la especie, reproductoras, en estado susceptible de revisión
   const { data: animales, error: errAnimales } = await supabase
     .from('animal')
     .select('id, crotal, nombre, estado_reproductivo')
+    .eq('especie', especie)
     .eq('sexo', 'hembra')
     .eq('estado_vital', 'vivo')
     .eq('es_reproductora', true)

@@ -29,7 +29,8 @@ export function SeccionSituacionActual({
 }: {
   situacion: SituacionReproductivaActual
   revisionCount: number
-  umbralDias: number
+  // null = la especie no tiene umbral configurado (no se sugiere revisión)
+  umbralDias: number | null
 }) {
   const revisionPct =
     situacion.totalReproductoras > 0
@@ -67,7 +68,9 @@ export function SeccionSituacionActual({
           </div>
           <div className="flex items-center justify-end gap-1 mt-1">
             <InfoPopover
-              content={`Estas vacas llevan más de ${umbralDias} días sin gestación declarada`}
+              content={umbralDias !== null
+                ? `Estas vacas llevan más de ${umbralDias} días sin gestación declarada`
+                : 'No hay un umbral de revisión configurado para esta especie, así que no se sugiere ninguna revisión'}
             />
             <p className="text-sm text-ink-muted">requieren revisión</p>
           </div>

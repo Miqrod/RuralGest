@@ -20,6 +20,7 @@ import { getAvailableActions } from '@/modules/ganadero/animales/domain/availabl
 import { listarDestinosReubicacion } from '@/modules/ganadero/instalaciones/application/queries/listarDestinosReubicacion'
 import { getHistorialUbicacionesAnimal } from '@/modules/ganadero/instalaciones/application/queries/getHistorialUbicacionesAnimal'
 import { getParametrizacion } from '@/modules/ganadero/shared/application/getParametrizacion'
+import { CODIGO_UMBRAL_REVISION, umbralRevisionDesdeParametro } from '@/modules/ganadero/reproductivo/application/queries/getRevisionReproductiva'
 import { AnimatedPageContent } from './AnimatedPageContent'
 
 interface Props {
@@ -57,7 +58,7 @@ export default async function AnimalDetailPage({ params }: Props) {
     animal.estado_vital === 'vivo' ? listarDestinosReubicacion() : Promise.resolve([]),
     // Umbral para revisión reproductiva: solo necesario si el animal puede estar en revisión.
     animal.es_reproductora && animal.estado_reproductivo !== null
-      ? getParametrizacion('umbral_revision_reproductiva_dias', animal.especie)
+      ? getParametrizacion(CODIGO_UMBRAL_REVISION, animal.especie)
       : Promise.resolve(null),
   ])
 
@@ -70,11 +71,14 @@ export default async function AnimalDetailPage({ params }: Props) {
     const inicio = new Date(cicloAbierto.fecha_inicio); inicio.setHours(0, 0, 0, 0)
     return Math.floor((hoy.getTime() - inicio.getTime()) / 86_400_000)
   })()
+  // Umbral de la especie del animal; sin umbral (null) no se sugiere revisión.
+  // Misma regla que el listado de revisión (umbralRevisionDesdeParametro).
+  const umbralRevision = umbralRevisionDesdeParametro(umbralParam)
   const enRevisionReproductiva =
     cicloAbierto !== null &&
     (animal.estado_reproductivo === 'vacia' || animal.estado_reproductivo === 'cubierta') &&
-    umbralParam !== null &&
-    diasEnCiclo > parseInt(umbralParam.valor, 10)
+    umbralRevision !== null &&
+    diasEnCiclo > umbralRevision
 
   const acciones = getAvailableActions({
     estadoVital:         animal.estado_vital,

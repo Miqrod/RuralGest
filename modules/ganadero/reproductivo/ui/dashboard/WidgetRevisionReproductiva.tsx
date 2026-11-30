@@ -17,7 +17,8 @@ import type { AnimalEnRevisionReproductiva } from '../../application/queries/get
 
 interface Props {
   animales:   AnimalEnRevisionReproductiva[]
-  umbralDias: number
+  // null = la especie no tiene umbral configurado (la lista llega vacía)
+  umbralDias: number | null
 }
 
 export function WidgetRevisionReproductiva({ animales, umbralDias }: Props) {
@@ -110,13 +111,21 @@ export function WidgetRevisionReproductiva({ animales, umbralDias }: Props) {
           <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
 
             {/* Descripción contextual */}
-            <p className="text-sm text-ink-muted leading-relaxed">
-              Los siguientes animales llevan más de{' '}
-              <strong className="text-ink">{umbralDias} días</strong>{' '}
-              sin haber quedado gestantes. Son susceptibles de presentar problemas
-              reproductivos. Considera registrarlos como machorras para reflejar
-              esta situación en el historial reproductivo.
-            </p>
+            {umbralDias !== null ? (
+              <p className="text-sm text-ink-muted leading-relaxed">
+                Los siguientes animales llevan más de{' '}
+                <strong className="text-ink">{umbralDias} días</strong>{' '}
+                sin haber quedado gestantes. Son susceptibles de presentar problemas
+                reproductivos. Considera registrarlos como machorras para reflejar
+                esta situación en el historial reproductivo.
+              </p>
+            ) : (
+              // Sin umbral para la especie no se sugiere revisión: se explica el motivo
+              <p className="text-sm text-ink-muted leading-relaxed">
+                No hay un umbral de revisión reproductiva configurado para esta especie,
+                así que no se sugiere ninguna revisión.
+              </p>
+            )}
 
             {/* Tabla de animales con borde redondeado */}
             <div className="rounded-lg border border-divider shadow-sm overflow-hidden">

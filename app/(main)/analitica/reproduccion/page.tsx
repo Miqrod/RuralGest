@@ -28,7 +28,7 @@ export default async function AnaliticaReproduccionPage({
     getCurrentReproductiveSituation('vacuno'),
     getHistoricalReproductiveActivity('vacuno', periodo),
     getDesenlacesCriasPeriodo('vacuno', periodo),
-    getRevisionReproductiva(),
+    getRevisionReproductiva('vacuno'),
   ])
 
   return (
