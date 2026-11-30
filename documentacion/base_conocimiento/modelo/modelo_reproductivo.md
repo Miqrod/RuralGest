@@ -147,7 +147,7 @@ Cuando aparecen situaciones excepcionales, se prioriza siempre mantener un proce
 
 Esta filosofía explica muchas de las decisiones adoptadas durante el diseño del dominio.
 
-Por ejemplo, el sistema permite iniciar un ciclo reproductivo mediante una confirmación de gestación cuando nunca llegó a registrarse la cubrición correspondiente, ya que representa una situación relativamente frecuente en muchas explotaciones.
+Por ejemplo, el sistema permite registrar una Confirmación de Gestación como primer hecho reproductivo conocido de un ciclo, aunque nunca llegara a registrarse la cubrición correspondiente, ya que representa una situación relativamente frecuente en muchas explotaciones.
 
 El modelo también permite que una madre inicie nuevos procesos reproductivos mientras conserva dependencias funcionales procedentes de partos anteriores. No obliga a esperar al Destete de todas las crías de un parto anterior para continuar con su actividad reproductiva.
 
@@ -254,7 +254,7 @@ Toda esta información constituye una proyección derivada.
 
 No representa hechos nuevos.
 
-Representa la mejor interpretación que el sistema puede realizar utilizando únicamente los eventos registrados y las reglas deterministas del dominio..
+Representa la mejor interpretación que el sistema puede realizar utilizando únicamente los eventos registrados y las reglas deterministas del dominio.
 
 En algunos casos esa interpretación se basa en información muy precisa, como una cubrición registrada.
 
@@ -588,7 +588,7 @@ Representa un resultado registrado explícitamente por el usuario para finalizar
 
 No es una fase biológica ni una condición que el sistema deba deducir automáticamente a partir del paso del tiempo o de la ausencia de acontecimientos reproductivos.
 
-El registro de Machorra finaliza el ciclo correspondiente con resultado MACHORRA y, si el animal continúa siendo REPRODUCTORA, permite iniciar un nuevo ciclo en estado VACÍA.
+El registro de Machorra finaliza el ciclo correspondiente con resultado `machorra` y, si el animal continúa siendo REPRODUCTORA, permite iniciar un nuevo ciclo en estado VACÍA.
 
 Por tanto, deben mantenerse diferenciados tres conceptos:
 - Estado reproductivo: situación conocida del ciclo actual.
@@ -638,7 +638,7 @@ Ambos describen la misma realidad, pero desde perspectivas diferentes.
 
 Esta separación también implica que determinados conceptos internos del dominio no tienen por qué exponerse directamente al usuario.
 
-Un ejemplo representativo es la edad gestacional estimada utilizada cuando una Confirmación de gestación inicia un ciclo reproductivo.
+Un ejemplo representativo es la edad gestacional estimada utilizada cuando una Confirmación de Gestación constituye el primer hecho reproductivo conocido de un ciclo.
 
 Desde el punto de vista del dominio, este dato permite reconstruir temporalmente el conocimiento disponible para calcular las proyecciones correspondientes.
 
@@ -690,9 +690,9 @@ No representa un único acontecimiento. Representa la historia de un proceso rep
 
 Gracias a él, eventos que por separado únicamente describen hechos puntuales pasan a formar parte de un mismo contexto.
 
-Una Cubrición deja de ser simplemente una Cubrición. Pasa a ser el inicio de un determinado ciclo.
+Una Cubrición deja de ser simplemente una Cubrición. Pasa a formar parte del ciclo reproductivo en el que se registra y adquiere significado dentro de ese contexto.
 
-Una Confirmación de Gestación permite consolidar el conocimiento sobre ese mismo proceso.
+Una Confirmación de Gestación permite consolidar el conocimiento sobre ese mismo proceso. Si no existe una Cubrición previa registrada, la Confirmación puede constituir el primer hecho reproductivo conocido dentro del ciclo.
 
 Un Parto pasa a formar parte del ciclo reproductivo que originó la gestación y, al mismo tiempo, puede dar lugar a un nuevo ciclo reproductivo actual para la madre, siempre que continúe siendo `REPRODUCTORA`.
 
@@ -761,11 +761,19 @@ Por tanto, el dominio no pregunta:
 
 Pregunta:
 
-> ¿Queda alguna dependencia funcional activa derivada de las crías originadas por este ciclo? ¿Queda alguna cría viva que continúe dependiendo funcionalmente de la madre?
+> ¿Queda alguna cría originada por este ciclo que continúe manteniendo una dependencia funcional activa de la madre?
 
-Mientras la respuesta sea sí, el ciclo continúa abierto.
+Para determinarlo, el modelo comprueba que la cría cumpla simultáneamente las siguientes condiciones:
 
-Cuando la respuesta pasa a ser no, el ciclo puede finalizar.
+- `tipo_productivo = Cría`
+- `estado_vinculo_materno = activo`
+- `estado_vital = vivo`
+
+Mientras exista al menos una cría que cumpla las tres condiciones, el ciclo continúa abierto.
+
+Cuando deja de existir cualquier cría que las cumpla, el ciclo puede finalizar.
+
+Esta comprobación se realiza exclusivamente sobre las crías originadas por el Parto perteneciente al ciclo evaluado. No se utiliza el conjunto global de crías de la madre ni se tiene en cuenta el estado reproductivo de su ciclo actual.
 
 Esta regla permite representar correctamente tanto los casos habituales de una única cría como situaciones en las que existen varias crías con fechas de Destete diferentes o en las que alguna cría deja de depender de la madre por otros motivos.
 
@@ -827,7 +835,7 @@ En la mayoría de los casos el ciclo comenzará con una Cubrición registrada.
 
 Sin embargo, existen situaciones en las que la primera información disponible consiste directamente en una Confirmación de Gestación.
 
-En ese caso el ciclo también puede iniciarse, aunque parte de la historia anterior permanezca desconocida.
+En ese caso, la Confirmación de Gestación constituye el primer hecho reproductivo conocido del ciclo, aunque parte de la historia anterior permanezca desconocida.
 
 El modelo acepta esta situación porque refleja fielmente el conocimiento disponible.
 
@@ -841,17 +849,29 @@ Todo ciclo reproductivo posee un momento de inicio y un momento de finalización
 
 Entre ambos se desarrollan todos los acontecimientos relacionados con ese proceso reproductivo.
 
-La apertura del ciclo se produce cuando aparece el primer hecho que permite justificar un nuevo proceso reproductivo, normalmente una Cubrición o, en determinados casos, una Confirmación de Gestación sin Cubrición previa.
+La apertura de un ciclo no depende del registro de una Cubrición o de una Confirmación de Gestación.
+
+El ciclo se crea cuando el animal entra en el ámbito reproductivo como `Reproductora` o cuando el dominio necesita establecer un nuevo contexto reproductivo para una reproductora que continúa activa. Esto puede ocurrir, por ejemplo, al incorporar un animal reproductor a la explotación, al cambiar su finalidad productiva a `Reproductora` o como consecuencia de la finalización de un proceso reproductivo anterior.
+
+La Cubrición y la Confirmación de Gestación se registran dentro del ciclo correspondiente. Pueden constituir los primeros hechos reproductivos conocidos de ese ciclo, pero no implican necesariamente su creación.
 
 La finalización del ciclo no depende de una duración determinada ni del paso del tiempo.
 
-Tampoco depende directamente de un evento concreto como el Destete.
+Tampoco existe una regla universal que vincule el cierre a un único evento reproductivo. La condición de cierre depende de la naturaleza del proceso y de las consecuencias funcionales que haya generado.
 
-Para los ciclos que generan una dependencia funcional madre-cría, el ciclo permanece abierto mientras exista alguna dependencia activa derivada de las crías originadas por dicho ciclo.
+En los ciclos que contienen un Parto, la continuidad depende de las crías nacidas vivas y de las dependencias funcionales que mantienen con la madre.
 
-La regla de cierre es:
+> **Un ciclo reproductivo que contiene un Parto y mantiene dependencias funcionales madre-cría permanece abierto mientras exista al menos una cría originada por ese Parto que cumpla simultáneamente estas condiciones:**
 
-> **Un ciclo reproductivo que mantiene dependencias funcionales madre-cría finaliza cuando deja de existir cualquier cría viva que mantenga un vínculo materno activo derivado de ese ciclo.**
+- `tipo_productivo = Cría`
+- `estado_vinculo_materno = activo`
+- `estado_vital = vivo`
+
+Cuando deja de existir cualquier cría que cumpla las tres condiciones, el ciclo puede finalizar. Si el Parto no genera ninguna cría viva, el ciclo se cierra directamente con la fecha del Parto.
+
+Los ciclos que finalizan mediante otros resultados reproductivos, como un Aborto o una Machorra, no necesitan esperar a que desaparezca una dependencia madre-cría. Se cierran conforme a la operación que registra su resultado.
+
+Existe también una situación distinta: la salida de la explotación de la madre por Venta o Muerte. En ese caso, el dominio cierra todos sus ciclos abiertos y finaliza las dependencias maternas que continúen activas. Los resultados reproductivos que ya estaban establecidos se conservan; un ciclo sin resultado previo puede quedar cerrado sin que se le asigne uno.
 
 Esta condición se evalúa específicamente sobre las dependencias originadas por ese ciclo y no sobre el estado reproductivo actual de la madre.
 
@@ -881,19 +901,19 @@ El ciclo solo puede finalizar cuando ya no queda ninguna cría viva que mantenga
 
 ### Creación del ciclo siguiente
 
-Cuando el último vínculo activo desaparece, el ciclo histórico puede finalizar.
+La creación de un nuevo ciclo y el cierre de un ciclo anterior son operaciones conceptualmente independientes.
 
-El cierre del ciclo histórico no implica necesariamente la creación de un nuevo ciclo.
+El dominio puede crear un nuevo ciclo actual cuando la madre continúa siendo `REPRODUCTORA` y debe disponer de un contexto reproductivo para nuevas operaciones. Esto puede ocurrir aunque un ciclo histórico anterior permanezca abierto por dependencias funcionales madre-cría.
 
-Si la madre ya dispone de un ciclo actual iniciado posteriormente, ese ciclo continúa siendo el contexto reproductivo vigente para las nuevas operaciones.
+Por ejemplo, después de un Parto, si la madre continúa siendo reproductora, el dominio crea un nuevo ciclo actual en estado `VACÍA`. El ciclo que contiene el Parto puede permanecer abierto mientras existan crías que mantengan una dependencia funcional activa.
 
-Si no existe un ciclo actual y la madre continúa siendo `REPRODUCTORA` y elegible para participar en el dominio reproductivo, el dominio puede crear un nuevo ciclo en estado `VACÍA`.
+Por tanto, el cierre posterior del último vínculo materno no provoca necesariamente la creación de otro ciclo. Si ya existe un ciclo actual, este continúa siendo el contexto reproductivo vigente.
 
-La creación del nuevo ciclo no constituye un evento del historial del animal.
+La finalización de las dependencias maternas no crea por sí misma un nuevo ciclo. Si la madre no dispone de un ciclo actual porque ha dejado de ser reproductora, el nuevo ciclo se crea cuando vuelve a adquirir esa finalidad productiva.
 
-No se genera ningún evento de historial para representar su creación.
+La creación del nuevo ciclo no constituye un evento del historial del animal. No se genera ningún evento para representar su apertura o cierre.
 
-El siguiente evento reproductivo registrado por el usuario, como una Cubrición o una Confirmación de Gestación, será el primer hecho visible que permitirá comprender la evolución de ese nuevo ciclo.
+El siguiente evento reproductivo registrado por el usuario, como una Cubrición o una Confirmación de Gestación, será un hecho visible que permitirá comprender la evolución de ese ciclo.
 
 El historial conserva los hechos ganaderos reales y los ciclos se utilizan como estructura de contexto para agrupar e interpretar esos hechos.
 
@@ -903,7 +923,13 @@ El modelo no utiliza un cierre automático del ciclo basado exclusivamente en el
 
 La ausencia prolongada de nuevos acontecimientos reproductivos no constituye por sí misma un evento reproductivo ni provoca automáticamente el cierre de un ciclo.
 
-Cuando un ciclo cumple las condiciones establecidas para la revisión reproductiva, el sistema puede generar una alerta o propuesta de revisión conforme al umbral de días parametrizado para la especie.
+Cuando un ciclo cumple las condiciones establecidas para la revisión reproductiva, el sistema puede generar una alerta o propuesta de revisión conforme al umbral de días configurado específicamente para la especie del animal.
+
+Cada especie dispone de su propio umbral, sin que se utilice el valor configurado para otra especie ni exista un umbral global de sustitución.
+
+Si una especie no tiene un umbral configurado, no se propone la revisión reproductiva de sus animales. Se considera que el umbral no existe cuando su valor no es un entero positivo.
+
+Por tanto, la incorporación de una nueva especie al dominio requiere establecer su umbral de revisión reproductiva si se desea que el sistema pueda proponer revisiones para sus animales.
 
 La revisión reproductiva permite gestionar explícitamente situaciones en las que existe una discontinuidad temporal sin introducir un cierre automático que podría modificar incorrectamente la historia reproductiva.
 
@@ -981,8 +1007,8 @@ Sus valores posibles son:
 | Valor | Significado |
 |---|---|
 | `NULL` | El sistema no dispone de un vínculo materno funcional aplicable o no puede determinarlo a partir de la información disponible. |
-| `ACTIVO` | La cría mantiene una dependencia funcional de su madre. |
-| `FINALIZADO` | La dependencia funcional entre madre y cría ha terminado. |
+| `activo` | La cría mantiene una dependencia funcional de su madre. |
+| `finalizado` | La dependencia funcional entre madre y cría ha terminado. |
 
 Este campo pertenece a `ANIMAL`.
 
@@ -996,8 +1022,8 @@ Cuando el Parto crea una nueva cría viva:
 
 - se crea la entidad `ANIMAL`;
 - se establece `madre_id`;
-- `tipo_productivo = CRÍA`;
-- `estado_vinculo_materno = ACTIVO`.
+- `tipo_productivo = Cría`;
+- `estado_vinculo_materno = activo`.
 
 De esta forma, el vínculo nace como consecuencia del mismo hecho que crea la cría.
 
@@ -1007,7 +1033,7 @@ Las crías nacidas muertas no generan una dependencia funcional activa.
 
 ### Finalización del vínculo
 
-El vínculo pasa a `FINALIZADO` cuando la cría deja de depender funcionalmente de la madre.
+El vínculo pasa a `finalizado` cuando la cría deja de depender funcionalmente de la madre.
 
 Las causas contempladas actualmente son:
 
@@ -1026,9 +1052,9 @@ Una vez finalizado, `madre_id` continúa conservando la relación histórica ent
 Un ciclo reproductivo que contiene un Parto permanece abierto mientras exista al menos una cría originada por ese Parto que cumpla simultáneamente estas condiciones:
 
 ```text
-tipo_productivo = CRÍA
-estado_vinculo_materno = ACTIVO
-estado_vital = VIVO
+tipo_productivo = Cría
+estado_vinculo_materno = activo
+estado_vital = vivo
 ```
 
 Estas son las únicas crías que mantienen actualmente una dependencia funcional relevante para la continuidad del ciclo.
@@ -1037,9 +1063,9 @@ La comprobación debe realizarse sobre las crías originadas por el Parto perten
 
 No debe utilizarse el conjunto global de crías dependientes de la madre ni el estado del ciclo actual de la madre para determinar la continuidad de un ciclo histórico.
 
-Una cría que ya ha pasado a `RECRÍA` no debe volver a participar en esta comprobación.
+Una cría que ya ha pasado a `Recría` no debe volver a participar en esta comprobación.
 
-Del mismo modo, una cría que continúa siendo `CRÍA` pero ha sido vendida o ha muerto no mantiene una dependencia funcional activa.
+Del mismo modo, una cría que continúa siendo `Cría` pero ha sido vendida o ha muerto no mantiene una dependencia funcional activa.
 
 Cuando no existe ninguna cría que cumpla estas condiciones, el dominio puede determinar que el ciclo reproductivo ha finalizado.
 
@@ -1054,14 +1080,14 @@ Destete
     ↓
 finalizar vínculo materno
     ↓
-CRÍA → RECRÍA
+Cría → Recría
 ```
 
 Ambos cambios deben persistirse de forma atómica.
 
-No debe existir un estado persistente en el que una cría destetada permanezca como `CRÍA + FINALIZADO`.
+No debe existir un estado persistente en el que una cría destetada permanezca como `Cría + finalizado`.
 
-La combinación `CRÍA + FINALIZADO` puede existir como consecuencia de una Venta o Muerte antes del Destete, pero no debe ser el resultado final de un Destete correctamente procesado.
+La combinación `Cría + finalizado` puede existir como consecuencia de una Venta o Muerte antes del Destete, pero no debe ser el resultado final de un Destete correctamente procesado.
 
 ### Naturaleza del vínculo
 
@@ -1101,11 +1127,13 @@ Esta decisión mantiene el modelo completamente alineado con el principio fundam
 
 ## El conocimiento puede aumentar de distintas maneras
 
-No todos los ciclos reproductivos comienzan con el mismo nivel de información.
+No todos los ciclos reproductivos comienzan con el mismo nivel de información ni todos disponen de los mismos antecedentes registrados.
 
-En una explotación con un seguimiento muy exhaustivo es habitual registrar la Cubrición desde el primer momento.
+En una explotación con un seguimiento muy exhaustivo es habitual registrar la Cubrición desde el primer momento en que se conoce.
 
-Sin embargo, en otras situaciones el primer hecho conocido puede ser directamente una Confirmación de Gestación sin que exista una Cubrición registrada previamente.
+Sin embargo, en otras situaciones el primer hecho reproductivo conocido puede ser directamente una Confirmación de Gestación sin que exista una Cubrición registrada previamente.
+
+Esto no significa que la Confirmación cree necesariamente el ciclo. El ciclo puede existir desde antes, aunque todavía no se haya registrado ningún acontecimiento reproductivo en él.
 
 El modelo admite esta situación porque representa conocimiento válido sobre un proceso reproductivo que ya está en curso.
 
@@ -1174,25 +1202,29 @@ El resto del sistema únicamente observará el resultado final construido por Pr
 
 # Inicio del ciclo reproductivo
 
-Todo ciclo reproductivo comienza cuando aparece el primer hecho que permite afirmar que ha empezado un nuevo proceso reproductivo.
+Todo ciclo reproductivo comienza cuando el dominio determina que el animal debe disponer de un nuevo contexto reproductivo.
 
-Ese primer hecho dependerá del conocimiento disponible.
+Esta decisión no depende necesariamente del registro de un evento reproductivo.
 
-En la mayoría de los casos será una Cubrición.
+El ciclo puede crearse cuando el animal entra en el ámbito reproductivo como `Reproductora`, por ejemplo al incorporarse a la explotación o al cambiar su finalidad productiva. También puede crearse como consecuencia de la evolución de un proceso reproductivo anterior, como sucede después de un Parto, un Aborto o una Machorra cuando la madre continúa siendo reproductora.
 
-En determinadas circunstancias podrá ser una Confirmación de Gestación.
+La Cubrición y la Confirmación de Gestación son acontecimientos que se registran dentro del ciclo correspondiente. Pueden constituir el primer hecho reproductivo conocido de ese ciclo, pero no implican necesariamente su creación.
 
-Ambas situaciones representan el inicio de un nuevo ciclo porque, a partir de ese momento, existe evidencia suficiente para considerar que ha comenzado un nuevo proceso reproductivo.
+En la mayoría de los casos el primer evento registrado será una Cubrición.
 
-En cambio, otros acontecimientos no pueden iniciar un ciclo por sí mismos.
+En determinadas circunstancias podrá ser una Confirmación de Gestación, cuando no exista una Cubrición registrada previamente.
 
-Un Parto, por ejemplo, presupone la existencia de un proceso reproductivo previo.
+Ambas situaciones aportan información sobre el proceso reproductivo y permiten evolucionar el conocimiento disponible sin necesidad de reconstruir retrospectivamente acontecimientos desconocidos.
 
-El Parto puede registrarse cuando el animal se encuentra en estado `CUBIERTA` o `GESTANTE`.
+Un Parto, en cambio, presupone la existencia de un proceso reproductivo previo.
 
-En el estado `CUBIERTA` existe una Cubrición registrada, aunque la gestación no haya sido confirmada.
+El Parto puede registrarse cuando el animal se encuentra en estado `cubierta` o `gestante`.
 
-En el estado `GESTANTE` existe además una Confirmación de Gestación.
+La fecha del Parto no puede ser anterior a la fecha de inicio del ciclo que lo contiene.
+
+En el estado `cubierta` existe una Cubrición registrada, aunque la gestación no haya sido confirmada.
+
+En el estado `gestante` existe además una Confirmación de Gestación.
 
 Si no existe ni una Cubrición ni una Confirmación de Gestación que permitan justificar el proceso reproductivo, primero deberá registrarse una Confirmación de Gestación antes de poder registrar el Parto.
 
@@ -1210,9 +1242,17 @@ Un ciclo reproductivo finaliza cuando deja de existir cualquier circunstancia qu
 
 La condición de finalización depende del tipo de ciclo y de los acontecimientos que hayan tenido lugar durante él.
 
-En los ciclos que han originado una dependencia funcional madre-cría mediante un Parto, el ciclo permanece abierto mientras exista al menos una cría viva que mantenga un vínculo materno activo derivado de dicho Parto.
+En los ciclos que han originado crías mediante un Parto, el ciclo permanece abierto mientras exista al menos una cría originada por ese Parto que cumpla simultáneamente las siguientes condiciones:
 
-El Destete de la última cría que mantiene ese vínculo permite finalizar el ciclo histórico que contiene el Parto.
+- `tipo_productivo = Cría`;
+- `estado_vinculo_materno = activo`;
+- `estado_vital = vivo`.
+
+La evaluación se realiza exclusivamente sobre las crías originadas por el Parto asociado al ciclo que se está evaluando. La existencia de otras crías dependientes de la misma madre, pero procedentes de otro Parto, no afecta a la continuidad de ese ciclo.
+
+Cuando el Parto genera una o varias crías vivas, el ciclo histórico permanece abierto mientras existan dependencias funcionales activas derivadas de ese nacimiento. El Destete, la Venta o la Muerte de las crías pueden finalizar individualmente esos vínculos. Cuando desaparece la última dependencia, el ciclo puede finalizar.
+
+Si el Parto no genera ninguna cría viva, no existe ninguna dependencia funcional que justifique mantener abierto el ciclo. En ese caso, el ciclo que contiene el Parto se cierra directamente con fecha de finalización igual a la fecha del Parto, conservando `parto` como resultado del ciclo.
 
 El Destete no implica necesariamente que finalice el ciclo reproductivo actual de la madre.
 
@@ -1245,15 +1285,30 @@ El estado reproductivo de la madre pertenece a su ciclo actual.
 
 Existen también acontecimientos que pueden finalizar un ciclo sin que se produzca un Parto.
 
-Un Aborto pone fin al proceso reproductivo afectado y cierra el ciclo correspondiente con resultado `ABORTO`.
+Un Aborto pone fin al proceso reproductivo afectado y cierra el ciclo correspondiente con resultado `aborto`.
 
-La finalización por Machorra cierra el ciclo correspondiente con resultado `MACHORRA`.
+La finalización por Machorra cierra el ciclo correspondiente con resultado `machorra`.
 
-Del mismo modo, el cambio de tipo productivo de la madre fuera de `REPRODUCTORA` puede provocar el cierre de su ciclo reproductivo actual cuando se cumplen las condiciones establecidas para esa transición. No se debe confundir este supuesto con el cierre de los ciclos históricos que todavía mantienen dependencias funcionales pendientes.
+El cambio de tipo productivo de la madre fuera de Reproductora provoca el cierre de su ciclo reproductivo actual con resultado `cierre_manual`, siempre que la transición esté permitida por las reglas del dominio. Esta operación únicamente puede realizarse cuando el animal se encuentra en estado `vacia` o `cubierta`, nunca en estado `gestante`.
+
+Este cierre no debe confundirse con el de los ciclos históricos que todavía mantienen dependencias funcionales pendientes, que conservan sus propias reglas de continuidad.
 
 La Venta o la Muerte de una cría dependiente también puede afectar a la continuidad del ciclo histórico que originó dicha cría, al finalizar su vínculo materno y permitir reevaluar si quedan otras dependencias activas.
 
-La Venta o Muerte de la madre requiere finalizar los vínculos maternos activos y cerrar los ciclos que ya no puedan continuar dentro de la explotación. En ningún caso se crea un nuevo ciclo para una madre que ha causado baja.
+La Venta o Muerte de la madre provoca el cierre de todos sus ciclos reproductivos que permanezcan abiertos, tanto el ciclo actual como los ciclos históricos que todavía mantengan dependencias funcionales pendientes.
+
+Como consecuencia:
+
+- Se finalizan todos los vínculos maternos que continúen activos.
+- Se registra el Destete implícito correspondiente a cada cría afectada, con la metadata que identifica el cierre por salida de la madre.
+- Las crías que todavía sean `Cría` pasan a `Recría`.
+- Todos los ciclos abiertos de la madre reciben una fecha de finalización.
+- Los resultados reproductivos que ya estuvieran registrados se conservan.
+- Los ciclos que todavía no tuvieran un resultado mantienen `resultado = NULL`.
+
+La salida de la explotación no constituye un resultado reproductivo y, por tanto, no asigna `cierre_manual` ni ningún otro resultado artificial. Tampoco se crea un nuevo ciclo para una madre que ha causado baja.
+
+La genealogía de las crías permanece intacta.
 
 El cierre del ciclo es una consecuencia derivada del conocimiento disponible.
 
@@ -1273,19 +1328,18 @@ Los siguientes ejemplos no pretenden describir todos los escenarios posibles.
 
 Su objetivo consiste en ilustrar cómo aplica el modelo sus principios en las situaciones más habituales de una explotación ganadera.
 
-## Caso 1. Inicio del ciclo mediante una Cubrición
+## Caso 1. Cubrición como primer hecho conocido
 
 Este constituye el escenario más habitual.
 
-El ganadero registra una Cubrición y, a partir de ese momento, el sistema dispone de información suficiente para considerar iniciado un nuevo proceso reproductivo.
+El ganadero registra una Cubrición dentro del ciclo reproductivo actual del animal.
+
+A partir de ese momento, el sistema dispone de información suficiente para considerar que existe una cubrición registrada en el proceso reproductivo.
 
 Como consecuencia:
-
-- se crea un nuevo ciclo reproductivo;
-- el evento queda asociado a dicho ciclo;
-- el ciclo pasa a ser el ciclo actual del animal;
-- el estado reproductivo pasa a **CUBIERTA**;
-- se generan las primeras proyecciones derivadas, como la fecha prevista de Parto.
+- el evento queda asociado al ciclo actual del animal;
+- el estado reproductivo pasa a CUBIERTA;
+- se generan o actualizan las proyecciones derivadas, como la fecha prevista de Parto.
 
 En este momento el sistema todavía no sabe si la gestación llegará a producirse.
 
@@ -1295,7 +1349,7 @@ Por ese motivo el estado continúa siendo **CUBIERTA**.
 
 La existencia de otros ciclos históricos que permanezcan abiertos por dependencias funcionales pendientes no altera esta situación.
 
-El nuevo ciclo es el contexto utilizado para las siguientes operaciones reproductivas de la madre.
+El ciclo actual continúa siendo el contexto utilizado para las siguientes operaciones reproductivas de la madre.
 
 ## Caso 2. Confirmación de la gestación
 
@@ -1318,7 +1372,7 @@ No se modifica la historia.
 
 Simplemente aumenta el conocimiento sobre un proceso reproductivo que ya se encontraba en seguimiento.
 
-## Caso 3. Inicio del ciclo mediante una Confirmación de Gestación
+## Caso 3. Confirmación de Gestación como primer hecho conocido
 
 No todas las explotaciones registran las Cubriciones.
 
@@ -1328,9 +1382,9 @@ El modelo admite esta situación porque representa un conocimiento perfectamente
 
 En este caso:
 
-- la Confirmación inicia un nuevo ciclo reproductivo;
-- el ciclo pasa a ser el ciclo actual del animal;
-- el estado pasa directamente a **GESTANTE**;
+- la Confirmación queda asociada al ciclo actual del animal;
+- el estado reproductivo pasa directamente a GESTANTE;
+- el ciclo continúa siendo el ciclo actual del animal;
 - las proyecciones se calculan utilizando la edad gestacional conocida o estimada.
 
 La Cubrición puede haber existido realmente o no, pero no forma parte del conocimiento disponible y, por tanto, no forma parte de la historia registrada.
@@ -1339,7 +1393,7 @@ Desde el punto de vista del modelo resulta irrelevante.
 
 Por tanto, el modelo no crea retrospectivamente una Cubrición para completar la historia.
 
-A partir de este momento el ciclo continúa exactamente igual que cualquier otro ciclo iniciado mediante Cubrición.
+A partir de este momento el ciclo evoluciona exactamente igual que cualquier otro ciclo cuyo primer hecho conocido es una Cubrición.
 
 No será posible registrar posteriormente una Cubrición perteneciente al mismo proceso reproductivo.
 
@@ -1364,8 +1418,9 @@ Como consecuencia:
 - se registra el evento `PARTO`;
 - se consolidan las crías nacidas y su relación genealógica con la madre;
 - se crean las dependencias funcionales madre-cría que correspondan a las crías nacidas vivas;
-- las crías vivas pasan a `tipo_productivo = CRÍA`;
+- las crías vivas pasan a `tipo_productivo = Cría`;
 - el ciclo que contiene el Parto permanece abierto mientras existan dependencias funcionales activas derivadas de dicho Parto;
+- si no nace ninguna cría viva, no se crea ninguna dependencia funcional y el ciclo que contiene el Parto se cierra en ese momento, con la fecha del Parto como fecha de finalización;
 - la madre inicia un nuevo ciclo reproductivo actual en estado **VACÍA**, siempre que continúe siendo `REPRODUCTORA`.
 
 El ciclo que contiene el Parto y el nuevo ciclo actual de la madre son procesos diferentes y pueden coexistir.
@@ -1408,9 +1463,9 @@ No puede registrarse un Aborto sobre un ciclo que ya ha finalizado por otro moti
 En consecuencia:
 
 - se registra el evento `ABORTO`;
-- el ciclo afectado se cierra con resultado `ABORTO`;
+- el ciclo afectado se cierra con resultado `aborto`;
 - el evento queda asociado al ciclo que contenía el proceso reproductivo interrumpido;
-- el resultado del ciclo queda consolidado como `ABORTO`.
+- el resultado del ciclo queda consolidado como `aborto`.
 
 Si el animal continúa siendo `REPRODUCTORA`, el dominio crea un nuevo ciclo reproductivo actual en estado **VACÍA**, preparado para futuras operaciones reproductivas.
 
@@ -1439,11 +1494,13 @@ Cuando se registra el Destete de una cría:
 - se registra el evento `DESTETE` asociado a la madre;
 - se registra el evento correspondiente asociado a la cría;
 - ambos registros quedan contextualizados en el ciclo que corresponde al proceso reproductivo que originó la dependencia;
-- el vínculo materno de esa cría pasa de `ACTIVO` a `FINALIZADO`;
-- el tipo productivo de la cría pasa de `CRÍA` a `RECRÍA`;
+- el vínculo materno de esa cría pasa de `activo` a `finalizado`;
+- el tipo productivo de la cría pasa de `Cría` a `Recría`;
 - la cría deja de contribuir a la continuidad del ciclo histórico que contiene el Parto que la originó.
 
 El evento se registra sobre ambos animales porque el hecho tiene significado operativo tanto para la madre como para la cría.
+
+El Destete exige que cada cría seleccionada tenga tipo productivo `Cría`. Es una condición necesaria para ejecutar la transición productiva a `Recría` y finalizar su vínculo materno.
 
 La operación debe procesar conjuntamente las crías seleccionadas. Si una de ellas no cumple las condiciones necesarias para el Destete, la operación completa debe revertirse, evitando que una misma acción produzca un Destete parcial no solicitado por el usuario.
 
@@ -1502,9 +1559,9 @@ Este cierre no modifica automáticamente el estado reproductivo actual de la mad
 
 Si la madre ya dispone de un ciclo reproductivo actual, dicho ciclo continúa siendo el contexto de sus nuevas operaciones reproductivas.
 
-Si por cualquier circunstancia no existe un ciclo actual y la madre continúa siendo `REPRODUCTORA`, el dominio podrá crear uno en estado `VACÍA` conforme a las reglas de creación del ciclo.
+El cierre del ciclo histórico no crea un nuevo ciclo. Si la madre no dispone de un ciclo actual porque ha dejado de ser reproductora, solo se creará uno nuevo cuando vuelva a adquirir esa finalidad productiva.
 
-No se registra ningún evento adicional para representar el cierre del ciclo o la creación del nuevo ciclo.
+No se registra ningún evento adicional para representar el cierre del ciclo.
 
 La historia de eventos permanece formada únicamente por los hechos ocurridos en la explotación.
 
@@ -1537,19 +1594,16 @@ Sin embargo, mientras exista una dependencia funcional activa entre una madre y 
 
 ### Venta o Muerte de una cría
 
-Si una cría continúa siendo:
+La Salida no exige que el animal sea de tipo `Cría`, porque puede salir cualquier animal de la explotación. Las consecuencias reproductivas se aplican cuando la salida afecta a una dependencia materna activa.
 
-```text
-tipo_productivo = CRÍA
-estado_vinculo_materno = ACTIVO
-```
-
-y se registra su Venta o Muerte antes del Destete:
+Si se registra la Venta o Muerte de una cría que mantiene un vínculo materno activo (`estado_vinculo_materno = activo`):
 
 - el evento de Venta o Muerte se registra sobre la propia cría;
-- el vínculo materno pasa a `FINALIZADO`;
-- la cría deja de contribuir a la continuidad del ciclo histórico que originó dicha dependencia;
-- el dominio vuelve a evaluar si existen otras crías que mantengan vínculos activos.
+- el dominio genera un evento `DESTETE` implícito en el historial de la madre para representar la finalización de la dependencia funcional;
+- este evento implícito incluye en su `metadata_json` la información `cierre_por_cria`, que identifica que la finalización del vínculo se ha producido como consecuencia de la salida de la propia cría;
+- el vínculo materno pasa a `finalizado`;
+- el tipo productivo de la cría no cambia a `Recría` como consecuencia de este cierre implícito;
+- el dominio vuelve a evaluar si existen otras crías que mantengan dependencias funcionales activas dentro del ciclo histórico correspondiente.
 
 Si todavía existe alguna otra cría dependiente, el ciclo histórico continúa abierto.
 
@@ -1557,21 +1611,33 @@ Si no queda ninguna, el ciclo histórico finaliza.
 
 Una vez finalizado el vínculo, los acontecimientos posteriores que afecten a esa cría ya no tienen repercusión en el ciclo reproductivo histórico de la madre.
 
-En particular, si una cría fue destetada previamente y posteriormente se vende o muere cuando ya es `RECRÍA`, ese evento pertenece únicamente a la historia de la propia cría y no afecta al ciclo reproductivo histórico de la madre.
+En particular, si una cría fue destetada previamente y posteriormente se vende o muere cuando ya es `Recría`, ese evento pertenece únicamente a la historia de la propia cría y no afecta al ciclo reproductivo histórico de la madre.
 
 La Venta o Muerte de una cría tampoco modifica el ciclo reproductivo actual de la madre, salvo por las consecuencias que correspondan a la dependencia funcional del ciclo histórico al que pertenecía.
 
 ### Venta o Muerte de la madre
 
-La Venta o Muerte de la madre provoca la finalización de todos los vínculos maternos que continúen activos.
+La Venta o Muerte de la madre provoca la finalización de todos los vínculos maternos que continúen activos y el cierre de todos sus ciclos reproductivos abiertos.
 
-Los ciclos históricos que dependan de esas relaciones dejan de poder continuar porque la madre ya no puede participar en ellas dentro de la explotación.
+La salida de la madre impide que pueda continuar participando en nuevos procesos reproductivos dentro de la explotación y también pone fin a las dependencias funcionales que todavía mantenía con sus crías.
+
+Por cada cría que conserve un vínculo materno activo:
+
+- se genera un evento `DESTETE` implícito en el historial de la madre;
+- el evento incluye en su `metadata_json` la información `cierre_por_salida`, que identifica que la finalización del vínculo se ha producido como consecuencia de la salida de la madre;
+- el vínculo materno pasa a `finalizado`;
+- si la cría continúa teniendo `tipo_productivo = Cría`, pasa a `Recría`.
+
+Esta operación permite finalizar las dependencias funcionales sin registrar un Destete explícito que no se ha producido como operación ganadera independiente.
+
+La operación también provoca el cierre de todos los ciclos reproductivos de la madre que permanezcan abiertos, tanto el ciclo actual como los ciclos históricos que todavía mantengan dependencias funcionales pendientes.
 
 Como consecuencia:
 
-- los vínculos maternos activos pasan a `FINALIZADO`;
-- los ciclos históricos que dependan de esas relaciones se reevalúan y pueden quedar finalizados si ya no existen otras dependencias activas;
-- los ciclos reproductivos de la madre que ya no puedan continuar dentro de la explotación se cierran conforme a las reglas del dominio;
+- todos los ciclos abiertos reciben una fecha de finalización;
+- los resultados reproductivos que ya estuvieran registrados se conservan;
+- los ciclos que todavía no tuvieran un resultado mantienen `resultado = NULL`;
+- en la salida no se asigna `cierre_manual` ni ningún otro resultado reproductivo artificial (este resultado queda reservado para los supuestos de cambio de finalidad productiva fuera de `Reproductora` contemplados por el dominio);
 - no se crea ningún nuevo ciclo para la madre.
 
 La relación genealógica `madre_id` de las crías se conserva íntegramente.
@@ -1584,13 +1650,56 @@ La finalización del vínculo materno se produce independientemente del motivo q
 
 Lo relevante para el dominio reproductivo es si la dependencia funcional continúa existiendo.
 
-La Venta o Muerte no generan un evento artificial de «fin de vínculo» ni un evento de «cierre de ciclo».
+El modelo distingue entre el hecho que provoca la finalización del vínculo y la representación de esa consecuencia en el historial de los animales afectados.
 
-Los hechos reales permanecen registrados como eventos de Venta o Muerte.
+Cuando se registra un Destete explícito, el evento `DESTETE` representa directamente la operación realizada.
 
-El estado `estado_vinculo_materno` y la proyección de los ciclos permiten interpretar sus consecuencias sobre la dependencia madre-cría y sobre la continuidad de cada ciclo afectado.
+Cuando la dependencia finaliza como consecuencia de una Venta o Muerte antes del Destete, el hecho real permanece registrado como evento de Venta o Muerte y el dominio genera un `DESTETE` implícito en el historial de la madre para representar la finalización de la dependencia funcional.
+
+El `DESTETE` implícito incorpora información en su `metadata_json` que permite identificar la causa de la finalización:
+
+- `cierre_por_cria`, cuando la salida corresponde a la propia cría;
+- `cierre_por_salida`, cuando la salida corresponde a la madre.
+
+Estos eventos no representan un Destete explícito realizado por el usuario ni sustituyen al evento real de Venta o Muerte.
+
+No se genera un evento independiente de «fin de vínculo» ni un evento de «cierre de ciclo».
+
+El estado `estado_vinculo_materno` y la proyección de los ciclos permiten interpretar las consecuencias sobre la dependencia madre-cría y sobre la continuidad de cada ciclo afectado.
 
 Las consecuencias se evalúan sobre el ciclo al que pertenece cada dependencia o proceso, sin asumir que existe un único ciclo abierto para el animal.
+
+## Caso 8. Registro de una Machorra
+
+La Machorra representa la decisión explícita del usuario de dar por finalizado un proceso reproductivo que no ha producido una gestación viable.
+
+No es una conclusión automática del sistema. La revisión reproductiva puede sugerir que conviene valorarla, pero solo el usuario la registra.
+
+La Machorra puede registrarse cuando el ciclo actual se encuentra en estado **VACÍA** o **CUBIERTA**. No puede registrarse en estado **GESTANTE**: si una gestación confirmada no llega a término, el hecho que corresponde es un Aborto.
+
+Como consecuencia:
+
+- el ciclo actual se cierra con resultado `machorra`;
+- su fecha de finalización es la fecha en que el usuario registra la Machorra;
+- como la Machorra solo puede registrarse sobre una reproductora, el dominio crea un nuevo ciclo actual en estado **VACÍA**.
+
+El ciclo finalizado conserva su historia y permanece disponible en el historial reproductivo del animal.
+
+## Caso 9. Cambio de finalidad productiva
+
+El cambio de tipo productivo pertenece al dominio ganadero, pero tiene consecuencias sobre el dominio reproductivo.
+
+Cuando una reproductora deja de serlo:
+
+- si se encuentra en estado **GESTANTE**, el cambio no está permitido; primero debe registrarse el Parto o el Aborto;
+- si se encuentra en estado **VACÍA** o **CUBIERTA**, su ciclo actual se cierra con resultado `cierre_manual`;
+- el animal deja de tener estado reproductivo, ya que no participa en nuevos procesos reproductivos.
+
+`cierre_manual` no representa un desenlace biológico. Indica que el seguimiento reproductivo terminó por una decisión de gestión.
+
+Los ciclos históricos que todavía mantengan dependencias maternas no se cierran por este cambio. Conservan su resultado y sus reglas de continuidad, y los vínculos con las crías se mantienen.
+
+Si posteriormente el animal vuelve a ser `Reproductora`, se crea un nuevo ciclo en estado **VACÍA**. El ciclo cerrado no se reabre.
 
 ---
 
@@ -1624,9 +1733,11 @@ Por tanto, un animal puede tener ciclos reproductivos históricos abiertos y, al
 
 Del mismo modo que ocurre con el estado reproductivo, el usuario nunca crea ni cierra un ciclo de forma explícita.
 
-Los ciclos se crean como consecuencia de acontecimientos reproductivos que justifican el inicio de un nuevo proceso y se consideran finalizados cuando dejan de existir las condiciones que obligan a mantenerlos abiertos.
+Los ciclos se crean como consecuencia de decisiones del dominio que establecen la necesidad de disponer de un nuevo contexto reproductivo. Esto puede suceder cuando el animal entra en el ámbito reproductivo como `Reproductora`, cuando se inicia un nuevo proceso reproductivo tras un resultado anterior o cuando se produce otra circunstancia que requiere establecer un nuevo ciclo.
 
-El cierre del ciclo es una consecuencia derivada de los eventos y de las dependencias funcionales existentes.
+Los ciclos se consideran finalizados cuando se cumplen las condiciones de cierre establecidas por el dominio. Estas condiciones dependen de la naturaleza del proceso y de sus consecuencias funcionales. La finalización puede derivarse de un resultado reproductivo, de la desaparición de las dependencias madre-cría o de la salida de la madre de la explotación.
+
+El cierre del ciclo es una consecuencia derivada de los eventos y de las reglas del dominio.
 
 No existe un evento independiente de «cierre de ciclo».
 
@@ -1709,7 +1820,7 @@ Cuando el conocimiento disponible resulta suficiente para continuar un proceso r
 
 Cuando una reconstrucción retrospectiva únicamente añadiría complejidad sin aportar información relevante para la gestión, el modelo decide no incorporarla.
 
-Esta filosofía explica decisiones como permitir iniciar un ciclo mediante una Confirmación de Gestación y, al mismo tiempo, impedir registrar posteriormente una Cubrición perteneciente a ese mismo proceso reproductivo.
+Esta filosofía explica decisiones como permitir que una Confirmación de Gestación constituya el primer hecho reproductivo conocido dentro de un ciclo, cuando no existe una Cubrición registrada previamente, y al mismo tiempo impedir registrar posteriormente una Cubrición perteneciente a ese mismo proceso reproductivo.
 
 El modelo tampoco utiliza el paso del tiempo como mecanismo automático para cerrar ciclos.
 
@@ -1770,13 +1881,20 @@ El cierre de un ciclo reproductivo no constituye un hecho independiente que deba
 
 El sistema determina que un ciclo ha finalizado cuando los acontecimientos registrados y las reglas del dominio permiten concluir que ya no existe ninguna circunstancia que obligue a mantenerlo abierto.
 
-Por ejemplo, el ciclo histórico que contiene un Parto puede permanecer abierto mientras existan dependencias maternas activas.
+El cierre puede producirse por distintos motivos, dependiendo de la naturaleza del proceso:
 
-Cuando desaparece la última dependencia correspondiente, el ciclo puede considerarse finalizado.
+- El registro de un resultado reproductivo que finaliza el proceso, como un Aborto o una Machorra.
+- La finalización directa del ciclo asociado a un Parto cuando no existen crías vivas que mantengan una dependencia materna.
+- La desaparición de todas las dependencias funcionales originadas por un Parto, cuando las crías dejan de cumplir las condiciones necesarias para mantener abierto el ciclo histórico.
+- La salida de la madre de la explotación por Venta o Muerte, que provoca el cierre de todos sus ciclos abiertos, independientemente de que tengan o no un resultado reproductivo registrado.
 
-La fecha de finalización y el resultado del ciclo forman parte de la información derivada del proceso.
+El resultado del ciclo y su fecha de finalización representan información derivada de la evolución del proceso y de las reglas del dominio.
 
-Los eventos originales permanecen inmutables y constituyen la historia que permite reconstruir dicha información.
+Por ello, el cierre no implica necesariamente que exista un resultado reproductivo. Cuando un ciclo se cierra por la salida de la madre y todavía no tenía un resultado registrado, conserva `resultado = NULL`.
+
+Los resultados reproductivos que ya estuvieran registrados se mantienen, aunque el ciclo se cierre posteriormente por la salida de la madre.
+
+Los eventos originales permanecen inmutables y constituyen la historia que permite interpretar la evolución y la finalización de cada ciclo.
 
 ## La dependencia materna y la genealogía son conceptos diferentes
 
@@ -1824,7 +1942,9 @@ El modelo tampoco intenta reconstruir hechos que nunca fueron registrados ni uti
 
 Cuando la información disponible resulta incompleta, el sistema representa explícitamente ese nivel de conocimiento.
 
-Cuando una situación requiere una decisión de gestión, como una revisión reproductiva o el registro de una Machorra, dicha decisión se expresa mediante las reglas y eventos correspondientes.
+Cuando la información disponible permite identificar una situación que requiere atención, el sistema puede ofrecer propuestas de gestión, como la revisión reproductiva, aplicando las reglas y los parámetros definidos para cada especie. Estas propuestas son consultas de lectura y no modifican por sí mismas la historia ni el estado del dominio.
+
+Cuando la situación requiere una decisión explícita del usuario, como el registro de una Machorra, dicha decisión se materializa mediante la operación de negocio y los eventos correspondientes.
 
 Esta visión permite mantener una historia reproductiva trazable, conservar la genealogía, gestionar correctamente las dependencias madre-cría y proporcionar una interpretación coherente de la situación actual.
 
