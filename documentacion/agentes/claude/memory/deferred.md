@@ -357,6 +357,27 @@ lo causa. `localeCompare` conserva los microsegundos.
 Cuándo: si se observa un orden incorrecto real. La solución sería comparar instantes con
 precisión de microsegundos (p.ej. ordenar en la query SQL en lugar de en TS).
 
+## MAPA VISUAL DEL PROYECTO — PLUGIN `floorplan` (haydenschmitty)
+
+Interés del usuario (2026-11-15): tener un mapa visual del proyecto, más amigable que el grafo
+de graphify (`graphify-out/`), para seguir de cerca su estructura. El plugin `floorplan`
+(github.com/haydenschmitty/floorplan, MIT) genera un mapa HTML interactivo en lenguaje llano,
+servido en localhost.
+
+No se instala por ahora. Motivos:
+- Muy reciente: ~2,5 semanas de vida y 10 versiones en ese tiempo (v0.10.0 a 2026-11-15).
+- Se solapa en parte con graphify, que ya da a Claude el mapa del código.
+- La generación inicial del mapa consume bastantes tokens (sin cifras publicadas).
+- Lo dicho sobre seguridad (sin hooks, sin MCP, sin dependencias, sin telemetría) sale de su
+  documentación; no se ha verificado en el código.
+
+Cuando: revisar más adelante si ha madurado (versiones estables, más historial, issues de
+seguridad resueltos). Si se prueba: antes, revisar `SKILL.md` y sus scripts; probarlo en una
+copia o rama aparte (escribe `floorplan/`, una sección en `CLAUDE.local.md` y una entrada en
+`.git/info/exclude`) y dejar desactivadas las actualizaciones automáticas.
+
+---
+
 ## DISCARDED HOOKS
 
 Not needed: `useLocalStorage`, `usePrevious`, `useAsync`, `useMediaQuery`.
