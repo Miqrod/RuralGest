@@ -5,6 +5,7 @@ import {
   type RawAnimalRevision,
   type RawCicloRevision,
 } from '@/modules/ganadero/reproductivo/application/queries/getRevisionReproductiva'
+import { evaluarMachorraFrenteUmbral } from '@/modules/ganadero/reproductivo/domain/rules'
 
 // =============================================================================
 // EVAL: Revisión reproductiva — lógica pura de filtrarEnRevision
@@ -319,6 +320,40 @@ describe('EVAL: umbralRevisionDesdeParametro — umbral por especie', () => {
       ? []
       : filtrarEnRevision([animal('a1')], [ciclo('a1', 1, 999, HOY)], umbral, HOY)
     expect(resultado).toEqual([])
+  })
+
+})
+
+// ── 7. Machorra frente al umbral de revisión ──────────────────────────────────
+
+describe('EVAL: evaluarMachorraFrenteUmbral — aviso al marcar machorra desde el panel', () => {
+
+  // La Machorra puede registrarse desde el panel de acciones en cualquier momento del ciclo.
+  // Si aún no se ha superado el umbral de la especie, el modal avisa y exige confirmación.
+  // Mismo criterio que la revisión: el umbral se supera con días > umbral.
+
+  it('días por debajo del umbral → antes_del_umbral (aviso + confirmación)', () => {
+    expect(evaluarMachorraFrenteUmbral(1, 240)).toBe('antes_del_umbral')
+  })
+
+  it('días iguales al umbral → todavía antes_del_umbral (condición estricta >)', () => {
+    expect(evaluarMachorraFrenteUmbral(240, 240)).toBe('antes_del_umbral')
+  })
+
+  it('días por encima del umbral → umbral_superado (sin aviso)', () => {
+    expect(evaluarMachorraFrenteUmbral(241, 240)).toBe('umbral_superado')
+  })
+
+  it('especie sin umbral → sin_umbral (solo se informan los días)', () => {
+    expect(evaluarMachorraFrenteUmbral(30, null)).toBe('sin_umbral')
+  })
+
+  it('coherente con la revisión: superar el umbral equivale a entrar en revisión', () => {
+    // filtrarEnRevision incluye al animal exactamente cuando diasEnCiclo > umbralDias
+    const umbral = UMBRAL
+    const enRevision = filtrarEnRevision([animal('a1')], [ciclo('a1', 1, umbral + 1, HOY)], umbral, HOY).length === 1
+    expect(enRevision).toBe(true)
+    expect(evaluarMachorraFrenteUmbral(umbral + 1, umbral)).toBe('umbral_superado')
   })
 
 })

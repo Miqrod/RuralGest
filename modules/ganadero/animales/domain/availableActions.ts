@@ -13,7 +13,8 @@ import type { EstadoVital, EstadoReproductivo } from '@/modules/ganadero/shared/
 //   destete          → tiene crías elegibles con vínculo activo (independiente de es_reproductora)
 //   aborto           → ciclo abierto + animal en cubierta o gestante (PRD011)
 //   machorra         → reproductora + ciclo abierto + animal en vacía o cubierta (PRD012)
-//                      Presentación: carrusel del ciclo activo, NO SeccionAcciones.
+//                      Presentación: botón en SeccionAcciones (siempre que se cumpla esta regla)
+//                      y, además, aviso en el carrusel del ciclo activo cuando la hembra está en revisión.
 
 export type AccionDisponible = 'salida' | 'cubricion' | 'confirmacion' | 'parto' | 'destete' | 'aborto' | 'machorra'
 

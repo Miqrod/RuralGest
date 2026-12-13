@@ -126,3 +126,25 @@ export function proponerMachosPorInstalacion<T extends { ubicacion_actual_id: st
     resto:      machos.filter((m) => m.ubicacion_actual_id !== ubicacionHembraId),
   }
 }
+
+// ─── Machorra frente al umbral de revisión ────────────────────────────────────
+//
+// La Machorra puede registrarse desde el panel de acciones de la ficha en cualquier momento
+// del ciclo (decisión del usuario: el ganadero puede saber antes que el sistema que el proceso
+// no ha dado resultado). Pero si la hembra aún no ha superado el umbral de revisión de su
+// especie, puede tratarse de un error, y la interfaz debe avisar y pedir confirmación explícita.
+//
+// Mismo criterio que la revisión reproductiva: el umbral se supera con días > umbral.
+//   · 'sin_umbral'        → la especie no tiene umbral: se informa de los días, sin aviso.
+//   · 'antes_del_umbral'  → aviso + confirmación obligatoria.
+//   · 'umbral_superado'   → caso esperado: sin aviso.
+// No bloquea nada: la Machorra sigue siendo decisión del usuario y el backend no la limita.
+export type SituacionMachorraUmbral = 'sin_umbral' | 'antes_del_umbral' | 'umbral_superado'
+
+export function evaluarMachorraFrenteUmbral(
+  diasEnCiclo: number,
+  umbralDias:  number | null,
+): SituacionMachorraUmbral {
+  if (umbralDias === null) return 'sin_umbral'
+  return diasEnCiclo > umbralDias ? 'umbral_superado' : 'antes_del_umbral'
+}

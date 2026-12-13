@@ -57,9 +57,13 @@ interface Props {
   ubicacionActualNombre?:   string | null
   fechaUltimoMovimiento?:   string | null
   destinos:                 InstalacionDestino[]
+  // Días desde el inicio del ciclo actual y umbral de revisión de la especie (null = sin umbral).
+  // El modal de Machorra los usa para avisar si aún no se ha superado el umbral.
+  diasEnCiclo?:             number
+  umbralRevisionDias?:      number | null
 }
 
-export function SeccionAcciones({ animalId, crotal, nombre, estadoVital, esReproductora, estadoReproductivo, tieneCicloAbierto, machos, criasElegibles, fechaUltimoEvento, ubicacionActualId, ubicacionActualNombre, fechaUltimoMovimiento, destinos }: Props) {
+export function SeccionAcciones({ animalId, crotal, nombre, estadoVital, esReproductora, estadoReproductivo, tieneCicloAbierto, machos, criasElegibles, fechaUltimoEvento, ubicacionActualId, ubicacionActualNombre, fechaUltimoMovimiento, destinos, diasEnCiclo, umbralRevisionDias }: Props) {
   const router = useRouter()
   const [panelOpen,     setPanelOpen]     = useState(false)
   const [accionActiva,  setAccionActiva]  = useState<AccionActiva>(null)
@@ -474,6 +478,8 @@ export function SeccionAcciones({ animalId, crotal, nombre, estadoVital, esRepro
       animalId={animalId}
       crotal={crotal}
       nombre={nombre}
+      diasEnCiclo={diasEnCiclo}
+      umbralRevisionDias={umbralRevisionDias}
       onSuccess={() => {
         setMachorraOpen(false)
         setPanelOpen(false)

@@ -141,6 +141,8 @@ export default async function AnimalDetailPage({ params }: Props) {
           ubicacionActualNombre={animal.ubicacion_actual_nombre}
           fechaUltimoMovimiento={animal.fecha_ultimo_cambio_ubicacion}
           destinos={destinos}
+          diasEnCiclo={cicloAbierto ? diasEnCiclo : undefined}
+          umbralRevisionDias={umbralRevision}
         />
         {(animal.estado_reproductivo !== null || tieneHistorial) ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
