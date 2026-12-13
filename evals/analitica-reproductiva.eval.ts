@@ -351,31 +351,31 @@ describe('EVAL: clasificarFinalizada — clasificación de crías por metadata D
     expect(clasificarFinalizada({})).toBe('destete_natural')
   })
 
-  it('cierre_por_salida: true → destete_forzado (madre murió o fue vendida)', () => {
-    // El campo cierre_por_salida se escribe automáticamente cuando la madre
+  it('cierre_por_salida_madre: true → destete_forzado (madre murió o fue vendida)', () => {
+    // El campo cierre_por_salida_madre se escribe automáticamente cuando la madre
     // registra una salida (muerte o venta) con vínculos activos pendientes.
     // La cría sobrevivió pero se destetó de manera forzada.
-    expect(clasificarFinalizada({ cierre_por_salida: true })).toBe('destete_forzado')
+    expect(clasificarFinalizada({ cierre_por_salida_madre: true })).toBe('destete_forzado')
   })
 
-  it('cierre_por_cria: "muerte" → muerte_antes_destete', () => {
+  it('cierre_por_salida_cria: "muerte" → muerte_antes_destete', () => {
     // La cría murió antes de completar el periodo de lactancia.
     // Su vínculo se cierra automáticamente con este metadata al registrar la muerte.
-    expect(clasificarFinalizada({ cierre_por_cria: 'muerte' })).toBe('muerte_antes_destete')
+    expect(clasificarFinalizada({ cierre_por_salida_cria: 'muerte' })).toBe('muerte_antes_destete')
   })
 
-  it('cierre_por_cria: "venta" → vendida_antes_destete', () => {
+  it('cierre_por_salida_cria: "venta" → vendida_antes_destete', () => {
     // La cría fue vendida mientras el vínculo materno seguía activo.
     // Es una salida anticipada: el destete nunca llegó a registrarse.
-    expect(clasificarFinalizada({ cierre_por_cria: 'venta' })).toBe('vendida_antes_destete')
+    expect(clasificarFinalizada({ cierre_por_salida_cria: 'venta' })).toBe('vendida_antes_destete')
   })
 
-  it('prioridad: cierre_por_salida tiene prioridad sobre cierre_por_cria', () => {
+  it('prioridad: cierre_por_salida_madre tiene prioridad sobre cierre_por_salida_cria', () => {
     // Si ambos campos coexisten (no debería ocurrir en datos normales), el
-    // primer if de la función gana: cierre_por_salida se evalúa antes.
+    // primer if de la función gana: cierre_por_salida_madre se evalúa antes.
     // Documenta el comportamiento real, no la intención de negocio.
     expect(
-      clasificarFinalizada({ cierre_por_salida: true, cierre_por_cria: 'muerte' })
+      clasificarFinalizada({ cierre_por_salida_madre: true, cierre_por_salida_cria: 'muerte' })
     ).toBe('destete_forzado')
   })
 

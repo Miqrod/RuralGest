@@ -141,19 +141,19 @@ describe('EVAL: Salida de animal — señal de cierre por salida en ciclo reprod
 
 describe('EVAL: Salida de animal — destete implícito y anotación en historial de cría', () => {
 
-  it('cierre_por_salida "venta" genera etiqueta "(venta madre)"', () => {
+  it('cierre_por_salida_madre "venta" genera etiqueta "(venta madre)"', () => {
     // Cuando la madre es vendida, el RPC crea un DESTETE implícito para cada cría
-    // con metadata_json = {cierre_por_salida: 'venta'}.
+    // con metadata_json = {cierre_por_salida_madre: 'venta'}.
     // La UI renderiza "(venta madre)" junto a "Destete" para explicar la causa.
-    const metadata = { cierre_por_salida: 'venta' }
-    const label = metadata.cierre_por_salida === 'muerte' ? 'muerte madre' : 'venta madre'
+    const metadata = { cierre_por_salida_madre: 'venta' }
+    const label = metadata.cierre_por_salida_madre === 'muerte' ? 'muerte madre' : 'venta madre'
     expect(label).toBe('venta madre')
   })
 
-  it('cierre_por_salida "muerte" genera etiqueta "(muerte madre)"', () => {
+  it('cierre_por_salida_madre "muerte" genera etiqueta "(muerte madre)"', () => {
     // Mismo mecanismo para el caso de muerte: la cría fue destetada porque la madre murió.
-    const metadata = { cierre_por_salida: 'muerte' }
-    const label = metadata.cierre_por_salida === 'muerte' ? 'muerte madre' : 'venta madre'
+    const metadata = { cierre_por_salida_madre: 'muerte' }
+    const label = metadata.cierre_por_salida_madre === 'muerte' ? 'muerte madre' : 'venta madre'
     expect(label).toBe('muerte madre')
   })
 
@@ -173,34 +173,34 @@ describe('EVAL: Salida de animal — destete implícito y anotación en historia
 
 // ── DESTETE IMPLÍCITO CUANDO SALE LA CRÍA ────────────────────────────────────
 // Simétrico al bloque anterior: cuando la CRÍA sale, es la MADRE quien ve
-// el DESTETE con la anotación contextual (cierre_por_cria, no cierre_por_salida).
+// el DESTETE con la anotación contextual (cierre_por_salida_cria, no cierre_por_salida_madre).
 
 describe('EVAL: Salida de animal — DESTETE implícito en ficha de la madre cuando sale la cría', () => {
 
-  it('cierre_por_cria "venta" genera etiqueta "(venta cría)" en la ficha de la madre', () => {
+  it('cierre_por_salida_cria "venta" genera etiqueta "(venta cría)" en la ficha de la madre', () => {
     // Cuando una cría con vínculo activo es vendida, el RPC registra un DESTETE
-    // con metadata_json = {cierre_por_cria: 'venta'} asociado a la madre.
+    // con metadata_json = {cierre_por_salida_cria: 'venta'} asociado a la madre.
     // La UI renderiza "(venta cría)" junto a "Destete" en la ficha de la madre.
-    const metadata = { cierre_por_cria: 'venta' }
-    const label = metadata.cierre_por_cria === 'muerte' ? 'muerte cría' : 'venta cría'
+    const metadata = { cierre_por_salida_cria: 'venta' }
+    const label = metadata.cierre_por_salida_cria === 'muerte' ? 'muerte cría' : 'venta cría'
     expect(label).toBe('venta cría')
   })
 
-  it('cierre_por_cria "muerte" genera etiqueta "(muerte cría)" en la ficha de la madre', () => {
-    const metadata = { cierre_por_cria: 'muerte' }
-    const label = metadata.cierre_por_cria === 'muerte' ? 'muerte cría' : 'venta cría'
+  it('cierre_por_salida_cria "muerte" genera etiqueta "(muerte cría)" en la ficha de la madre', () => {
+    const metadata = { cierre_por_salida_cria: 'muerte' }
+    const label = metadata.cierre_por_salida_cria === 'muerte' ? 'muerte cría' : 'venta cría'
     expect(label).toBe('muerte cría')
   })
 
-  it('cierre_por_cria y cierre_por_salida son claves distintas — no se mezclan', () => {
-    // cierre_por_cria  → cría sale, madre ve el DESTETE con esta clave
-    // cierre_por_salida → madre sale, cría ve el DESTETE con esta clave
-    const metadataCriaSale  = { cierre_por_cria: 'venta' }
-    const metadataMadreSale = { cierre_por_salida: 'venta' }
-    expect('cierre_por_cria'   in metadataCriaSale).toBe(true)
-    expect('cierre_por_salida' in metadataCriaSale).toBe(false)
-    expect('cierre_por_salida' in metadataMadreSale).toBe(true)
-    expect('cierre_por_cria'   in metadataMadreSale).toBe(false)
+  it('cierre_por_salida_cria y cierre_por_salida_madre son claves distintas — no se mezclan', () => {
+    // cierre_por_salida_cria  → cría sale, madre ve el DESTETE con esta clave
+    // cierre_por_salida_madre → madre sale, cría ve el DESTETE con esta clave
+    const metadataCriaSale  = { cierre_por_salida_cria: 'venta' }
+    const metadataMadreSale = { cierre_por_salida_madre: 'venta' }
+    expect('cierre_por_salida_cria'   in metadataCriaSale).toBe(true)
+    expect('cierre_por_salida_madre' in metadataCriaSale).toBe(false)
+    expect('cierre_por_salida_madre' in metadataMadreSale).toBe(true)
+    expect('cierre_por_salida_cria'   in metadataMadreSale).toBe(false)
   })
 
 })

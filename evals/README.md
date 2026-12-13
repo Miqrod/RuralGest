@@ -46,7 +46,7 @@ Si algún eval falla, el commit se cancela hasta que se corrija el problema.
 | Archivo | Módulo | Qué protege |
 |---------|--------|-------------|
 | `compra-animal.eval.ts` | `ganadero/animales` | Fecha de nacimiento obligatoria al comprar + traducción correcta de campos al RPC |
-| `salida-animal.eval.ts` | `ganadero/animales` | Solo animales vivos pueden salir + DESTETE implícito cierre_por_cria/cierre_por_salida + CAMBIO_UBICACION en salida + descripción (Alta)/(Baja) |
+| `salida-animal.eval.ts` | `ganadero/animales` | Solo animales vivos pueden salir + DESTETE implícito cierre_por_salida_cria/cierre_por_salida_madre + CAMBIO_UBICACION en salida + descripción (Alta)/(Baja) |
 | `parto.eval.ts` | `ganadero/reproductivo` | Elegibilidad para parto + coherencia numérica nacidos=vivos+muertos + ciclo con resultado fijado + herencia de ubicación en crías + nuevo ciclo VACÍA tras desenlace + cierre del ciclo en el propio parto con 0 crías vivas + fecha de parto no anterior a fecha_inicio del ciclo. Lo que solo existe en SQL lo cubre `scripts/verify-registrar-parto.sql` |
 | `cambio-tipo-productivo.eval.ts` | `ganadero/animales` + `ganadero/reproductivo` | Transiciones de tipo (Cría no admite cambios manuales, Recría nunca es destino, reactivación permitida, coherencia sexo↔tipo, bloqueo con sexo sin identificar) + tipo de entrada en compra (Recría sí, Cría no) + mensaje del drawer (bloqueo gestante / aviso cubierta-vacía) + entrada sintética de cierre en el carrusel (salida / cierre_manual legado). Lo que solo existe en SQL lo cubre `scripts/verify-cambiar-tipo.sql` |
 | `identificacion-animal.eval.ts` | `ganadero/animales` | Coherencia is_reproductora↔estado_reproductivo + criterios de identificación (crotal, sexo) |

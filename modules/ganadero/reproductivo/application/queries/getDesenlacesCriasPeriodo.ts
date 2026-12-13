@@ -19,17 +19,17 @@ const ORDEN_DESENLACES: DesenlaceCria[] = [
 // Clasifica una cría finalizada según el metadata_json de su evento DESTETE.
 // - Sin evento DESTETE → nacida muerta (excluida de nacidas vivas)
 // - metadata null o sin campo especial → destete explícito por el ganadero
-// - cierre_por_salida → la madre se fue (muerte o venta)
-// - cierre_por_cria='muerte' → la cría murió con vínculo activo
-// - cierre_por_cria='venta' → la cría fue vendida con vínculo activo
+// - cierre_por_salida_madre → la madre se fue (muerte o venta)
+// - cierre_por_salida_cria='muerte' → la cría murió con vínculo activo
+// - cierre_por_salida_cria='venta' → la cría fue vendida con vínculo activo
 export function clasificarFinalizada(
   meta: Record<string, unknown> | null | undefined,
 ): DesenlaceCria | 'nacida_muerta' {
   if (meta === undefined) return 'nacida_muerta'
   const m = meta ?? {}
-  if (m['cierre_por_salida'])            return 'destete_forzado'
-  if (m['cierre_por_cria'] === 'muerte') return 'muerte_antes_destete'
-  if (m['cierre_por_cria'] === 'venta')  return 'vendida_antes_destete'
+  if (m['cierre_por_salida_madre'])            return 'destete_forzado'
+  if (m['cierre_por_salida_cria'] === 'muerte') return 'muerte_antes_destete'
+  if (m['cierre_por_salida_cria'] === 'venta')  return 'vendida_antes_destete'
   return 'destete_natural'
 }
 

@@ -1071,7 +1071,7 @@ Implementado en agosto 2026. RPC `registrar_salida_animal` (última versión en 
 1. Crea evento `SALIDA` real en `eventos` con `motivo_id = 'venta'/'muerte'`.
 2. Actualiza `animal`: `estado_vital = 'vendido'/'muerto'`, `estado_reproductivo = NULL`, `fecha_prevista_parto = NULL`.
 3. Si el animal era **una cría con vínculo activo** (`estado_vinculo_materno = 'activo'`): finaliza el vínculo y evalúa si la madre puede cerrar su ciclo (si no quedan más crías activas).
-4. Si el animal tiene **crías propias con vínculo activo** (era la madre): crea un evento `DESTETE` implícito por cada cría con `metadata_json = {"cierre_por_salida": "venta"/"muerte"}`. El `ciclo_id` del DESTETE se resuelve desde `cria.parto_evento_id → eventos.ciclo_id` para que el evento aparezca en el slide correcto del carrusel. La cría pasa a `Recría` si aún estaba en etapa `Cría`.
+4. Si el animal tiene **crías propias con vínculo activo** (era la madre): crea un evento `DESTETE` implícito por cada cría con `metadata_json = {"cierre_por_salida_madre": "venta"/"muerte"}`. El `ciclo_id` del DESTETE se resuelve desde `cria.parto_evento_id → eventos.ciclo_id` para que el evento aparezca en el slide correcto del carrusel. La cría pasa a `Recría` si aún estaba en etapa `Cría`.
 5. Cierra el ciclo reproductivo propio si existe: solo `fecha_fin = p_fecha`, **resultado queda `NULL`**.
 
 #### Señal `resultado = NULL` en ciclo cerrado
@@ -1080,7 +1080,7 @@ La combinación `fecha_fin IS NOT NULL AND resultado IS NULL` es la convención 
 
 #### Destete implícito — anotación en historial de la cría
 
-El evento `DESTETE` creado por el RPC aparece en el historial de la cría con el campo `metadata_json.cierre_por_salida`. `EventosList` lo renderiza como:
+El evento `DESTETE` creado por el RPC aparece en el historial de la cría con el campo `metadata_json.cierre_por_salida_madre`. `EventosList` lo renderiza como:
 
 ```
 Reproductivo   23/08/2026   C3   Destete (venta madre)

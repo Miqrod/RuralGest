@@ -332,7 +332,7 @@ Evals are pure domain tests (no DB, no network). They run in ~1s with `npm run e
 Critical invariants to protect with evals:
 - RPC argument coherence (e.g. nacidos = vivos + muertos)
 - Valid state transitions for each event
-- Metadata keys that drive UI rendering (cierre_por_cria, cierre_por_salida, contexto)
+- Metadata keys that drive UI rendering (cierre_por_salida_cria, cierre_por_salida_madre, contexto)
 - Conditions that guard CAMBIO_UBICACION generation
 
 See `evals/README.md` for the full list and conventions.

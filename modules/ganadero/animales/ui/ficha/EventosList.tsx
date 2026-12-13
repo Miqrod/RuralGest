@@ -155,15 +155,15 @@ export function EventosList({ eventos }: { eventos: EventoEnHistorial[] }) {
               </span>
             )}
             {/* Causa del destete implícito desde la ficha de la cría: madre vendida/muerta */}
-            {evento.tipo_codigo === 'DESTETE' && evento.rol !== 'madre' && !!evento.metadata_json?.cierre_por_salida && (
+            {evento.tipo_codigo === 'DESTETE' && evento.rol !== 'madre' && !!evento.metadata_json?.cierre_por_salida_madre && (
               <span className="text-xs text-ink-muted">
-                ({evento.metadata_json.cierre_por_salida === 'muerte' ? 'muerte madre' : 'venta madre'})
+                ({evento.metadata_json.cierre_por_salida_madre === 'muerte' ? 'muerte madre' : 'venta madre'})
               </span>
             )}
             {/* Causa del destete implícito desde la ficha de la madre: cría vendida/muerta */}
-            {evento.tipo_codigo === 'DESTETE' && evento.rol === 'madre' && !!evento.metadata_json?.cierre_por_cria && (
+            {evento.tipo_codigo === 'DESTETE' && evento.rol === 'madre' && !!evento.metadata_json?.cierre_por_salida_cria && (
               <span className="text-xs text-ink-muted">
-                ({evento.metadata_json.cierre_por_cria === 'muerte' ? 'muerte cría' : 'venta cría'})
+                ({evento.metadata_json.cierre_por_salida_cria === 'muerte' ? 'muerte cría' : 'venta cría'})
               </span>
             )}
             {criasLabel && (

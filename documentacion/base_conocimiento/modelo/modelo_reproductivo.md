@@ -1600,7 +1600,7 @@ Si se registra la Venta o Muerte de una cría que mantiene un vínculo materno a
 
 - el evento de Venta o Muerte se registra sobre la propia cría;
 - el dominio genera un evento `DESTETE` implícito en el historial de la madre para representar la finalización de la dependencia funcional;
-- este evento implícito incluye en su `metadata_json` la información `cierre_por_cria`, que identifica que la finalización del vínculo se ha producido como consecuencia de la salida de la propia cría;
+- este evento implícito incluye en su `metadata_json` la información `cierre_por_salida_cria`, que identifica que la finalización del vínculo se ha producido como consecuencia de la salida de la propia cría;
 - el vínculo materno pasa a `finalizado`;
 - el tipo productivo de la cría no cambia a `Recría` como consecuencia de este cierre implícito;
 - el dominio vuelve a evaluar si existen otras crías que mantengan dependencias funcionales activas dentro del ciclo histórico correspondiente.
@@ -1624,7 +1624,7 @@ La salida de la madre impide que pueda continuar participando en nuevos procesos
 Por cada cría que conserve un vínculo materno activo:
 
 - se genera un evento `DESTETE` implícito en el historial de la madre;
-- el evento incluye en su `metadata_json` la información `cierre_por_salida`, que identifica que la finalización del vínculo se ha producido como consecuencia de la salida de la madre;
+- el evento incluye en su `metadata_json` la información `cierre_por_salida_madre`, que identifica que la finalización del vínculo se ha producido como consecuencia de la salida de la madre;
 - el vínculo materno pasa a `finalizado`;
 - si la cría continúa teniendo `tipo_productivo = Cría`, pasa a `Recría`.
 
@@ -1658,8 +1658,8 @@ Cuando la dependencia finaliza como consecuencia de una Venta o Muerte antes del
 
 El `DESTETE` implícito incorpora información en su `metadata_json` que permite identificar la causa de la finalización:
 
-- `cierre_por_cria`, cuando la salida corresponde a la propia cría;
-- `cierre_por_salida`, cuando la salida corresponde a la madre.
+- `cierre_por_salida_cria`, cuando la salida corresponde a la propia cría;
+- `cierre_por_salida_madre`, cuando la salida corresponde a la madre.
 
 Estos eventos no representan un Destete explícito realizado por el usuario ni sustituyen al evento real de Venta o Muerte.
 

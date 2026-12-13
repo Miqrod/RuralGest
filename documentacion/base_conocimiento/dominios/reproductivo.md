@@ -522,7 +522,7 @@ Cuando sale una cría que mantiene un vínculo materno activo:
 - El vínculo materno pasa a `finalizado`.
 - Se genera un evento `DESTETE` implícito en el historial de la madre.
 - El evento se asocia al ciclo histórico que originó la cría, obtenido mediante `parto_evento_id`.
-- El evento incorpora `metadata_json.cierre_por_cria`, cuyo valor identifica el motivo de salida (`venta` o `muerte`).
+- El evento incorpora `metadata_json.cierre_por_salida_cria`, cuyo valor identifica el motivo de salida (`venta` o `muerte`).
 
 La operación evalúa si quedan otras crías dependientes del mismo ciclo. Si no queda ninguna, informa `fecha_fin` en el ciclo histórico, conservando `resultado = 'parto'`.
 
@@ -535,7 +535,7 @@ Cuando sale una madre que mantiene vínculos maternos activos:
 - Se registra el evento real `SALIDA` sobre la madre.
 - Se genera un evento `DESTETE` implícito por cada cría viva que mantiene un vínculo activo.
 - Cada evento se asocia al ciclo histórico que originó la cría correspondiente.
-- Cada evento incorpora `metadata_json.cierre_por_salida`, cuyo valor identifica el motivo de salida (`venta` o `muerte`).
+- Cada evento incorpora `metadata_json.cierre_por_salida_madre`, cuyo valor identifica el motivo de salida (`venta` o `muerte`).
 - Los vínculos maternos pasan a `finalizado`.
 - Las crías que todavía tienen tipo productivo `Cría` pasan a `Recría`.
 
