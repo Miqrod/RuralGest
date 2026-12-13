@@ -266,7 +266,6 @@ El Aborto existe cuando se registra explícitamente ese hecho.
 |---|---:|---|
 | `CUBIERTA` | Sí | Existe un ciclo abierto compatible con una pérdida de gestación |
 | `GESTANTE` | Sí | Existe una gestación confirmada dentro del ciclo |
-| `LACTANTE` | No | Ya se ha producido un Parto |
 | `VACÍA` | No | No existe una gestación abierta que pueda terminar en Aborto |
 | `NULL` | No | El módulo reproductivo no aplica al animal |
 | Otro estado | No | No representa un contexto reproductivo compatible |
@@ -277,21 +276,19 @@ La regla esencial es:
 
 ---
 
-# 10. Aborto desde LACTANTE
+# 10. Aborto después de un Parto
 
-No puede registrarse un Aborto desde `LACTANTE`.
+No puede registrarse un Aborto sobre el ciclo que contiene un Parto.
 
 ```text
-LACTANTE
+PARTO
     ↓
 ABORTO
 ```
 
 no es un flujo válido.
 
-`LACTANTE` implica que ya se ha producido un Parto.
-
-La gestación que dio lugar a ese Parto ya terminó.
+El Parto ya representa el desenlace de esa gestación. El ciclo que lo contiene conserva el resultado `parto` y la madre pasa a un nuevo ciclo en `VACÍA`, desde el que tampoco puede registrarse un Aborto.
 
 Una pérdida posterior de una cría no debe reinterpretarse como un Aborto. Ese hecho pertenece a la historia de la cría y a los flujos que gestionan la dependencia madre-cría.
 
@@ -308,6 +305,8 @@ ABORTO
 ```
 
 no es válido.
+
+Si una reproductora en `VACÍA` no llega a quedar gestante, el desenlace que puede registrarse es la Machorra, no el Aborto.
 
 `VACÍA` representa el estado basal de un ciclo reproductivo activo en el que no existe actualmente una gestación conocida.
 
@@ -803,9 +802,6 @@ Los dos hechos representan desenlaces diferentes de una gestación.
                 │
                 ▼
         vínculo madre-cría
-                │
-                ▼
-            LACTANTE
 ```
 
 El Parto continúa la historia hacia la fase de dependencia madre-cría.
@@ -880,13 +876,11 @@ La gestión específica de Venta y Muerte pertenece a otros flujos.
 
 ---
 
-# 31. Aborto frente a TIMEOUT
+# 31. Aborto frente a la revisión reproductiva
 
 El Aborto representa un hecho conocido y registrado explícitamente.
 
-`TIMEOUT` representa una posible discontinuidad temporal en la que no se ha registrado un desenlace reproductivo.
-
-Por tanto:
+La revisión reproductiva señala hembras que llevan más tiempo que el umbral de su especie sin quedar gestantes. Es una consulta de lectura: no registra ningún desenlace.
 
 ```text
 ABORTO
@@ -897,14 +891,12 @@ hecho conocido
 no debe confundirse con:
 
 ```text
-TIMEOUT
+revisión reproductiva
     ↓
 ausencia de un desenlace conocido
 ```
 
-No se debe inferir automáticamente un Aborto por el paso del tiempo.
-
-`TIMEOUT` queda fuera del flujo de Aborto.
+No se debe inferir automáticamente un Aborto por el paso del tiempo. El modelo no cierra ciclos por antigüedad: no existe un `TIMEOUT`.
 
 ---
 
@@ -953,6 +945,8 @@ Ejemplo no válido:
 En el segundo caso el Aborto quedaría situado antes de un hecho reproductivo posterior del mismo ciclo.
 
 El flujo de Aborto debe mantener esta coherencia temporal y no introducir nuevas incoherencias.
+
+Además, la fecha del Aborto no puede ser anterior a la fecha de inicio del ciclo. Una fecha así solo puede deberse a un error de entrada: el Aborto se rechaza con un mensaje que lo explica, para que el usuario la corrija.
 
 ---
 
@@ -1294,8 +1288,6 @@ CUBRICIÓN
     ↓
 PARTO
     ↓
-LACTANTE
-    ↓
 ABORTO
 ```
 
@@ -1489,6 +1481,7 @@ Las reglas que deben mantenerse siempre son:
 18. La ausencia de Confirmación de Gestación no permite inferir un Aborto.
 19. El paso del tiempo no permite inferir automáticamente un Aborto.
 20. La fecha del Aborto no puede ser anterior al último evento reproductivo del ciclo activo.
+21. La fecha del Aborto no puede ser anterior a la fecha de inicio del ciclo.
 
 ---
 
@@ -1498,7 +1491,7 @@ El Aborto no representa:
 
 - una Cubrición fallida;
 - una ausencia de Confirmación de Gestación;
-- un `TIMEOUT`;
+- una propuesta de revisión reproductiva;
 - una muerte de la madre;
 - una Venta de la madre;
 - un Parto;
@@ -1523,7 +1516,8 @@ El flujo de Aborto no define el comportamiento de:
 - Muerte de la madre;
 - Parto;
 - Destete;
-- TIMEOUT;
+- Machorra;
+- revisión reproductiva;
 - corrección de eventos históricos;
 - compensación de eventos registrados por error;
 - reconstrucción de hechos biológicos no conocidos;
@@ -1576,7 +1570,7 @@ GESTACIÓN
     ↓
 PARTO
     ↓
-LACTANTE
+dependencia madre-cría
 ```
 
 El Aborto representa una pérdida de gestación sin nacimiento registrado.
@@ -1601,11 +1595,13 @@ Venta y Muerte pueden finalizar un ciclo por causas no reproductivas.
 
 No deben confundirse con el Aborto.
 
-## TIMEOUT
+## Machorra
 
-TIMEOUT representa una posible discontinuidad temporal futura.
+La Machorra es la decisión explícita de dar por finalizado un proceso reproductivo que no ha producido una gestación viable. Se registra desde `VACÍA` o `CUBIERTA`. Si se pierde una gestación confirmada, el hecho que corresponde es el Aborto.
 
-No debe utilizarse para inferir automáticamente un Aborto.
+## Revisión reproductiva
+
+La revisión reproductiva propone revisar las hembras que superan el umbral de días de su especie sin quedar gestantes. No registra ningún hecho y no debe utilizarse para inferir automáticamente un Aborto.
 
 ---
 

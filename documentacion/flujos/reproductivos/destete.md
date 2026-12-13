@@ -1190,6 +1190,7 @@ Cría A
 
 entonces:
 
+```text
 0 dependencias activas originadas
 por el Parto correspondiente
           ↓
@@ -1202,6 +1203,7 @@ de cierre del ciclo histórico
       │             │
       ▼             ▼
 Cierre derivado  Permanece abierto
+```
 
 Esto no convierte la Muerte en un Destete.
 
@@ -1212,6 +1214,8 @@ MUERTE
 ```
 
 y el historial debe reflejarlo como tal.
+
+Para dejar constancia de que la dependencia ha terminado, el dominio genera además un `DESTETE` implícito en el historial de la madre, asociado al ciclo histórico de la cría. Ese evento incluye en su `metadata_json` la clave `cierre_por_salida_cria`, con el motivo de la salida (`venta` o `muerte`). No es un Destete explícito y la cría no pasa a `RECRÍA`.
 
 ---
 
@@ -1244,6 +1248,8 @@ VENTA
 ```
 
 como hecho real.
+
+Como en la Muerte, el dominio genera un `DESTETE` implícito en el historial de la madre con `cierre_por_salida_cria` y el motivo `venta`. La cría conserva su tipo productivo `CRÍA`.
 
 ---
 
@@ -1326,6 +1332,8 @@ Esto reduce:
 * posibilidades de errores;
 * propagación innecesaria de acontecimientos entre animales.
 
+Esta comprobación pertenece a la continuidad del ciclo y al Destete. La Salida no exige que el animal sea de tipo `CRÍA`, porque puede salir cualquier animal de la explotación: lo que activa sus consecuencias reproductivas es la existencia de un vínculo materno activo.
+
 ---
 
 # 30. Venta o muerte de la madre
@@ -1361,7 +1369,9 @@ madre_id
 
 pero ya no existe una dependencia funcional vigente.
 
-La consecuencia sobre el ciclo de la madre se determina en función de su propia salida y de las reglas del dominio.
+Por cada cría viva con vínculo activo, el dominio genera un `DESTETE` implícito, asociado al ciclo histórico de esa cría, con la clave `cierre_por_salida_madre` y el motivo de la salida (`venta` o `muerte`). Las crías que todavía son `CRÍA` pasan a `RECRÍA`.
+
+Todos los ciclos de la madre que permanezcan abiertos se cierran con la fecha de la salida. Los resultados ya establecidos se conservan, y un ciclo sin resultado queda cerrado con `resultado = NULL`. No se crea ningún ciclo nuevo para una madre que ha causado baja.
 
 ---
 
@@ -1408,6 +1418,8 @@ Inicio del nuevo ciclo
 ```
 
 Estos conceptos pertenecen a estados y proyecciones.
+
+La única excepción es el `DESTETE` implícito que se genera cuando una Venta o una Muerte finaliza una dependencia materna. No sustituye al hecho real, que sigue registrado como Venta o Muerte: deja constancia en el historial de que la dependencia terminó y de su causa, mediante `cierre_por_salida_cria` o `cierre_por_salida_madre`.
 
 ---
 
@@ -2042,6 +2054,8 @@ AND
 estado_vital = VIVO
 AND
 estado_vinculo_materno = ACTIVO
+AND
+madre_id IS NOT NULL
 ```
 
 Una cría:
@@ -2052,6 +2066,8 @@ Una cría:
 * ya convertida en `RECRÍA`;
 
 no debe poder seleccionarse nuevamente como Destete.
+
+El tipo productivo `CRÍA` es una condición necesaria: el Destete ejecuta la transición `CRÍA → RECRÍA` y finaliza el vínculo materno. Estas condiciones se comprueban también en el backend. Si alguna cría seleccionada no las cumple, se rechaza la operación completa.
 
 ---
 

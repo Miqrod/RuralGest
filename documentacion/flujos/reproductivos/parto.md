@@ -37,7 +37,9 @@ Es un acontecimiento que puede modificar simultáneamente varias partes del mode
                           en ese Parto           activo
 ```
 
-\* Si la madre continúa clasificada como `REPRODUCTORA` y corresponde iniciar un nuevo ciclo según las reglas generales del dominio.
+\* Si la madre continúa clasificada como `REPRODUCTORA`.
+
+Si el Parto no genera ninguna cría viva, el ciclo del Parto no permanece abierto: se cierra en el propio Parto (ver §2.4).
 
 El Parto constituye, por tanto, un **evento reproductivo generador de nuevas entidades**.
 
@@ -127,9 +129,9 @@ El evento constituye la fuente de verdad. Los estados, ciclos y vínculos se man
 
 ---
 
-## 2.4 El Parto no cierra el ciclo histórico al que pertenece
+## 2.4 El Parto no cierra el ciclo histórico mientras existan crías dependientes
 
-El Parto no finaliza automáticamente el ciclo reproductivo al que pertenece.
+Cuando nacen crías vivas, el Parto no finaliza el ciclo reproductivo al que pertenece.
 
 El ciclo histórico que contiene el Parto puede permanecer abierto mientras existan dependencias madre-cría activas originadas por ese nacimiento.
 
@@ -148,9 +150,11 @@ Ciclo histórico del Parto
    Posible finalización del ciclo histórico
 ```
 
+Si el Parto no genera ninguna cría viva, no nace ninguna dependencia que deba mantenerse hasta el Destete. En ese caso, el ciclo se cierra en el propio Parto, con la fecha del Parto como fecha de finalización y `parto` como resultado. Si no se cerrara en ese momento, ninguna operación posterior podría cerrarlo.
+
 La finalización de ese ciclo histórico no determina por sí misma el estado reproductivo actual de la madre.
 
-Si la madre continúa siendo `REPRODUCTORA`, el modelo establece un nuevo ciclo actual en `VACÍA` cuando corresponde, conforme a las reglas generales del dominio. Ese ciclo puede coexistir con el ciclo histórico del Parto mientras este último conserve dependencias pendientes.
+Si la madre continúa siendo `REPRODUCTORA`, el Parto crea un nuevo ciclo actual en `VACÍA`, haya nacido o no alguna cría viva. Ese ciclo puede coexistir con el ciclo histórico del Parto mientras este último conserve dependencias pendientes.
 
 Por tanto, deben distinguirse dos conceptos:
 
@@ -250,6 +254,12 @@ En ese caso debe registrarse previamente la Confirmación de Gestación correspo
 
 Esta regla evita que un Parto aparezca aislado dentro de una historia reproductiva sin contexto suficiente.
 
+## 4.4 Fecha del Parto
+
+La fecha del Parto no puede ser futura ni anterior al último evento registrado en el ciclo.
+
+Tampoco puede ser anterior a la fecha de inicio del ciclo que lo contiene. Una fecha así solo puede deberse a un error de entrada: el Parto se rechaza con un mensaje que lo explica, para que el usuario la corrija.
+
 ---
 
 # 5. Inicio del flujo
@@ -316,8 +326,13 @@ Evento PARTO
         │                       materno
         │
         ▼
-Si corresponde y la madre
-sigue siendo REPRODUCTORA:
+Si no nace ninguna cría viva:
+cerrar el ciclo del Parto
+con la fecha del Parto
+        │
+        ▼
+Si la madre sigue siendo
+REPRODUCTORA:
 crear ciclo actual VACÍA
         │
         ▼
@@ -847,7 +862,9 @@ El evento `PARTO` pertenece al ciclo reproductivo en el que se registra el nacim
 
 Ese ciclo conserva la historia del proceso que condujo al Parto y puede permanecer abierto mientras existan dependencias madre-cría activas originadas por ese nacimiento.
 
-Si la madre continúa siendo `REPRODUCTORA`, se crea un nuevo ciclo reproductivo actual en estado `VACÍA` cuando corresponde, de acuerdo con las reglas generales del dominio.
+Si no nace ninguna cría viva, ese ciclo se cierra en el propio Parto.
+
+Si la madre continúa siendo `REPRODUCTORA`, se crea un nuevo ciclo reproductivo actual en estado `VACÍA`.
 
 La secuencia conceptual es:
 
@@ -889,6 +906,7 @@ Las consecuencias del Parto deben interpretarse por entidad.
 | Madre | Su estado reproductivo actual se determina según las reglas generales del dominio |
 | Ciclo histórico del Parto | Conserva el evento y la historia reproductiva del nacimiento |
 | Ciclo histórico del Parto | Puede permanecer abierto mientras existan dependencias activas originadas por ese nacimiento |
+| Ciclo histórico del Parto | Se cierra en el propio Parto, con su fecha, si no nace ninguna cría viva |
 | Ciclo actual de la madre | Puede coexistir con el ciclo histórico del Parto |
 | Cría viva | Nueva entidad `Animal` |
 | Cría viva | `tipo_productivo = CRÍA` |
@@ -925,6 +943,12 @@ BEGIN TRANSACTION
         ├── establecer genealogía
         │
         ├── establecer vínculo materno
+        │
+        ├── fijar el resultado del ciclo
+        │   (y cerrarlo si no hay crías vivas)
+        │
+        ├── crear nuevo ciclo VACÍA,
+        │   si la madre sigue siendo reproductora
         │
         ├── calcular información derivada
         │
@@ -1328,7 +1352,7 @@ La ausencia de padre conocido no impide representar el nacimiento.
 ```text
 Confirmación
 ↓
-ciclo creado
+ciclo actual
 ↓
 GESTANTE
 ↓
@@ -1345,6 +1369,24 @@ La ausencia de una Cubrición registrada no impide la continuidad del proceso si
 
 ---
 
+## Caso F — Ninguna cría viva
+
+```text
+Parto
+└── Animal A
+    └── NULL + MUERTO
+↓
+Ninguna dependencia funcional
+↓
+Ciclo del Parto cerrado en el propio Parto
+↓
+Nuevo ciclo actual VACÍA, si la madre sigue siendo REPRODUCTORA
+```
+
+El ciclo conserva `parto` como resultado y su fecha de finalización es la del Parto.
+
+---
+
 # 36. Casos que no deben confundirse
 
 ## Parto ≠ Destete
@@ -1357,7 +1399,7 @@ El Destete finaliza una dependencia individual.
 
 ## Parto ≠ cierre de ciclo
 
-El Parto mantiene abierto el ciclo.
+El Parto mantiene abierto el ciclo mientras existan crías dependientes. Solo lo cierra directamente cuando no nace ninguna cría viva.
 
 ---
 
@@ -1650,8 +1692,9 @@ El Parto puede resumirse así:
              │                                  ACTIVO
              │
              ▼
-      crear ciclo actual VACÍA
-      cuando corresponda
+      cerrar el ciclo si no hay crías vivas;
+      crear ciclo actual VACÍA si la madre
+      sigue siendo reproductora
              │
              ▼
           proyectar
