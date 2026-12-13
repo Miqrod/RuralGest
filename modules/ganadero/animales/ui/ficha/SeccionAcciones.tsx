@@ -61,9 +61,11 @@ interface Props {
   // El modal de Machorra los usa para avisar si aún no se ha superado el umbral.
   diasEnCiclo?:             number
   umbralRevisionDias?:      number | null
+  // Fecha mínima de la salida (YYYY-MM-DD): el último hecho registrado del animal
+  fechaMinimaSalida?:       string | null
 }
 
-export function SeccionAcciones({ animalId, crotal, nombre, estadoVital, esReproductora, estadoReproductivo, tieneCicloAbierto, machos, criasElegibles, fechaUltimoEvento, ubicacionActualId, ubicacionActualNombre, fechaUltimoMovimiento, destinos, diasEnCiclo, umbralRevisionDias }: Props) {
+export function SeccionAcciones({ animalId, crotal, nombre, estadoVital, esReproductora, estadoReproductivo, tieneCicloAbierto, machos, criasElegibles, fechaUltimoEvento, ubicacionActualId, ubicacionActualNombre, fechaUltimoMovimiento, destinos, diasEnCiclo, umbralRevisionDias, fechaMinimaSalida }: Props) {
   const router = useRouter()
   const [panelOpen,     setPanelOpen]     = useState(false)
   const [accionActiva,  setAccionActiva]  = useState<AccionActiva>(null)
@@ -314,6 +316,7 @@ export function SeccionAcciones({ animalId, crotal, nombre, estadoVital, esRepro
                       <FormSalidaAnimal
                         animalId={animalId}
                         crotal={crotal}
+                        fechaMinima={fechaMinimaSalida}
                         onSuccess={handleSalidaSuccess}
                         onCancel={() => setAccionActiva(null)}
                       />

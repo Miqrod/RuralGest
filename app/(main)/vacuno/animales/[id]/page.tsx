@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { getAnimalDetail } from '@/modules/ganadero/animales/application/queries/getAnimalDetail'
 import { getMachosDisponibles } from '@/modules/ganadero/animales/application/queries/getMachosDisponibles'
+import { getFechaMinimaSalida } from '@/modules/ganadero/animales/application/queries/getFechaMinimaSalida'
 import { getTiposProductivosDisponibles } from '@/modules/ganadero/animales/application/queries/listarTiposProductivos'
 import { AnimalHeader } from '@/modules/ganadero/animales/ui/ficha/AnimalHeader'
 import { SeccionEstados } from '@/modules/ganadero/animales/ui/ficha/SeccionEstados'
@@ -33,7 +34,7 @@ export default async function AnimalDetailPage({ params }: Props) {
 
   if (!animal) notFound()
 
-  const [machos, cicloAbierto, criasElegibles, tiposDisponibles, tieneHistorial, destinos, umbralParam] = await Promise.all([
+  const [machos, cicloAbierto, criasElegibles, tiposDisponibles, tieneHistorial, destinos, umbralParam, fechaMinSalida] = await Promise.all([
     animal.es_reproductora ? getMachosDisponibles(animal.especie) : Promise.resolve([]),
     // Fetch del ciclo siempre que el animal tenga módulo reproductivo activo (estado != null).
     // Un animal con es_reproductora=false puede tener ciclo abierto si fue retirada de
@@ -60,6 +61,9 @@ export default async function AnimalDetailPage({ params }: Props) {
     animal.es_reproductora && animal.estado_reproductivo !== null
       ? getParametrizacion(CODIGO_UMBRAL_REVISION, animal.especie)
       : Promise.resolve(null),
+    // Fecha mínima de la salida (último hecho registrado del animal): solo para animales vivos,
+    // que son los únicos que pueden salir. Limita el selector de fecha del formulario de salida.
+    animal.estado_vital === 'vivo' ? getFechaMinimaSalida(animal.id) : Promise.resolve(null),
   ])
 
   const fechaUltimoEvento = cicloAbierto?.fechaUltimoEvento ?? null
@@ -143,6 +147,7 @@ export default async function AnimalDetailPage({ params }: Props) {
           destinos={destinos}
           diasEnCiclo={cicloAbierto ? diasEnCiclo : undefined}
           umbralRevisionDias={umbralRevision}
+          fechaMinimaSalida={fechaMinSalida}
         />
         {(animal.estado_reproductivo !== null || tieneHistorial) ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">

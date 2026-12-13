@@ -148,3 +148,36 @@ export function getMensajeCambioTipoProductivo(
   }
   return null
 }
+
+// ─── Fecha mínima de la salida ────────────────────────────────────────────────
+//
+// La salida (venta o muerte) es el último hecho de la vida del animal en la explotación:
+// su fecha no puede ser anterior a ningún hecho ya registrado del animal. Referencias:
+//   · fecha de nacimiento real (la estimada no es un hecho registrado);
+//   · fecha de entrada (compra);
+//   · fecha del último evento vinculado al animal (cualquier tipo: reproductivo, ubicación,
+//     cambio de tipo, destetes de sus crías…);
+//   · fecha de inicio de sus ciclos reproductivos abiertos: la salida los cierra con su
+//     fecha y chk_fechas_ciclo exige fecha_fin >= fecha_inicio.
+// Se permite el mismo día. Las fechas son ISO 'YYYY-MM-DD', así que la comparación de texto
+// es cronológica. Devuelve null si no hay ninguna referencia.
+//
+// El RPC registrar_salida_animal aplica la misma regla (fuente de verdad); esta función
+// sirve para limitar el selector de fecha del formulario.
+export function fechaMinimaSalida(referencias: {
+  fechaNacimiento:     string | null
+  fechaEntrada:        string | null
+  fechaUltimoEvento:   string | null
+  inicioCiclosAbiertos: string[]
+}): string | null {
+  const fechas = [
+    referencias.fechaNacimiento,
+    referencias.fechaEntrada,
+    referencias.fechaUltimoEvento,
+    ...referencias.inicioCiclosAbiertos,
+  ]
+    .filter((f): f is string => !!f)
+    .map((f) => f.slice(0, 10))   // eventos.fecha llega como TIMESTAMP: solo la parte de fecha
+  if (fechas.length === 0) return null
+  return fechas.reduce((max, f) => (f > max ? f : max))
+}

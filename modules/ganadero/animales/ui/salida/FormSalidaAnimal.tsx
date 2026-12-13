@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/alert-dialog'
 
 import { submitVentaAnimal, submitMuerteAnimal } from '@/app/(main)/vacuno/animales/[id]/actions'
+import { formatFecha, isoStringToDate } from '@/lib/format'
 
 // ── Schema ───────────────────────────────────────────────────────────────────
 
@@ -56,13 +57,15 @@ const MOTIVO_LABEL: Record<'venta' | 'muerte', string> = {
 interface Props {
   animalId:  string
   crotal?:   string | null
+  // Último hecho registrado del animal (YYYY-MM-DD): la salida no puede ser anterior
+  fechaMinima?: string | null
   onSuccess: () => void
   onCancel:  () => void
 }
 
 // ── Componente ───────────────────────────────────────────────────────────────
 
-export function FormSalidaAnimal({ animalId, crotal, onSuccess, onCancel }: Props) {
+export function FormSalidaAnimal({ animalId, crotal, fechaMinima, onSuccess, onCancel }: Props) {
   const [serverError,   setServerError]   = useState<string | null>(null)
   // pendingValues: valores validados que esperan confirmación en el dialog
   const [pendingValues, setPendingValues] = useState<FormValues | null>(null)
@@ -149,9 +152,16 @@ export function FormSalidaAnimal({ animalId, crotal, onSuccess, onCancel }: Prop
                       value={field.value || undefined}
                       onChange={(v) => field.onChange(v ?? '')}
                       maxDate={new Date()}
+                      minDate={fechaMinima ? isoStringToDate(fechaMinima) : undefined}
                       placeholder="dd/mm/aaaa"
                       aria-invalid={fieldState.invalid}
                     />
+                    {/* Explica el límite: la salida es el último hecho del animal en la explotación */}
+                    {fechaMinima && (
+                      <p className="text-xs text-ink-muted">
+                        No puede ser anterior al {formatFecha(fechaMinima)}, fecha del último hecho registrado del animal.
+                      </p>
+                    )}
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
                 )} />

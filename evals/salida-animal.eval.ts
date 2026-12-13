@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { assertAnimalPuedeSalir } from '@/modules/ganadero/animales/domain/rules'
+import { assertAnimalPuedeSalir, fechaMinimaSalida } from '@/modules/ganadero/animales/domain/rules'
 import { mapVentaInputToRpcArgs, mapMuerteInputToRpcArgs } from '@/modules/ganadero/animales/infrastructure/mapper'
 import { getAvailableActions } from '@/modules/ganadero/animales/domain/availableActions'
 
@@ -270,6 +270,44 @@ describe('EVAL: Salida de animal — descripción visual de CAMBIO_UBICACION', (
 
   it('ninguno (sin ubicación asignada) → null', () => {
     expect(describeCambioUbicacion(null, null)).toBeNull()
+  })
+
+})
+
+// ── Fecha mínima de la salida ────────────────────────────────────────────────
+
+describe('EVAL: Salida de animal — fecha mínima (fechaMinimaSalida)', () => {
+
+  // La salida es el último hecho del animal en la explotación: no puede ser anterior al
+  // nacimiento, a la entrada, al último evento ni al inicio de un ciclo abierto. El RPC
+  // registrar_salida_animal aplica la misma regla; esta función limita el selector de fecha.
+
+  const base = { fechaNacimiento: null, fechaEntrada: null, fechaUltimoEvento: null, inicioCiclosAbiertos: [] as string[] }
+
+  it('sin ninguna referencia → null (sin límite inferior)', () => {
+    expect(fechaMinimaSalida(base)).toBeNull()
+  })
+
+  it('devuelve la más reciente de todas las referencias', () => {
+    expect(fechaMinimaSalida({
+      fechaNacimiento:      '2024-03-01',
+      fechaEntrada:         '2024-06-15',
+      fechaUltimoEvento:    '2026-05-10',
+      inicioCiclosAbiertos: ['2026-02-01'],
+    })).toBe('2026-05-10')
+  })
+
+  it('un ciclo abierto posterior al último evento manda (protege chk_fechas_ciclo)', () => {
+    expect(fechaMinimaSalida({ ...base, fechaUltimoEvento: '2026-05-10', inicioCiclosAbiertos: ['2026-05-20'] }))
+      .toBe('2026-05-20')
+  })
+
+  it('la fecha del último evento puede llegar como TIMESTAMP: se usa solo la fecha', () => {
+    expect(fechaMinimaSalida({ ...base, fechaUltimoEvento: '2026-05-10T00:00:00' })).toBe('2026-05-10')
+  })
+
+  it('animal comprado sin eventos posteriores → la fecha de entrada', () => {
+    expect(fechaMinimaSalida({ ...base, fechaNacimiento: '2022-01-01', fechaEntrada: '2025-09-01' })).toBe('2025-09-01')
   })
 
 })
