@@ -444,6 +444,84 @@ Esto además alinea la definición de "ciclo activo" entre SQL y TypeScript (`ge
 
 Migración: `20260830220936_robustez_aborto_machorra_resultado_null.sql`
 
+**Ampliación a Cubrición y Confirmación.** La segunda línea de defensa (`AND resultado IS NULL` en el
+SELECT del ciclo) se aplica también en `registrar_cubricion` y `registrar_confirmacion_gestacion`, que
+no la tenían. Un ciclo de parto que espera destetes (`resultado = 'parto'`, `fecha_fin IS NULL`) no
+admite nuevos eventos reproductivos aunque se llame a la RPC directamente.
+Migración: `20261212000000_coherencia_fechas_ciclo_cubricion_confirmacion_aborto.sql`
+
+## Fecha de un evento reproductivo ≥ inicio de su ciclo
+
+Toda RPC reproductiva que recibe la fecha del hecho (`registrar_cubricion`,
+`registrar_confirmacion_gestacion`, `registrar_parto`, `registrar_aborto`) rechaza una fecha anterior a
+`ciclo_reproductivo.fecha_inicio`, además de las validaciones existentes (no futura, no anterior al
+último evento del ciclo). Una fecha así solo puede ser un error de entrada: se rechaza con un mensaje
+claro para que el usuario la corrija, en lugar de ajustarla o dejar que salte `chk_fechas_ciclo`.
+
+**Por qué:** el formulario ya limitaba la fecha mínima al inicio del ciclo, pero la regla no estaba en
+el backend. En Parto (cierre con 0 crías vivas) y Aborto, cerrar el ciclo con esa fecha violaría
+`chk_fechas_ciclo` con un error genérico.
+
+**Consecuencia de dominio (decisión del usuario):** el ciclo de una reproductora comprada empieza en la
+fecha de compra. Una cubrición ocurrida antes de que la hembra llegara a la explotación no se registra
+como Cubrición. Si llega gestante, se registra una Confirmación de Gestación desde VACÍA cuando se
+confirme; si después se vuelve a cubrir, esa Cubrición se registra con su fecha.
+
+Migraciones: `20261112000000_registrar_parto_cierre_sin_crias_vivas.sql` (Parto) y
+`20261212000000_coherencia_fechas_ciclo_cubricion_confirmacion_aborto.sql` (Cubrición, Confirmación,
+Aborto). Verificación contra BD: `scripts/verify-registrar-parto.sql`, `scripts/verify-fechas-ciclo.sql`.
+
+## Propuesta de macho en la Cubrición por instalación
+
+En una cubrición natural, el formulario propone los sementales que están en la misma instalación que la
+hembra, porque en la gran mayoría de los casos el semental que comparte cercado con ella es el que la ha
+cubierto.
+
+Reglas (decisión del usuario):
+- Referencia: la instalación **actual** de la hembra (`animal.ubicacion_actual_id`), no la del día de la
+  cubrición.
+- Se proponen todos los sementales de esa instalación, uno o varios.
+- **Nunca se preselecciona ninguno.** Los propuestos aparecen primero en el selector, marcados con `**`,
+  y debajo del selector un texto explica el motivo.
+- Sin instalación de la hembra no se propone ninguno.
+
+Es una ayuda de interfaz: no cambia lo que se registra (`macho_id` es siempre el que elige el usuario) ni
+la regla de inferencia del padre. Regla pura: `proponerMachosPorInstalacion`
+(`reproductivo/domain/rules.ts`), protegida por `evals/propuesta-macho.eval.ts`.
+
+## Machorra antes del umbral de revisión: permitida con aviso y confirmación
+
+El panel de acciones de la ficha ofrece "Marcar como machorra" siempre que la hembra cumpla las
+precondiciones (reproductora, ciclo abierto, `vacia` o `cubierta`), sin esperar al umbral de revisión: el
+ganadero puede saber antes que el sistema que el proceso no ha dado resultado. El carrusel y el widget de
+inicio, en cambio, solo la proponen a partir del umbral.
+
+Decisión del usuario: se mantiene, pero la confirmación informa de los días en el ciclo y, si la hembra no
+ha superado el umbral de su especie (`días <= umbral`), muestra un aviso y exige una casilla de
+confirmación explícita. Sin umbral configurado para la especie, solo se informan los días. El backend no
+limita la Machorra por tiempo.
+
+Regla pura: `evaluarMachorraFrenteUmbral` (`reproductivo/domain/rules.ts`), protegida por
+`evals/revision-reproductiva.eval.ts`.
+
+## Claves del DESTETE implícito: `cierre_por_salida_madre` / `cierre_por_salida_cria`
+
+`registrar_salida_animal` genera un DESTETE implícito cuando una venta o muerte finaliza una dependencia
+materna activa. Su `metadata_json` lleva una clave que dice quién ha salido, con valor `venta` o `muerte`:
+
+| Quién sale | Clave | Nombre anterior |
+|---|---|---|
+| La madre | `cierre_por_salida_madre` | `cierre_por_salida` |
+| La cría | `cierre_por_salida_cria` | `cierre_por_cria` |
+
+Decisión del usuario: los nombres anteriores no eran simétricos (uno nombraba la causa y el otro quién
+sale). Los nuevos dicen las dos cosas. El evento se vincula siempre a los dos animales; la interfaz muestra
+"(venta madre)" en la ficha de la cría y "(venta cría)" en la de la madre según la clave.
+
+Migración: `20261213000000_renombrar_claves_destete_implicito.sql` (función + backfill de los eventos
+existentes). Lectores: `EventosList.tsx`, `getDesenlacesCriasPeriodo.ts`. Evals: `salida-animal`,
+`analitica-reproductiva`.
+
 ## PRD013 — Validación temporal en `registrar_destete`
 
 El RPC `registrar_destete` validaba que `p_fecha <= CURRENT_DATE` pero no que `p_fecha >= fecha_nacimiento` de la cría. Un destete anterior al nacimiento es incoherente y produciría datos inválidos en el historial.
@@ -600,9 +678,9 @@ En `getDesenlacesCriasPeriodo`, la detección de nacidas muertas se basa en la *
 |---|---|---|
 | `undefined` (cría no en el mapa) | Sin evento DESTETE — nunca tuvo vínculo activo | `nacida_muerta` |
 | `null` (en mapa, `metadata_json = NULL`) | DESTETE explícito del ganadero sin causa especial | `destete_natural` |
-| `{ cierre_por_salida: true }` | Madre salió (muerte/venta) con vínculo activo | `destete_forzado` |
-| `{ cierre_por_cria: 'muerte' }` | Cría murió con vínculo activo | `muerte_antes_destete` |
-| `{ cierre_por_cria: 'venta' }` | Cría vendida con vínculo activo | `vendida_antes_destete` |
+| `{ cierre_por_salida_madre: true }` | Madre salió (muerte/venta) con vínculo activo | `destete_forzado` |
+| `{ cierre_por_salida_cria: 'muerte' }` | Cría murió con vínculo activo | `muerte_antes_destete` |
+| `{ cierre_por_salida_cria: 'venta' }` | Cría vendida con vínculo activo | `vendida_antes_destete` |
 
 **Por qué funciona:** las nacidas muertas reciben `estado_vinculo_materno = 'finalizado'` en el momento del parto (nunca estuvieron activas) pero el sistema **nunca crea un evento DESTETE para ellas**. Por tanto no aparecen en `destetoMap`. Cualquier animal con `finalizado` que no esté en el mapa es, por definición, una nacida muerta.
 

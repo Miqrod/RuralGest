@@ -284,3 +284,20 @@ Copiar la firma de `20260804` en una nueva migration del 28-sep introdujo el par
    encontrar TODAS las migraciones que la tocan, en orden cronológico.
 2. Leer la MÁS RECIENTE como base. Nunca la original.
 3. Añadir solo el cambio mínimo necesario sobre esa versión.
+---
+
+## `toISOString()` PARA FECHAS DE NEGOCIO
+
+**Síntoma:** fechas de negocio con un día menos (fecha prevista de parto, "hoy" en un formulario)
+solo en la zona horaria de la explotación, mientras las evals pasan en CI.
+
+**Causa:** `toISOString()` convierte a UTC. En `Europe/Madrid` la medianoche local es el día anterior en
+UTC, así que `fecha.toISOString().split('T')[0]` devuelve el día anterior. CI corre en UTC y no lo ve; y
+si la eval calcula el valor esperado con el mismo método, tampoco.
+
+**Solución:** para fechas de negocio usar `format(fecha, 'yyyy-MM-dd')` de date-fns (día local).
+`toISOString()` solo para instantes (`updated_at`). En las evals, comparar con fechas fijas y forzar
+`process.env.TZ = 'Europe/Madrid'` en `beforeAll`.
+
+Casos corregidos: `registrarReubicacionAnimales`, `registrarMachorra`, `ReproductiveProjection`
+(fecha prevista de parto), `FormDestete` ("hoy").

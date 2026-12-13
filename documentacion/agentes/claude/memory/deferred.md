@@ -357,6 +357,71 @@ lo causa. `localeCompare` conserva los microsegundos.
 Cuándo: si se observa un orden incorrecto real. La solución sería comparar instantes con
 precisión de microsegundos (p.ej. ordenar en la query SQL en lugar de en TS).
 
+## ANALÍTICA — AÑOS NATURALES Y COMPARACIÓN DE PERIODOS
+
+Petición del usuario para la analítica reproductiva:
+- **Años naturales**: poder elegir fácilmente un año completo (1 de enero a 31 de diciembre) como
+  periodo, además de los presets actuales (`domain/periodo.ts`, `calcularPeriodo`).
+- **Comparar periodos**: ver dos periodos uno junto a otro (por ejemplo, un año frente al anterior)
+  para las métricas de actividad histórica y de seguimiento de crías.
+
+La situación actual no depende del periodo y no entra en la comparación (§8.5 de `reproductivo.md`).
+
+Cuando: al retomar la analítica reproductiva (junto a las tasas por cohorte de este mismo archivo).
+
+---
+
+## HISTORIAL DE MACHORRAS POR HEMBRA
+
+Evolutivo propuesto por el usuario: mostrar las hembras que han sido marcadas alguna vez como machorra
+y cuántas veces. Criterio del usuario: 1 vez puede ser un accidente; 2, empezar a evaluar si conviene
+mantener la hembra; 3 o más, preocupante.
+
+Dato: número de ciclos con `resultado = 'machorra'` por hembra (los ciclos conservan su resultado, así
+que se obtiene con una consulta de lectura; no requiere cambios de modelo).
+
+Decisión del usuario (propuesta aceptada):
+- **Analítica (sitio principal):** lista de hembras ordenada por número de machorras, con la fecha de
+  la última y un indicador por nivel (1 informativo, 2 "evaluar", 3 o más "preocupante"). Encaja en la
+  "Situación actual", porque es la foto del rebaño hoy y no depende del periodo.
+- **Ficha de la hembra:** distintivo "Machorra ×N" en la cabecera del historial reproductivo, con el
+  mismo color por nivel, porque ahí se decide qué hacer con ese animal.
+- **Inicio: no.** El inicio muestra tareas inmediatas; si más adelante se quiere un aviso, solo para el
+  nivel "preocupante" (3 o más).
+- **Umbrales 1 / 2 / 3+:** empezar fijos y documentados; más adelante, parametrizables por especie en
+  `parametrizacion`, como el umbral de revisión.
+
+Cuando: como evolutivo, tras cerrar la revisión de los flujos reproductivos.
+
+---
+
+## ~~RENOMBRAR CLAVES DEL DESTETE IMPLÍCITO: `cierre_por_salida_madre` / `cierre_por_salida_cria`~~ ✅ RESUELTO
+
+Aplicado en la migración `20261213000000_renombrar_claves_destete_implicito.sql` (función + backfill de los
+eventos existentes), en el código, las evals y la documentación. Ver decisions.md.
+
+Decisión del usuario: renombrar las claves de `metadata_json` del `DESTETE` implícito que genera
+`registrar_salida_animal`, porque las actuales no son simétricas (una nombra la causa y la otra
+quién sale):
+
+| Quién sale | Clave actual         | Clave nueva               | Valor              |
+|------------|----------------------|---------------------------|--------------------|
+| La madre   | `cierre_por_salida`  | `cierre_por_salida_madre` | `venta` / `muerte` |
+| La cría    | `cierre_por_cria`    | `cierre_por_salida_cria`  | `venta` / `muerte` |
+
+Alcance:
+- Migración que redefine `registrar_salida_animal` (base: la más reciente según
+  `scripts/check-rpc.sh`) + backfill que renombra la clave en los eventos DESTETE existentes.
+- `modules/ganadero/animales/ui/ficha/EventosList.tsx` y
+  `modules/ganadero/reproductivo/application/queries/getDesenlacesCriasPeriodo.ts`.
+- Evals: `salida-animal.eval.ts` y `analitica-reproductiva.eval.ts`.
+- Documentación: CLAUDE.md (§12, metadatos que guían la UI), `reproductivo.md`,
+  `modelo_reproductivo.md`, `flujos/reproductivos/destete.md`, los flujos nuevos que las
+  mencionen, `decisions.md`, `evals/README.md`.
+
+
+---
+
 ## MAPA VISUAL DEL PROYECTO — PLUGIN `floorplan` (haydenschmitty)
 
 Interés del usuario (2026-11-15): tener un mapa visual del proyecto, más amigable que el grafo
