@@ -339,6 +339,8 @@ export function SeccionAcciones({ animalId, crotal, nombre, estadoVital, esRepro
                         crotal={crotal}
                         machos={machos}
                         fechaUltimoEvento={fechaUltimoEvento}
+                        ubicacionHembraId={ubicacionActualId}
+                        ubicacionHembraNombre={ubicacionActualNombre}
                         onSuccess={handleCubricionSuccess}
                         onCancel={() => setAccionActiva(null)}
                       />

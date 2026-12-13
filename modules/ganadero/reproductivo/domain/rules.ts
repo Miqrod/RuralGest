@@ -99,3 +99,30 @@ export function tipoEntradaSinteticaCierre(
 
   return null
 }
+
+// ─── Propuesta de macho en la Cubrición ───────────────────────────────────────
+//
+// En la mayoría de los casos, el semental que comparte instalación con la hembra cuando
+// se registra la cubrición es el que la ha cubierto. Para ahorrar trabajo y evitar errores,
+// el formulario propone esos sementales.
+//
+// Reglas (decisión del usuario):
+//   · Referencia: la instalación ACTUAL de la hembra (animal.ubicacion_actual_id).
+//   · Se proponen todos los sementales que están en esa instalación, uno o varios.
+//   · Nunca se preselecciona ninguno: el usuario sigue eligiendo el macho. Los propuestos
+//     solo se destacan (primeros de la lista y marcados) y se explica el motivo.
+//   · Sin instalación de la hembra no se propone ninguno.
+//
+// Es una ayuda de interfaz: no cambia lo que se registra (macho_id sigue siendo el que
+// elige el usuario). Genérica sobre el tipo para no acoplar el dominio a la query.
+export function proponerMachosPorInstalacion<T extends { ubicacion_actual_id: string | null }>(
+  machos: T[],
+  ubicacionHembraId: string | null,
+): { propuestos: T[]; resto: T[] } {
+  if (!ubicacionHembraId) return { propuestos: [], resto: machos }
+  // filter conserva el orden original dentro de cada grupo
+  return {
+    propuestos: machos.filter((m) => m.ubicacion_actual_id === ubicacionHembraId),
+    resto:      machos.filter((m) => m.ubicacion_actual_id !== ubicacionHembraId),
+  }
+}

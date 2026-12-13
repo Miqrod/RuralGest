@@ -59,6 +59,7 @@ Si algún eval falla, el commit se cancela hasta que se corrija el problema.
 | `lotes.eval.ts` | `ganadero/lotes` | Stock no negativo + solo lotes activos participan en movimientos |
 | `instalaciones.eval.ts` | `ganadero/instalaciones` | Mappers de lectura (historial, listado, animal en instalación) y escritura (crear, actualizar, reubicación RPC) + validación "fecha no futura" con el día local (regresión del toISOString/UTC, forzando TZ=Europe/Madrid) |
 | `revision-reproductiva.eval.ts` | `ganadero/reproductivo` | Filtro de revisión reproductiva (umbral estricto, un ciclo por animal, días normalizados a medianoche, orden por urgencia) + umbral por especie: sin umbral configurado (o con valor no válido) no se sugiere revisión, nunca se usa el de otra especie |
+| `propuesta-macho.eval.ts` | `ganadero/reproductivo` | Propuesta de semental en la Cubrición: los de la instalación actual de la hembra, uno o varios, sin preseleccionar; sin instalación no se propone ninguno |
 
 **Resumen de cobertura**: 184 tests activos, todos pasan.
 

@@ -22,6 +22,11 @@ import type { AnimalOption } from '@/components/ui/animal-selector'
 import type { MachoOption } from '@/modules/ganadero/animales/application/queries/getMachosDisponibles'
 import { submitCubricionAnimal } from '@/app/(main)/vacuno/animales/[id]/actions'
 import { isoStringToDate } from '@/lib/format'
+import { proponerMachosPorInstalacion } from '@/modules/ganadero/reproductivo/domain/rules'
+
+// Marca de los sementales propuestos por compartir instalación con la hembra.
+// Se usa en la opción del selector y en la explicación de debajo, para que se relacionen.
+const MARCA_PROPUESTO = '**'
 
 // ── Schema ───────────────────────────────────────────────────────────────────
 
@@ -54,6 +59,9 @@ interface Props {
   crotal?:           string | null
   machos:            MachoOption[]
   fechaUltimoEvento?: string | null
+  // Instalación actual de la hembra: se proponen los sementales que están en ella
+  ubicacionHembraId?:     string | null
+  ubicacionHembraNombre?: string | null
   onSuccess:         () => void
   onCancel:          () => void
 }
@@ -75,7 +83,7 @@ function toAnimalOption(m: MachoOption): AnimalOption {
 
 // ── Componente ───────────────────────────────────────────────────────────────
 
-export function FormCubricion({ animalId, machos, fechaUltimoEvento, onSuccess, onCancel }: Props) {
+export function FormCubricion({ animalId, machos, fechaUltimoEvento, ubicacionHembraId, ubicacionHembraNombre, onSuccess, onCancel }: Props) {
   const [serverError, setServerError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -90,11 +98,25 @@ export function FormCubricion({ animalId, machos, fechaUltimoEvento, onSuccess, 
   })
 
   const tipoCubricion = form.watch('tipo_cubricion')
-  // "Desconocido" siempre aparece primero; el sentinel se convierte a undefined al enviar
+  // Los sementales de la misma instalación que la hembra van primero y marcados, pero no se
+  // preseleccionan: el usuario sigue eligiendo. Después, "Desconocido" (el sentinel se
+  // convierte a undefined al enviar) y el resto de sementales.
+  const { propuestos, resto } = proponerMachosPorInstalacion(machos, ubicacionHembraId ?? null)
   const machoOptions: AnimalOption[] = [
+    ...propuestos.map((m) => {
+      const opt = toAnimalOption(m)
+      return { ...opt, label: `${MARCA_PROPUESTO} ${opt.label}` }
+    }),
     { id: MACHO_DESCONOCIDO, label: 'Desconocido' },
-    ...machos.map(toAnimalOption),
+    ...resto.map(toAnimalOption),
   ]
+  // Explicación fuera del selector: por qué se proponen esos sementales
+  const explicacionPropuestos =
+    propuestos.length === 0
+      ? null
+      : propuestos.length === 1
+        ? `${MARCA_PROPUESTO} Propuesto: está en la misma instalación que la hembra${ubicacionHembraNombre ? ` (${ubicacionHembraNombre})` : ''}.`
+        : `${MARCA_PROPUESTO} Propuestos: están en la misma instalación que la hembra${ubicacionHembraNombre ? ` (${ubicacionHembraNombre})` : ''}.`
 
   async function onSubmit(values: FormValues) {
     setIsSubmitting(true)
@@ -175,6 +197,9 @@ export function FormCubricion({ animalId, machos, fechaUltimoEvento, onSuccess, 
                     onChange={(id) => field.onChange(id ?? undefined)}
                     placeholder="Seleccionar macho…"
                   />
+                  {explicacionPropuestos && (
+                    <p className="text-xs text-ink-muted">{explicacionPropuestos}</p>
+                  )}
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
               )} />
