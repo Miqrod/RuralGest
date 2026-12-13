@@ -855,6 +855,10 @@ El ciclo se crea cuando el animal entra en el ámbito reproductivo como `Reprodu
 
 La Cubrición y la Confirmación de Gestación se registran dentro del ciclo correspondiente. Pueden constituir los primeros hechos reproductivos conocidos de ese ciclo, pero no implican necesariamente su creación.
 
+La fecha de cualquier hecho reproductivo registrado en un ciclo no puede ser anterior a la fecha de inicio de ese ciclo. Una fecha así solo puede deberse a un error de entrada y se rechaza para que el usuario la corrija.
+
+El ciclo de una reproductora comprada empieza en la fecha de compra. Una cubrición ocurrida antes de que la hembra llegara a la explotación no forma parte de la historia conocida del ciclo: si la hembra llega gestante, el primer hecho conocido es la Confirmación de Gestación, y una nueva cubrición posterior se registra con su fecha.
+
 La finalización del ciclo no depende de una duración determinada ni del paso del tiempo.
 
 Tampoco existe una regla universal que vincule el cierre a un único evento reproductivo. La condición de cierre depende de la naturaleza del proceso y de las consecuencias funcionales que haya generado.
@@ -1218,13 +1222,13 @@ Ambas situaciones aportan información sobre el proceso reproductivo y permiten 
 
 Un Parto, en cambio, presupone la existencia de un proceso reproductivo previo.
 
-El Parto puede registrarse cuando el animal se encuentra en estado `cubierta` o `gestante`.
+El Parto puede registrarse cuando el animal se encuentra en estado `CUBIERTA` o `GESTANTE`.
 
 La fecha del Parto no puede ser anterior a la fecha de inicio del ciclo que lo contiene.
 
-En el estado `cubierta` existe una Cubrición registrada, aunque la gestación no haya sido confirmada.
+En el estado `CUBIERTA` existe una Cubrición registrada, aunque la gestación no haya sido confirmada.
 
-En el estado `gestante` existe además una Confirmación de Gestación.
+En el estado `GESTANTE` existe además una Confirmación de Gestación.
 
 Si no existe ni una Cubrición ni una Confirmación de Gestación que permitan justificar el proceso reproductivo, primero deberá registrarse una Confirmación de Gestación antes de poder registrar el Parto.
 
@@ -1289,7 +1293,7 @@ Un Aborto pone fin al proceso reproductivo afectado y cierra el ciclo correspond
 
 La finalización por Machorra cierra el ciclo correspondiente con resultado `machorra`.
 
-El cambio de tipo productivo de la madre fuera de Reproductora provoca el cierre de su ciclo reproductivo actual con resultado `cierre_manual`, siempre que la transición esté permitida por las reglas del dominio. Esta operación únicamente puede realizarse cuando el animal se encuentra en estado `vacia` o `cubierta`, nunca en estado `gestante`.
+El cambio de tipo productivo de la madre fuera de Reproductora provoca el cierre de su ciclo reproductivo actual con resultado `cierre_manual`, siempre que la transición esté permitida por las reglas del dominio. Esta operación únicamente puede realizarse cuando el animal se encuentra en estado `VACÍA` o `CUBIERTA`, nunca en estado `GESTANTE`.
 
 Este cierre no debe confundirse con el de los ciclos históricos que todavía mantienen dependencias funcionales pendientes, que conservan sus propias reglas de continuidad.
 
@@ -1674,6 +1678,8 @@ Las consecuencias se evalúan sobre el ciclo al que pertenece cada dependencia o
 La Machorra representa la decisión explícita del usuario de dar por finalizado un proceso reproductivo que no ha producido una gestación viable.
 
 No es una conclusión automática del sistema. La revisión reproductiva puede sugerir que conviene valorarla, pero solo el usuario la registra.
+
+El usuario puede registrarla también antes de que la hembra supere el umbral de revisión de su especie, porque puede saber antes que el sistema que el proceso no ha dado resultado. En ese caso se le informa de los días que lleva en el ciclo y debe confirmar explícitamente que no se trata de un error.
 
 La Machorra puede registrarse cuando el ciclo actual se encuentra en estado **VACÍA** o **CUBIERTA**. No puede registrarse en estado **GESTANTE**: si una gestación confirmada no llega a término, el hecho que corresponde es un Aborto.
 

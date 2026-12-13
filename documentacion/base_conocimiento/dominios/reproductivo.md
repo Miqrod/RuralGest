@@ -348,7 +348,7 @@ Debe distinguirse entre iniciar un nuevo proceso reproductivo y completar un pro
 
 La entrada se produce cuando un animal adquiere finalidad productiva reproductora mediante una operación del dominio ganadero, como un cambio de tipo productivo o una compra.
 
-Esa operación crea el ciclo reproductivo inicial en estado `vacia`.
+Esa operación crea el ciclo reproductivo inicial en estado `VACÍA`.
 
 La Cubrición y la Confirmación de Gestación no crean ciclos ni constituyen mecanismos de entrada al dominio.
 
@@ -408,7 +408,7 @@ Los escenarios contemplados son:
 - Aborto, cuando la madre continúa siendo reproductora.
 - Machorra, que únicamente puede registrarse sobre una reproductora.
 
-En estos casos, el nuevo ciclo se crea en estado reproductivo `vacia`.
+En estos casos, el nuevo ciclo se crea en estado reproductivo `VACÍA`.
 
 #### Continuidad del ciclo después del Parto
 
@@ -457,7 +457,7 @@ Por tanto, pueden coexistir:
 
 El ciclo histórico no se convierte en el ciclo actual de la madre.
 
-La creación del nuevo ciclo no depende de que nazcan crías vivas. Aunque el ciclo del Parto se cierre en el propio nacimiento, si la madre continúa siendo reproductora se crea igualmente un nuevo ciclo en estado `vacia`.
+La creación del nuevo ciclo no depende de que nazcan crías vivas. Aunque el ciclo del Parto se cierre en el propio nacimiento, si la madre continúa siendo reproductora se crea igualmente un nuevo ciclo en estado `VACÍA`.
 
 Si la madre ya no es reproductora, el Parto no crea un nuevo ciclo y el estado reproductivo de la madre queda en `NULL`.
 
@@ -555,7 +555,7 @@ resultado = 'aborto'
 
 El ciclo correspondiente se finaliza dentro de la operación transaccional, informando `fecha_fin` y el resultado.
 
-Si el animal continúa siendo reproductora, se crea un nuevo ciclo en estado `vacia`, con la fecha del Aborto como fecha de inicio.
+Si el animal continúa siendo reproductora, se crea un nuevo ciclo en estado `VACÍA`, con la fecha del Aborto como fecha de inicio.
 
 Si deja de ser reproductora, no se abre un nuevo ciclo y el estado reproductivo queda en `NULL`.
 
@@ -577,7 +577,7 @@ resultado = 'machorra'
 
 La fecha de finalización corresponde a la fecha de ejecución de la acción por parte del usuario.
 
-Machorra exige que el animal continúe siendo reproductora. Por este motivo, la operación siempre crea un nuevo ciclo en estado `vacia`.
+Machorra exige que el animal continúe siendo reproductora. Por este motivo, la operación siempre crea un nuevo ciclo en estado `VACÍA`.
 
 Machorra tiene una operación transaccional específica y no se procesa mediante `evalCycleRules`.
 
@@ -601,7 +601,7 @@ Los ciclos históricos que ya tengan un resultado reproductivo, como `parto`, no
 
 Los vínculos maternos existentes deben conservarse y gestionarse independientemente del cambio productivo.
 
-Si el animal vuelve a adquirir finalidad reproductora, se abre un nuevo ciclo en estado `vacia`. No se reabre el ciclo histórico finalizado.
+Si el animal vuelve a adquirir finalidad reproductora, se abre un nuevo ciclo en estado `VACÍA`. No se reabre el ciclo histórico finalizado.
 
 La reactivación se realiza mediante un nuevo cambio de tipo productivo y registra el correspondiente evento `CAMBIO_TIPO_PRODUCTIVO`.
 
@@ -676,9 +676,15 @@ La Cubrición reutiliza siempre el ciclo existente. No crea un nuevo ciclo.
 
 La operación utiliza el contexto reproductivo, las reglas de elegibilidad, las reglas del ciclo y la proyección necesaria para actualizar la información reproductiva.
 
-El registro de Cubrición sitúa al animal en estado `cubierta`.
+El registro de Cubrición sitúa al animal en estado `CUBIERTA`.
 
 La fecha prevista de Parto se calcula a partir de la fecha de Cubrición y de la duración estimada de gestación correspondiente a la especie.
+
+La fecha de la Cubrición no puede ser futura, ni anterior al último evento del ciclo, ni anterior a la fecha de inicio del ciclo. El ciclo debe ser el ciclo actual, sin resultado: un ciclo de Parto que espera destetes no admite nuevas Cubriciones.
+
+El ciclo de una reproductora comprada empieza en la fecha de compra. Una cubrición ocurrida antes de que la hembra llegara a la explotación no se registra como Cubrición.
+
+En una cubrición natural, el sistema propone los sementales que se encuentran en la misma instalación que la hembra, porque en la mayoría de los casos son los responsables de la cubrición. La propuesta solo destaca esos sementales y explica el motivo: nunca se preselecciona ninguno, y el macho registrado es siempre el que elige el usuario.
 
 ### 7.2. Confirmación de Gestación
 
@@ -690,14 +696,18 @@ La Confirmación reutiliza siempre el ciclo existente. No crea un nuevo ciclo.
 
 Puede registrarse desde:
 
-- `cubierta`, cuando existe una Cubrición previa registrada;
-- `vacia`, cuando se confirma una gestación sin disponer de una Cubrición registrada previamente (la ausencia de un evento de Cubrición previo no debe impedir poder registrar una gestación confirmada)
+- `CUBIERTA`, cuando existe una Cubrición previa registrada;
+- `VACÍA`, cuando se confirma una gestación sin disponer de una Cubrición registrada previamente (la ausencia de un evento de Cubrición previo no debe impedir poder registrar una gestación confirmada)
 
 En el segundo caso, el ganadero proporciona los meses de gestación estimados para calcular una fecha prevista de Parto.
 
 Este dato auxiliar se utiliza durante el procesamiento de la operación y no se persiste como un evento de Cubrición ni como una fecha histórica reconstruida.
 
-La Confirmación sitúa al animal en estado `gestante`.
+La Confirmación sitúa al animal en estado `GESTANTE`.
+
+La fecha de la Confirmación no puede ser futura, ni anterior al último evento del ciclo, ni anterior a la fecha de inicio del ciclo. Como en la Cubrición, el ciclo debe ser el ciclo actual, sin resultado.
+
+Si se compra una hembra ya gestante, su gestación se registra mediante una Confirmación desde `VACÍA` cuando se confirme, con una fecha igual o posterior a la compra.
 
 ### 7.3. Parto
 
@@ -748,6 +758,8 @@ El Aborto registra la pérdida de una gestación.
 
 Finaliza el ciclo correspondiente con resultado `aborto`.
 
+La fecha del Aborto no puede ser futura, ni anterior al último evento reproductivo del ciclo, ni anterior a la fecha de inicio del ciclo.
+
 Si la hembra continúa siendo reproductora, se abre un nuevo ciclo en estado `VACÍA`.
 
 ### 7.6. Machorra
@@ -758,7 +770,9 @@ No es una detección automática ni una conclusión basada exclusivamente en el 
 
 Puede registrarse desde `VACÍA` o `CUBIERTA`, nunca desde `GESTANTE`.
 
-Finaliza el ciclo con resultado `machorra` y, si el animal continúa siendo reproductora, abre un nuevo ciclo en estado `VACÍA`.
+Exige que el animal sea reproductora. Finaliza el ciclo con resultado `machorra` y abre siempre un nuevo ciclo en estado `VACÍA`.
+
+Puede registrarse desde la ficha del animal, en cualquier momento del ciclo, o a partir de la revisión reproductiva. Si la hembra todavía no ha superado el umbral de revisión de su especie, la confirmación informa de los días que lleva en el ciclo, avisa de que puede tratarse de un error y exige una confirmación explícita del usuario.
 
 ### 7.7. Cambio de finalidad productiva
 
@@ -979,7 +993,7 @@ Actualmente contempla:
 
 
 - Entrada al dominio reproductivo mediante compra o cambio de tipo productivo a `Reproductora`.
-- Creación del ciclo reproductivo inicial en estado `vacia`.
+- Creación del ciclo reproductivo inicial en estado `VACÍA`.
 - Registro de Cubrición sobre un ciclo existente.
 - Confirmación de Gestación sobre un ciclo existente, con o sin Cubrición previa.
 - Registro de Parto y creación de crías.
@@ -1038,7 +1052,7 @@ Cualquier ampliación deberá mantener la separación entre hechos, reglas, proy
 - `documentacion/base_conocimiento/modelo/modelo_reproductivo.md`
 - `documentacion/base_conocimiento/modelo/modelo_ganadero.md`
 - `documentacion/base_conocimiento/dominios/ganadero.md`
-- `documentacion/base_conocimiento/dominios/eventos.md`
+- `documentacion/base_conocimiento/modelo/eventos.md`
 
 ### Arquitectura
 
@@ -1049,12 +1063,14 @@ Cualquier ampliación deberá mantener la separación entre hechos, reglas, proy
 
 ### Flujos reproductivos
 
-- Documentación de Cubrición.
-- Documentación de Confirmación de Gestación.
-- Documentación de Parto.
-- Documentación de Destete.
-- Documentación de Aborto.
-- Documentación de Machorra.
+- `documentacion/flujos/reproductivos/cubricion.md`
+- `documentacion/flujos/reproductivos/confirmacion_gestacion.md`
+- `documentacion/flujos/reproductivos/parto.md`
+- `documentacion/flujos/reproductivos/destete.md`
+- `documentacion/flujos/reproductivos/aborto.md`
+- `documentacion/flujos/reproductivos/machorra.md`
+- `documentacion/flujos/reproductivos/cambio_tipo_productivo.md`
+- `documentacion/flujos/salida-animal.md`
 
 ### Decisiones y evolución
 

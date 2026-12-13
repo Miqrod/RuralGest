@@ -325,7 +325,7 @@ Toda la operación es una única transacción.
 | Reglas de dominio (TS) | `modules/ganadero/animales/domain/rules.ts` → `validarTipoProductivoDestino`, `sexoRequeridoParaTipo`, `getMensajeCambioTipoProductivo` |
 | Regla del carrusel | `modules/ganadero/reproductivo/domain/rules.ts` → `tipoEntradaSinteticaCierre` |
 | Eval (dominio puro) | `evals/cambio-tipo-productivo.eval.ts` |
-| Verificación del RPC contra BD | `scripts/verify-cambiar-tipo.sql` (15 casos, deshace todo al terminar). Ejecutar tras `supabase db reset --local` |
+| Verificación del RPC contra BD | `scripts/verify-cambiar-tipo.sql` (22 casos, deshace todo al terminar). Ejecutar tras `supabase db reset --local` |
 | Use Case | `modules/ganadero/animales/application/actions/cambiarTipoProductivo.ts` |
 | Server Action | `app/(main)/vacuno/animales/[id]/actions.ts` |
 | Query opciones | `modules/ganadero/animales/application/queries/listarTiposProductivos.ts` |
