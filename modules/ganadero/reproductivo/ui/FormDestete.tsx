@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { format } from 'date-fns'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
@@ -47,8 +48,10 @@ const SEXO_LABEL: Record<string, string> = {
   hembra:  'Hembra',
 }
 
+// Día local del navegador. No usar toISOString(): da el día UTC y entre la medianoche
+// de Madrid y la UTC propondría como "hoy" el día anterior.
 function hoy(): string {
-  return new Date().toISOString().split('T')[0]
+  return format(new Date(), 'yyyy-MM-dd')
 }
 
 // ── Componente ───────────────────────────────────────────────────────────────

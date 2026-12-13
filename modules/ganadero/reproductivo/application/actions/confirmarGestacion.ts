@@ -59,7 +59,8 @@ export async function confirmarGestacion(
   //    (sin cubrición previa → meses_gestacion_estimados indica cuánto lleva la gestación)
   const snapshot = buildSnapshot(ctx, decision.cicloId)
 
-  // 6. Persistir: RPC maneja evento + ciclo (si procede) + snapshot en una sola transacción
+  // 6. Persistir: el RPC registra el evento y el snapshot de la hembra en una sola transacción
+  //    (no crea ni cierra ciclos)
   const supabase = await createServerClient()
   const { data: eventoId, error } = await supabase.rpc('registrar_confirmacion_gestacion', {
     p_animal_id:            input.animal_id,

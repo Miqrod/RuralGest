@@ -38,14 +38,14 @@ export async function registrarCubricion(input: RegistrarCubricionInput): Promis
     throw new Error(`Cubrición no permitida: ${eligibility.errors.join('; ')}`)
   }
 
-  // 4. Decisión de ciclo: crear nuevo o reutilizar el abierto
+  // 4. Decisión de ciclo: siempre reutilizar el ciclo abierto (la Cubrición nunca crea ciclos;
+  //    evalCycleRules lanza si no existe)
   const decision = evalCycleRules(ctx)
 
   // 5. Proyección: estado resultante y fecha prevista de parto
-  // cicloActivoId es null cuando se va a crear (el RPC asigna el id real)
   const snapshot = buildSnapshot(ctx, decision.cicloId)
 
-  // 6. Persistir: RPC maneja ciclo + evento + snapshot en una sola transacción
+  // 6. Persistir: el RPC registra el evento y el snapshot de la hembra en una sola transacción
   const supabase = await createServerClient()
   const { data: eventoId, error } = await supabase.rpc('registrar_cubricion', {
     p_animal_id:             input.animal_id,

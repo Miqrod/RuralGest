@@ -1,4 +1,4 @@
-import { addDays, differenceInDays, parseISO } from 'date-fns'
+import { addDays, differenceInDays, format, parseISO } from 'date-fns'
 import { validarTransicionReproductiva } from '../rules'
 import type { ReproductiveContext, ReproductiveSnapshot } from '../types'
 import type { UUID } from '../../../../shared/types'
@@ -37,19 +37,18 @@ export function buildSnapshot(
 
   let fechaPrevistaParto: string | null = null
 
+  // format(…, 'yyyy-MM-dd') da el día LOCAL. No usar toISOString(): pasa a UTC y, con la
+  // zona de la explotación (Europe/Madrid), la medianoche local cae en el día anterior,
+  // lo que adelantaba un día la fecha prevista de parto.
   if (ctx.eventoSolicitado === 'CUBRICION') {
-    fechaPrevistaParto = addDays(parseISO(ctx.fechaEvento), diasGestacion)
-      .toISOString()
-      .split('T')[0]
+    fechaPrevistaParto = format(addDays(parseISO(ctx.fechaEvento), diasGestacion), 'yyyy-MM-dd')
   } else if (
     ctx.eventoSolicitado === 'CONFIRMACION_GESTACION' &&
     ctx.mesesGestacionEstimados !== undefined
   ) {
     // Días restantes estimados = duración total − meses ya transcurridos (aprox 30 días/mes)
     const diasRestantesEstimados = diasGestacion - ctx.mesesGestacionEstimados * 30
-    fechaPrevistaParto = addDays(parseISO(ctx.fechaEvento), diasRestantesEstimados)
-      .toISOString()
-      .split('T')[0]
+    fechaPrevistaParto = format(addDays(parseISO(ctx.fechaEvento), diasRestantesEstimados), 'yyyy-MM-dd')
   }
 
   const diasRestantes =

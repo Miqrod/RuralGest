@@ -1,5 +1,4 @@
-import { describe, it, expect } from 'vitest'
-import { addDays, parseISO } from 'date-fns'
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 
 import { validarTransicionReproductiva, estadoPermiteEvento } from '@/modules/ganadero/reproductivo/domain/rules'
 import { checkEligibility } from '@/modules/ganadero/reproductivo/domain/rules/ReproductiveEligibilityRules'
@@ -122,6 +121,12 @@ describe('EVAL: CONFIRMACION_GESTACION — decisión de ciclo', () => {
 
 describe('EVAL: CONFIRMACION_GESTACION — proyección', () => {
 
+  // Regresión de la fecha prevista en UTC: ver la misma nota en transiciones-reproductivas.eval.ts.
+  // TZ=Europe/Madrid para que el error se reproduzca también en CI; esperados como fechas fijas.
+  const tzOriginal = process.env.TZ
+  beforeAll(() => { process.env.TZ = 'Europe/Madrid' })
+  afterAll(() => { process.env.TZ = tzOriginal })
+
   it('desde cubierta: estado → gestante, fechaPrevistaParto null (ya estaba calculada)', () => {
     const snapshot = buildSnapshot(CTX_DESDE_CUBIERTA, 'uuid-ciclo')
     expect(snapshot.estadoReproductivo).toBe('gestante')
@@ -134,8 +139,7 @@ describe('EVAL: CONFIRMACION_GESTACION — proyección', () => {
     expect(snapshot.estadoReproductivo).toBe('gestante')
     expect(snapshot.cicloActivoId).toBe('uuid-ciclo-nuevo')  // id del ciclo reutilizado
     // vacuno: 283 días − 3 meses × 30 = 283 − 90 = 193 días desde la confirmación
-    const esperada = addDays(parseISO('2026-07-15'), 193).toISOString().split('T')[0]
-    expect(snapshot.fechaPrevistaParto).toBe(esperada)
+    expect(snapshot.fechaPrevistaParto).toBe('2027-01-24')  // 15-07-2026 + 193 días
     expect(snapshot.diasRestantes).not.toBeNull()
   })
 

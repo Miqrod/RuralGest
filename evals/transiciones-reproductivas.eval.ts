@@ -1,5 +1,4 @@
-import { describe, it, expect } from 'vitest'
-import { addDays, parseISO } from 'date-fns'
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 
 import {
   validarTransicionReproductiva,
@@ -229,6 +228,14 @@ describe('EVAL: ReproductiveCycleRules — PARTO', () => {
 
 describe('EVAL: ReproductiveProjection — buildSnapshot CUBRICION', () => {
 
+  // Regresión: la fecha prevista se convertía con toISOString() (día UTC) y en la zona de la
+  // explotación salía un día antes. Se fuerza TZ=Europe/Madrid (Node aplica el cambio en
+  // caliente) para que el caso falle con el código antiguo también en CI, que corre en UTC.
+  // Los valores esperados son fechas fijas, no recalculadas con el mismo método que se prueba.
+  const tzOriginal = process.env.TZ
+  beforeAll(() => { process.env.TZ = 'Europe/Madrid' })
+  afterAll(() => { process.env.TZ = tzOriginal })
+
   it('vacuno: estado → cubierta y fechaPrevistaParto = fechaEvento + 283 días', () => {
     const ctx: ReproductiveContext = {
       animal:           ANIMAL_VACIA,
@@ -238,8 +245,7 @@ describe('EVAL: ReproductiveProjection — buildSnapshot CUBRICION', () => {
     }
     const snapshot = buildSnapshot(ctx, 'uuid-ciclo')
     expect(snapshot.estadoReproductivo).toBe('cubierta')
-    const esperada = addDays(parseISO('2026-07-01'), 283).toISOString().split('T')[0]
-    expect(snapshot.fechaPrevistaParto).toBe(esperada)
+    expect(snapshot.fechaPrevistaParto).toBe('2027-04-10')  // 01-07-2026 + 283 días
     expect(snapshot.diasRestantes).not.toBeNull()
   })
 
@@ -251,8 +257,7 @@ describe('EVAL: ReproductiveProjection — buildSnapshot CUBRICION', () => {
       fechaEvento:      '2026-07-01',
     }
     const snapshot = buildSnapshot(ctx, 'uuid-ciclo')
-    const esperada = addDays(parseISO('2026-07-01'), 114).toISOString().split('T')[0]
-    expect(snapshot.fechaPrevistaParto).toBe(esperada)
+    expect(snapshot.fechaPrevistaParto).toBe('2026-10-23')  // 01-07-2026 + 114 días
   })
 
   it('cicloActivoId se propaga al snapshot tal cual lo recibe', () => {
