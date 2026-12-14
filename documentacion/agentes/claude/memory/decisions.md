@@ -504,6 +504,21 @@ limita la Machorra por tiempo.
 Regla pura: `evaluarMachorraFrenteUmbral` (`reproductivo/domain/rules.ts`), protegida por
 `evals/revision-reproductiva.eval.ts`.
 
+## Fecha de salida: el último hecho del animal en la explotación
+
+La fecha de una venta o muerte no puede ser futura ni anterior a ningún hecho ya registrado del animal:
+fecha de nacimiento (real), fecha de entrada, último evento vinculado al animal (cualquier tipo y rol) e
+inicio de un ciclo reproductivo abierto. Se permite el mismo día.
+
+**Por qué (decisión del usuario):** si se ha registrado un hecho del animal (p.ej. una cubrición), es que
+el animal seguía en la explotación. Además, la salida cierra los ciclos abiertos con su fecha
+(`chk_fechas_ciclo`) y fecha los DESTETE implícitos de sus crías.
+
+`registrar_salida_animal` lo valida antes de escribir, con un mensaje por caso (fuente de verdad). El
+formulario limita el selector con `fechaMinimaSalida` (`animales/domain/rules.ts`) y lo explica.
+Migración: `20261213000001_registrar_salida_animal_coherencia_fechas.sql`. Verificación contra BD:
+`scripts/verify-salida-fechas.sql`. Eval: `evals/salida-animal.eval.ts`.
+
 ## Claves del DESTETE implícito: `cierre_por_salida_madre` / `cierre_por_salida_cria`
 
 `registrar_salida_animal` genera un DESTETE implícito cuando una venta o muerte finaliza una dependencia

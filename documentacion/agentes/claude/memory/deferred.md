@@ -357,6 +357,81 @@ lo causa. `localeCompare` conserva los microsegundos.
 Cuándo: si se observa un orden incorrecto real. La solución sería comparar instantes con
 precisión de microsegundos (p.ej. ordenar en la query SQL en lugar de en TS).
 
+## ~~MOTOR DE TAREAS PENDIENTES (`PendingTask`)~~ ❌ DESCARTADO
+
+Idea de PRD010: una infraestructura transversal que generara y persistiera "tareas pendientes"
+derivadas de hechos registrados (identificar crías, asignar ubicación, adjuntar documentos…).
+
+Descartado (decisión del usuario): la necesidad se ha cubierto con widgets derivados de consultas de
+lectura, sin persistir tareas: revisión reproductiva, pendientes de identificar y pendientes de
+ubicar. Cada widget calcula su lista a partir del estado del dominio, así que no hay ciclo de vida de
+tareas que mantener ni riesgo de que una tarea quede desincronizada de los hechos.
+
+**Línea a seguir:** añadir nuevas "tareas" como widgets o consultas derivadas, y mejorar la usabilidad
+y el diseño de los existentes (por ejemplo, un resumen común en el inicio con el número de pendientes
+de cada tipo). Solo reconsiderar un motor si aparece una tarea que no se pueda derivar del estado
+(p.ej. con asignación a una persona, plazos o resolución manual sin un hecho que la cierre).
+
+---
+
+## TESTS CONTRA LA BASE DE DATOS: COBERTURA Y AUTOMATIZACIÓN
+
+El plan de PRD010 (`tests/integration/` con Vitest contra Supabase local) no se implementó como tal,
+pero se ha ido cubriendo con scripts SQL de verificación que se ejecutan contra la BD local y deshacen
+todo al terminar:
+
+| Script | RPC cubiertas |
+|---|---|
+| `scripts/verify-cambiar-tipo.sql` | `cambiar_tipo_productivo`, `registrar_compra_animal` (tipo de entrada) |
+| `scripts/verify-registrar-parto.sql` | `registrar_parto` |
+| `scripts/verify-fechas-ciclo.sql` | `registrar_cubricion`, `registrar_confirmacion_gestacion`, `registrar_aborto` |
+| `scripts/verify-destete-implicito.sql` | `registrar_salida_animal` (destete implícito) |
+| `scripts/verify-salida-fechas.sql` | `registrar_salida_animal` (fechas) |
+
+Huecos:
+- **Sin verificación contra BD:** `registrar_destete_crias` (atomicidad, `ciclo_id` histórico, cierre
+  del ciclo al final), `registrar_machorra` y `registrar_machorra_animales` (atomicidad de varias
+  hembras, ciclo nuevo), `registrar_reubicacion_animales`, y el resto de `registrar_compra_animal`
+  (ciclo inicial, ubicación).
+- **Sin automatizar:** los scripts se ejecutan a mano; nada impide que una migración nueva rompa un
+  caso ya verificado sin que nadie lo note.
+- `tests/machorra.test.ts` mantiene 27 `it.todo` de escenarios que necesitan la BD.
+
+Propuesta: un `scripts/verify-all.sh` que haga `supabase db reset --local`, ejecute todos los
+`verify-*.sql` y falle si aparece algún ❌; y añadir los scripts que faltan. Ver también la estrategia
+de revisión previa a los cambios.
+
+Cuando: junto con la estrategia de revisión previa (pendiente de aprobación del usuario).
+
+---
+
+## FICHA — TRANSICIÓN AL CAMBIAR DE CICLO EN EL CARRUSEL REPRODUCTIVO
+
+Petición del usuario: añadir un fundido (fade out del ciclo actual / fade in del siguiente) al
+cambiar de ciclo en `HistorialCarousel` (`modules/ganadero/reproductivo/ui/HistorialCarousel.tsx`).
+El proyecto ya usa Framer Motion; ver patterns.md («Badge con crossfade al cambiar de valor»,
+«Transición de página (fade-in)») y respetar `prefers-reduced-motion`.
+
+Cuando: en la próxima iteración de UI de la ficha.
+
+---
+
+## FICHA — HISTORIAL DE EVENTOS: PAGINACIÓN Y FILTRO POR TIPO
+
+Petición del usuario. El historial de eventos de la ficha (`EventosList.tsx`) acumula eventos
+durante toda la vida del animal y puede hacerse muy largo:
+- **Paginación**, con selector de registros por página (10, 20, …).
+- **Filtro por tipo de evento** (mostrar / ocultar categorías: ubicación, reproductivo, entrada,
+  salida, gestión…), preferible a ordenar. Las categorías ya existen como badge en `EventosList`
+  (`BADGE_LABEL`).
+
+A decidir al implementarlo: si la paginación y el filtro son de cliente (todos los eventos ya se
+cargan para la ficha) o de servidor, y si la preferencia de registros por página se recuerda.
+
+Cuando: en la próxima iteración de UI de la ficha.
+
+---
+
 ## ANALÍTICA — AÑOS NATURALES Y COMPARACIÓN DE PERIODOS
 
 Petición del usuario para la analítica reproductiva:
