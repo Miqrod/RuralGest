@@ -397,11 +397,12 @@ Huecos:
   caso ya verificado sin que nadie lo note.
 - `tests/machorra.test.ts` mantiene 27 `it.todo` de escenarios que necesitan la BD.
 
-Propuesta: un `scripts/verify-all.sh` que haga `supabase db reset --local`, ejecute todos los
-`verify-*.sql` y falle si aparece algún ❌; y añadir los scripts que faltan. Ver también la estrategia
-de revisión previa a los cambios.
+**Automatización resuelta:** `scripts/verify-all.sh` reinicia la BD local, ejecuta todos los
+`verify-*.sql` y las evals, y falla si aparece algún ❌ o si un script no llega a su informe final.
+Forma parte del protocolo de revisión previa (CLAUDE.md §4b).
 
-Cuando: junto con la estrategia de revisión previa (pendiente de aprobación del usuario).
+Pendiente: cubrir las RPC sin verificación contra BD (lista de arriba). Propuesta en curso: migrar a
+pgTAP (`supabase test db`), disponible en la CLI y en la BD local.
 
 ---
 

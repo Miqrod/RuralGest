@@ -100,6 +100,7 @@ Preserve:
 Transform requests into explicit verifiable goals.
 
 Before implementation:
+0. Review previous work (§4b) and report it as "Antecedentes revisados"
 1. Explain approach
 2. List affected files
 3. Explain risks
@@ -120,6 +121,45 @@ Always define:
 - what was validated
 - how correctness is verified
 - what invariant is preserved
+
+---
+
+# 4b. Review Previous Work Before Any Change
+
+This project evolves through many small changes. Functions are redefined across migrations,
+rules are decided in conversation and recorded in project memory, and documentation reflects
+decisions that may not be obvious from the code.
+
+A change made without reviewing that history can silently overwrite earlier work, reintroduce a
+bug already fixed, or go against a decision already taken. These errors are costly: they are
+hard to notice and hard to trace.
+
+**Before proposing or writing any change** to domain rules, database (migrations, RPCs, tables,
+constraints), queries, or UI behaviour, review what already exists:
+
+1. Run `./scripts/check-context.sh <term> [term…]` for the tables, columns, functions and
+   concepts involved. It lists, in one output:
+   - SQL functions whose **current** version mentions the term;
+   - migrations that touch its structure (tables, constraints, indexes, triggers, types);
+   - entries in project memory (`decisions.md`, `deferred.md`, `mistakes.md`, `patterns.md`);
+   - documentation, evals, tests, DB verification scripts and code.
+2. Read the relevant entries it points to. In particular:
+   - `decisions.md`: never contradict a recorded decision without asking;
+   - `deferred.md`: the task may already be planned, decided or explicitly discarded;
+   - `mistakes.md`: do not repeat a known antipattern.
+3. For any SQL function to redefine, apply §11 (`./scripts/check-rpc.sh`).
+
+**Report it in the plan** as a short "Antecedentes revisados" section:
+- which previous decisions, migrations or documents apply;
+- any **conflict** between the request and what already exists.
+
+If there is a conflict, **stop and ask** before changing anything. Do not resolve it silently in
+either direction.
+
+**After the change**, run `./scripts/verify-all.sh` (resets the local DB, runs every
+`scripts/verify-*.sql` and the evals; fails on any ❌). It confirms that previously verified
+behaviour still holds. When a new RPC rule is added, add or extend a `scripts/verify-*.sql`
+for it, so the safety net grows with the project.
 
 ---
 
@@ -319,7 +359,8 @@ Before writing any migration with `CREATE OR REPLACE FUNCTION` for a function th
 This rule exists because functions are redefined multiple times across migrations.
 Basing on an old version silently loses all intermediate changes.
 
-After writing the migration, run `supabase db reset --local` to verify it applies cleanly.
+After writing the migration, run `./scripts/verify-all.sh` (which includes `supabase db reset --local`)
+to verify that it applies cleanly and that previously verified behaviour still holds.
 
 ---
 
