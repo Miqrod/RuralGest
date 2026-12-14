@@ -504,6 +504,21 @@ limita la Machorra por tiempo.
 Regla pura: `evaluarMachorraFrenteUmbral` (`reproductivo/domain/rules.ts`), protegida por
 `evals/revision-reproductiva.eval.ts`.
 
+## Compra de un animal: nombre opcional y fecha de compra frente al nacimiento
+
+- **Nombre:** el formulario de alta por compra permite indicar el nombre del animal, opcional, entre el
+  crotal y el número de hierro. `registrar_compra_animal` recibe `p_nombre` (al final de la firma); un
+  nombre vacío o solo con espacios se guarda como `NULL`.
+- **Fecha de compra (decisión del usuario):** si se indica fecha de nacimiento, real o estimada, la fecha de
+  compra no puede ser anterior a ella. Se permite el mismo día. El RPC lo valida antes de escribir y el
+  formulario lo previene (`minDate` del selector + `validarFechaCompra` en `animales/domain/rules.ts`).
+
+**Por qué:** una reproductora comprada empieza su ciclo 1 en la fecha de compra, así que una fecha
+errónea arrastraba el error a todo su historial reproductivo.
+
+Migración: `20261215000000_registrar_compra_animal_nombre_y_fecha.sql` (incluye el `DROP` de la firma
+anterior en la misma migración). Tests: `supabase/tests/compra_animal.test.sql`, `evals/compra-animal.eval.ts`.
+
 ## Fecha de salida: el último hecho del animal en la explotación
 
 La fecha de una venta o muerte no puede ser futura ni anterior a ningún hecho ya registrado del animal:

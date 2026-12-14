@@ -20,7 +20,8 @@ import {
 } from '@/components/ui/select'
 
 import { crotalZodField, normalizeCrotal } from '@/modules/ganadero/animales/domain/IdentificationRules'
-import { validarTipoProductivoEntrada } from '@/modules/ganadero/animales/domain/rules'
+import { validarFechaCompra, validarTipoProductivoEntrada } from '@/modules/ganadero/animales/domain/rules'
+import { isoStringToDate } from '@/lib/format'
 import { submitEntradaCompra } from '@/app/(main)/vacuno/animales/entrada/actions'
 import type { RazaOption } from '@/modules/ganadero/animales/application/queries/listarRazas'
 import type { TipoProductivoOption } from '@/modules/ganadero/animales/application/queries/listarTiposProductivos'
@@ -36,6 +37,7 @@ const schema = z
     sexo:               z.enum(['macho', 'hembra'], { message: 'Selecciona el sexo.' }),
     tipo_productivo_id: z.string().min(1, 'Selecciona un tipo productivo.'),
     crotal:             crotalZodField,
+    nombre:             z.string().optional(),
     num_hierro:         z.string().optional(),
     raza_id:            z.string().optional(),
     // El toggle determina si la fecha es exacta o estimada; siempre es obligatoria
@@ -51,6 +53,15 @@ const schema = z
         code: z.ZodIssueCode.custom,
         message: 'La fecha de nacimiento es obligatoria.',
         path: ['fecha_nac'],
+      })
+    }
+    // El animal no puede comprarse antes de haber nacido (misma regla que el RPC)
+    const errorFechaCompra = validarFechaCompra(data.fecha_compra, data.fecha_nac || null)
+    if (errorFechaCompra) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: errorFechaCompra,
+        path: ['fecha_compra'],
       })
     }
   })
@@ -79,6 +90,7 @@ export function FormEntradaCompra({ razas, tiposProductivos, instalaciones }: Pr
       sexo:               '' as 'macho' | 'hembra',
       tipo_productivo_id: '',
       crotal:             '',
+      nombre:             '',
       num_hierro:         '',
       raza_id:            '',
       fecha_nac_tipo:     'real',
@@ -89,6 +101,8 @@ export function FormEntradaCompra({ razas, tiposProductivos, instalaciones }: Pr
   })
 
   const fechaNacTipo = form.watch('fecha_nac_tipo')
+  // Fecha de nacimiento indicada (real o estimada): límite inferior de la fecha de compra
+  const fechaNac = form.watch('fecha_nac')
 
   async function onSubmit(values: FormValues) {
     setServerError(null)
@@ -109,6 +123,7 @@ export function FormEntradaCompra({ razas, tiposProductivos, instalaciones }: Pr
       sexo:                       values.sexo,
       tipo_productivo_id:         values.tipo_productivo_id,
       crotal:                     values.crotal || undefined,
+      nombre:                     values.nombre?.trim() || undefined,
       num_hierro:                 values.num_hierro || undefined,
       raza_id:                    values.raza_id || undefined,
       fecha_nacimiento:          values.fecha_nac_tipo === 'real'     ? values.fecha_nac : undefined,
@@ -141,6 +156,15 @@ export function FormEntradaCompra({ razas, tiposProductivos, instalaciones }: Pr
             </Field>
           )} />
 
+          {/* Nombre opcional, entre el crotal y el número de hierro */}
+          <Controller name="nombre" control={form.control} render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={field.name}>Nombre <span className="text-ink-muted font-normal">(opcional)</span></FieldLabel>
+              <Input {...field} id={field.name} placeholder="Nombre del animal" aria-invalid={fieldState.invalid} />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )} />
+
           <Controller name="num_hierro" control={form.control} render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={field.name}>Número de hierro</FieldLabel>
@@ -149,8 +173,6 @@ export function FormEntradaCompra({ razas, tiposProductivos, instalaciones }: Pr
             </Field>
           )} />
 
-          {/* Columna vacía para mantener alineación 3 columnas */}
-          <div />
         </div>
 
         {/* ── Fila 2: Características biológicas ──────────────────────────── */}
@@ -282,6 +304,8 @@ export function FormEntradaCompra({ razas, tiposProductivos, instalaciones }: Pr
                 value={field.value || undefined}
                 onChange={(v) => field.onChange(v ?? '')}
                 maxDate={new Date()}
+                // No puede ser anterior al nacimiento indicado (real o estimado)
+                minDate={fechaNac ? isoStringToDate(fechaNac) : undefined}
                 placeholder="dd/mm/aaaa"
                 aria-invalid={fieldState.invalid}
               />

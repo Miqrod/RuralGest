@@ -421,14 +421,14 @@ Pendiente:
 
 Detectado al escribir los tests pgTAP. Mismo tipo de hueco que se corrigió en la salida
 (`20261213000001`):
-- **`registrar_compra_animal`** no valida la fecha de compra: ni que no sea futura ni que no sea
-  anterior a la fecha de nacimiento del animal. Además, el ciclo inicial de una reproductora empieza
-  en esa fecha, así que una fecha de compra errónea arrastra a todo su historial reproductivo.
+- ~~**`registrar_compra_animal`**: fecha de compra anterior al nacimiento~~ ✅ RESUELTO en
+  `20261215000000` (decisión del usuario: no puede ser anterior a la fecha de nacimiento, real o
+  estimada). Sigue sin validarse en el RPC que **no sea futura** (el formulario sí lo impide con
+  `maxDate`); no se ha decidido.
 - **`registrar_reubicacion_animales`** valida la fecha contra el último cambio de ubicación del
   animal, pero no contra su entrada, su nacimiento ni otros hechos registrados.
 
-Pendiente de decisión del usuario: aplicar el mismo criterio que en la salida (ningún hecho puede
-ser anterior al nacimiento o la entrada del animal; la fecha no puede ser futura).
+Pendiente de decisión del usuario: la reubicación y la fecha futura de la compra en el RPC.
 
 ---
 

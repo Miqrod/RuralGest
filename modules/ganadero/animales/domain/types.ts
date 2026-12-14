@@ -62,6 +62,7 @@ export interface RegistrarCompraAnimalInput {
   sexo: NonNullable<Sexo>  // en compra el sexo siempre se conoce
   tipo_productivo_id: UUID
   crotal?: string
+  nombre?: string
   num_hierro?: string
   raza_id?: UUID
   fecha_nacimiento?: ISODate

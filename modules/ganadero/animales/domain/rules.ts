@@ -181,3 +181,19 @@ export function fechaMinimaSalida(referencias: {
   if (fechas.length === 0) return null
   return fechas.reduce((max, f) => (f > max ? f : max))
 }
+
+// ─── Fecha de compra frente a la fecha de nacimiento ──────────────────────────
+//
+// Un animal no puede comprarse antes de haber nacido: si se indica fecha de nacimiento, real o
+// estimada, la fecha de compra no puede ser anterior. Se permite el mismo día. Las fechas son
+// ISO 'YYYY-MM-DD', así que la comparación de texto es cronológica.
+// Devuelve el mensaje de error o null si es válida.
+//
+// El RPC registrar_compra_animal aplica la misma regla (fuente de verdad); esta función sirve
+// para avisar en el formulario antes de enviar.
+export function validarFechaCompra(fechaCompra: string, fechaNacimiento: string | null): string | null {
+  if (!fechaCompra || !fechaNacimiento) return null
+  return fechaCompra < fechaNacimiento
+    ? 'La fecha de compra no puede ser anterior a la fecha de nacimiento.'
+    : null
+}

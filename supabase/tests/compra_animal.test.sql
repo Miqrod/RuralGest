@@ -9,7 +9,9 @@
 --   · si se indica ubicación: snapshot ubicacion_actual_id + CAMBIO_UBICACION
 --     (origen NULL → destino, contexto compra, rol self); el destino debe existir, estar
 --     activo y admitir animales;
---   · un animal comprado necesita fecha de nacimiento, real o estimada (chk_fecha_nacimiento).
+--   · un animal comprado necesita fecha de nacimiento, real o estimada (chk_fecha_nacimiento);
+--   · la fecha de compra no puede ser anterior a la de nacimiento, real o estimada;
+--   · el nombre es opcional; vacío o solo espacios se guarda como NULL.
 --
 -- Las reglas de tipo productivo y sexo de la compra las cubre scripts/verify-cambiar-tipo.sql.
 -- Datos creados dentro del test; la transacción se deshace al final.
@@ -17,7 +19,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(16);
+SELECT plan(22);
 
 -- ── Fixtures ──────────────────────────────────────────────────────────────────
 CREATE TEMP TABLE fx (clave TEXT PRIMARY KEY, id UUID);
@@ -42,7 +44,8 @@ $$;
 INSERT INTO fx VALUES ('repro', registrar_compra_animal(
   p_especie := 'vacuno', p_sexo := 'hembra', p_tipo_productivo_id := pg_temp.tp('Reproductora'),
   p_fecha_compra := CURRENT_DATE - 30, p_crotal := 'TEST-COMPRA-R',
-  p_fecha_nacimiento := CURRENT_DATE - 900, p_ubicacion_id := pg_temp.fx('prado')));
+  p_fecha_nacimiento := CURRENT_DATE - 900, p_ubicacion_id := pg_temp.fx('prado'),
+  p_nombre := '  Lucera  '));
 
 -- Compra de un macho de engorde sin ubicación, con fecha de nacimiento estimada
 INSERT INTO fx VALUES ('engorde', registrar_compra_animal(
@@ -139,6 +142,42 @@ SELECT throws_like(
          pg_temp.tp('Engorde')),
   '%chk_fecha_nacimiento%',
   'Sin fecha de nacimiento (real ni estimada): se rechaza');
+
+-- ── Nombre ────────────────────────────────────────────────────────────────────
+SELECT is(
+  (SELECT nombre FROM animal WHERE id = pg_temp.fx('repro')),
+  'Lucera',
+  'El nombre indicado se guarda sin espacios sobrantes');
+SELECT ok(
+  (SELECT nombre IS NULL FROM animal WHERE id = pg_temp.fx('engorde')),
+  'Sin nombre: queda vacío');
+-- Se crea primero y se consulta después: una función volátil dentro del WHERE se ejecutaría
+-- una vez por fila recorrida.
+INSERT INTO fx VALUES ('espacios', registrar_compra_animal(
+  p_especie := 'vacuno', p_sexo := 'macho', p_tipo_productivo_id := pg_temp.tp('Engorde'),
+  p_fecha_compra := CURRENT_DATE, p_fecha_nacimiento := CURRENT_DATE - 100, p_nombre := '   '));
+SELECT ok(
+  (SELECT nombre IS NULL FROM animal WHERE id = pg_temp.fx('espacios')),
+  'Un nombre solo con espacios se guarda como vacío');
+
+-- ── Fecha de compra frente al nacimiento ──────────────────────────────────────
+SELECT throws_like(
+  format($$ SELECT registrar_compra_animal(p_especie := 'vacuno', p_sexo := 'macho', p_tipo_productivo_id := %L,
+            p_fecha_compra := CURRENT_DATE - 10, p_fecha_nacimiento := CURRENT_DATE - 5) $$,
+         pg_temp.tp('Engorde')),
+  '%anterior a la fecha de nacimiento del animal%',
+  'Compra anterior a la fecha de nacimiento real: se rechaza');
+SELECT throws_like(
+  format($$ SELECT registrar_compra_animal(p_especie := 'vacuno', p_sexo := 'macho', p_tipo_productivo_id := %L,
+            p_fecha_compra := CURRENT_DATE - 10, p_fecha_nacimiento_estimada := CURRENT_DATE - 5) $$,
+         pg_temp.tp('Engorde')),
+  '%anterior a la fecha de nacimiento estimada%',
+  'Compra anterior a la fecha de nacimiento estimada: se rechaza');
+SELECT lives_ok(
+  format($$ SELECT registrar_compra_animal(p_especie := 'vacuno', p_sexo := 'macho', p_tipo_productivo_id := %L,
+            p_fecha_compra := CURRENT_DATE - 5, p_fecha_nacimiento := CURRENT_DATE - 5) $$,
+         pg_temp.tp('Engorde')),
+  'Compra el mismo día del nacimiento: se acepta');
 
 SELECT * FROM finish();
 ROLLBACK;

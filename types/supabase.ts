@@ -1256,6 +1256,7 @@ export type Database = {
           p_fecha_nacimiento?: string
           p_fecha_nacimiento_estimada?: string
           p_lote_id?: string
+          p_nombre?: string
           p_num_hierro?: string
           p_raza_id?: string
           p_sexo: Database["public"]["Enums"]["sexo_enum"]
