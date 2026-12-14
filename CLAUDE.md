@@ -156,10 +156,13 @@ constraints), queries, or UI behaviour, review what already exists:
 If there is a conflict, **stop and ask** before changing anything. Do not resolve it silently in
 either direction.
 
-**After the change**, run `./scripts/verify-all.sh` (resets the local DB, runs every
-`scripts/verify-*.sql` and the evals; fails on any ❌). It confirms that previously verified
-behaviour still holds. When a new RPC rule is added, add or extend a `scripts/verify-*.sql`
-for it, so the safety net grows with the project.
+**After the change**, run `./scripts/verify-all.sh` (resets the local DB, runs the pgTAP tests
+in `supabase/tests/`, every `scripts/verify-*.sql` and the evals; fails on any failure). It
+confirms that previously verified behaviour still holds.
+
+When a new RPC rule is added, add or extend a **pgTAP test** in `supabase/tests/` (one file per RPC
+or flow, `BEGIN … ROLLBACK`, fixtures created with the real RPCs, not the seed), so the safety net
+grows with the project. `scripts/verify-*.sql` is the older format: do not add new ones.
 
 ---
 

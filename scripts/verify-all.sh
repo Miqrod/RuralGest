@@ -2,11 +2,13 @@
 # Red de seguridad tras cualquier cambio (CLAUDE.md §4b): comprueba que lo ya verificado sigue en pie.
 #
 #   1. supabase db reset --local   (aplica todas las migraciones + seed desde cero)
-#   2. ejecuta cada scripts/verify-*.sql contra la BD local
-#   3. ejecuta las evals (npm run evals)
+#   2. ejecuta los tests pgTAP de supabase/tests/ (supabase test db)
+#   3. ejecuta cada scripts/verify-*.sql contra la BD local (formato anterior a pgTAP)
+#   4. ejecuta las evals (npm run evals)
 #
 # Falla (exit 1) si:
 #   · el reset no termina;
+#   · falla algún test pgTAP;
 #   · algún script devuelve una línea ❌;
 #   · algún script no llega a su informe final ("Resultados…", sin distinguir mayúsculas), p.ej.
 #     por un error de SQL;
@@ -32,6 +34,21 @@ if [[ "${1:-}" != "--sin-reset" ]]; then
     exit 1
   fi
   echo "  ✓ migraciones y seed aplicados"
+fi
+
+# Tests pgTAP: cada fichero corre en BEGIN … ROLLBACK y supabase test db devuelve un código
+# de salida estándar, así que basta con comprobarlo.
+if ls supabase/tests/*.sql >/dev/null 2>&1; then
+  echo ""
+  echo "▶ supabase test db (pgTAP)"
+  if supabase test db >/tmp/verify-all-pgtap.$$ 2>&1; then
+    grep -E "\.sql \.\.|Files=|Result:" /tmp/verify-all-pgtap.$$ | sed "s#$ROOT/##; s/^/  /"
+  else
+    grep -E "\.sql \.\.|not ok|Failed|#|Files=|Result:|ERROR" /tmp/verify-all-pgtap.$$ | head -30 | sed "s#$ROOT/##; s/^/  /"
+    echo "  ❌ Fallan los tests pgTAP"
+    FALLOS=$((FALLOS + 1))
+  fi
+  rm -f /tmp/verify-all-pgtap.$$
 fi
 
 for SCRIPT in scripts/verify-*.sql; do

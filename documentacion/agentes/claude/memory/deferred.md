@@ -397,12 +397,38 @@ Huecos:
   caso ya verificado sin que nadie lo note.
 - `tests/machorra.test.ts` mantiene 27 `it.todo` de escenarios que necesitan la BD.
 
-**Automatización resuelta:** `scripts/verify-all.sh` reinicia la BD local, ejecuta todos los
-`verify-*.sql` y las evals, y falla si aparece algún ❌ o si un script no llega a su informe final.
-Forma parte del protocolo de revisión previa (CLAUDE.md §4b).
+**Automatización resuelta:** `scripts/verify-all.sh` reinicia la BD local, ejecuta los tests pgTAP,
+todos los `verify-*.sql` y las evals, y falla ante cualquier fallo. Forma parte del protocolo de
+revisión previa (CLAUDE.md §4b).
 
-Pendiente: cubrir las RPC sin verificación contra BD (lista de arriba). Propuesta en curso: migrar a
-pgTAP (`supabase test db`), disponible en la CLI y en la BD local.
+**Huecos de cobertura resueltos con pgTAP** (`supabase/tests/`, `supabase test db`): 73 comprobaciones.
+
+| Test pgTAP | RPC cubiertas |
+|---|---|
+| `destete_crias.test.sql` (19) | `registrar_destete_crias`: atomicidad, `ciclo_id` histórico, cierre al final, Cría → Recría |
+| `machorra.test.sql` (19) | `registrar_machorra`, `registrar_machorra_animales`: VACÍA/CUBIERTA, rechazos, atomicidad, ciclo nuevo |
+| `reubicacion_animales.test.sql` (19) | `registrar_reubicacion_animales`: destino, lista, fechas, atomicidad, snapshot y evento |
+| `compra_animal.test.sql` (16) | `registrar_compra_animal`: ciclo inicial, ENTRADA, ubicación inicial, destino, fecha de nacimiento |
+
+Pendiente:
+- Migrar los 5 `scripts/verify-*.sql` a pgTAP (conviven sin problema; no añadir nuevos en ese formato).
+- `tests/machorra.test.ts` mantiene 27 `it.todo` de integración que ya cubre `machorra.test.sql`:
+  se pueden eliminar.
+
+---
+
+## FECHAS SIN VALIDAR EN COMPRA Y REUBICACIÓN
+
+Detectado al escribir los tests pgTAP. Mismo tipo de hueco que se corrigió en la salida
+(`20261213000001`):
+- **`registrar_compra_animal`** no valida la fecha de compra: ni que no sea futura ni que no sea
+  anterior a la fecha de nacimiento del animal. Además, el ciclo inicial de una reproductora empieza
+  en esa fecha, así que una fecha de compra errónea arrastra a todo su historial reproductivo.
+- **`registrar_reubicacion_animales`** valida la fecha contra el último cambio de ubicación del
+  animal, pero no contra su entrada, su nacimiento ni otros hechos registrados.
+
+Pendiente de decisión del usuario: aplicar el mismo criterio que en la salida (ningún hecho puede
+ser anterior al nacimiento o la entrada del animal; la fecha no puede ser futura).
 
 ---
 
