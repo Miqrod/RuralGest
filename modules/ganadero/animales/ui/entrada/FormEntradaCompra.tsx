@@ -159,7 +159,7 @@ export function FormEntradaCompra({ razas, tiposProductivos, instalaciones }: Pr
           {/* Nombre opcional, entre el crotal y el número de hierro */}
           <Controller name="nombre" control={form.control} render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={field.name}>Nombre <span className="text-ink-muted font-normal">(opcional)</span></FieldLabel>
+              <FieldLabel htmlFor={field.name}>Nombre</FieldLabel>
               <Input {...field} id={field.name} placeholder="Nombre del animal" aria-invalid={fieldState.invalid} />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>

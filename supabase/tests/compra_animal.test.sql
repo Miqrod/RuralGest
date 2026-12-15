@@ -10,7 +10,7 @@
 --     (origen NULL → destino, contexto compra, rol self); el destino debe existir, estar
 --     activo y admitir animales;
 --   · un animal comprado necesita fecha de nacimiento, real o estimada (chk_fecha_nacimiento);
---   · la fecha de compra no puede ser anterior a la de nacimiento, real o estimada;
+--   · la fecha de compra no puede ser futura ni anterior a la de nacimiento, real o estimada;
 --   · el nombre es opcional; vacío o solo espacios se guarda como NULL.
 --
 -- Las reglas de tipo productivo y sexo de la compra las cubre scripts/verify-cambiar-tipo.sql.
@@ -19,7 +19,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(22);
+SELECT plan(23);
 
 -- ── Fixtures ──────────────────────────────────────────────────────────────────
 CREATE TEMP TABLE fx (clave TEXT PRIMARY KEY, id UUID);
@@ -173,6 +173,12 @@ SELECT throws_like(
          pg_temp.tp('Engorde')),
   '%anterior a la fecha de nacimiento estimada%',
   'Compra anterior a la fecha de nacimiento estimada: se rechaza');
+SELECT throws_like(
+  format($$ SELECT registrar_compra_animal(p_especie := 'vacuno', p_sexo := 'macho', p_tipo_productivo_id := %L,
+            p_fecha_compra := CURRENT_DATE + 1, p_fecha_nacimiento := CURRENT_DATE - 100) $$,
+         pg_temp.tp('Engorde')),
+  '%no puede ser futura%',
+  'Compra con fecha futura: se rechaza');
 SELECT lives_ok(
   format($$ SELECT registrar_compra_animal(p_especie := 'vacuno', p_sexo := 'macho', p_tipo_productivo_id := %L,
             p_fecha_compra := CURRENT_DATE - 5, p_fecha_nacimiento := CURRENT_DATE - 5) $$,

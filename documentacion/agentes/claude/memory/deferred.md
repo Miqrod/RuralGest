@@ -417,7 +417,10 @@ Pendiente:
 
 ---
 
-## FECHAS SIN VALIDAR EN COMPRA Y REUBICACIÓN
+## ~~FECHAS SIN VALIDAR EN COMPRA Y REUBICACIÓN~~ ✅ RESUELTO
+
+Resuelto en `20261215000001_coherencia_fechas_compra_y_reubicacion.sql` (decisión del usuario: mismo
+criterio que la salida). Ver decisions.md. Se conserva el detalle original:
 
 Detectado al escribir los tests pgTAP. Mismo tipo de hueco que se corrigió en la salida
 (`20261213000001`):
@@ -428,7 +431,7 @@ Detectado al escribir los tests pgTAP. Mismo tipo de hueco que se corrigió en l
 - **`registrar_reubicacion_animales`** valida la fecha contra el último cambio de ubicación del
   animal, pero no contra su entrada, su nacimiento ni otros hechos registrados.
 
-Pendiente de decisión del usuario: la reubicación y la fecha futura de la compra en el RPC.
+La fecha futura de la compra y la reubicación quedaron resueltas en la misma migración.
 
 ---
 

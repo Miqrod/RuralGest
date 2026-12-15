@@ -519,6 +519,22 @@ errónea arrastraba el error a todo su historial reproductivo.
 Migración: `20261215000000_registrar_compra_animal_nombre_y_fecha.sql` (incluye el `DROP` de la firma
 anterior en la misma migración). Tests: `supabase/tests/compra_animal.test.sql`, `evals/compra-animal.eval.ts`.
 
+**Ampliación (mismo criterio que la salida):** la fecha de compra tampoco puede ser futura; ahora lo
+valida también el RPC, no solo el formulario. Migración `20261215000001_coherencia_fechas_compra_y_reubicacion.sql`.
+
+## Fecha de reubicación: no anterior a la existencia del animal
+
+`registrar_reubicacion_animales` rechaza una fecha anterior a la fecha de nacimiento del animal (real o
+estimada) o a su fecha de entrada, además de las reglas que ya tenía (no futura, no anterior a su último
+cambio de ubicación). Cubre sobre todo a los animales comprados sin ubicación, que no tienen ningún cambio
+de ubicación previo y antes admitían cualquier fecha pasada.
+
+A diferencia de la salida, no se exige que la reubicación sea posterior a todos los eventos del animal: puede
+registrarse con fecha anterior a otros hechos ya registrados (p.ej. una cubrición), y eso es coherente.
+
+Migración: `20261215000001_coherencia_fechas_compra_y_reubicacion.sql`. Test:
+`supabase/tests/reubicacion_animales.test.sql`.
+
 ## Fecha de salida: el último hecho del animal en la explotación
 
 La fecha de una venta o muerte no puede ser futura ni anterior a ningún hecho ya registrado del animal:

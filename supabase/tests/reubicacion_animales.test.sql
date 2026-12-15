@@ -5,7 +5,7 @@
 --   · destino existente, activo y que admita animales;
 --   · lista no vacía, sin duplicados y con todos los animales existentes;
 --   · solo animales vivos; un animal ya en el destino se rechaza;
---   · fecha no futura ni anterior al último cambio de ubicación del animal;
+--   · fecha no futura ni anterior al nacimiento, la entrada o el último cambio de ubicación del animal;
 --   · atómica: o se mueven todos o ninguno;
 --   · genera un CAMBIO_UBICACION por animal (origen → destino, rol self) y mantiene
 --     animal.ubicacion_actual_id como snapshot.
@@ -15,7 +15,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(19);
+SELECT plan(23);
 
 -- ── Fixtures ──────────────────────────────────────────────────────────────────
 CREATE TEMP TABLE fx (clave TEXT PRIMARY KEY, id UUID);
@@ -51,6 +51,13 @@ INSERT INTO fx VALUES ('m2', pg_temp.ternero('TEST-REUB-M2'));
 INSERT INTO fx VALUES ('muerto', pg_temp.ternero('TEST-REUB-MUERTO'));
 SELECT registrar_salida_animal((SELECT id FROM fx WHERE clave = 'muerto'), 'muerte', CURRENT_DATE - 20);
 
+-- Animal comprado hace 50 días SIN ubicación (nacido hace 300): no tiene ningún CAMBIO_UBICACION,
+-- así que solo el nacimiento y la entrada limitan la fecha de su primera ubicación.
+INSERT INTO fx VALUES ('sin_ubicacion', registrar_compra_animal(
+  p_especie := 'vacuno', p_sexo := 'macho',
+  p_tipo_productivo_id := (SELECT id FROM tipo_productivo WHERE nombre = 'Engorde' AND especie = 'vacuno'),
+  p_fecha_compra := CURRENT_DATE - 50, p_crotal := 'TEST-REUB-SINUBIC', p_fecha_nacimiento := CURRENT_DATE - 300));
+
 CREATE FUNCTION pg_temp.fx(p TEXT) RETURNS UUID LANGUAGE sql AS $$ SELECT id FROM fx WHERE clave = p $$;
 CREATE FUNCTION pg_temp.reubicar(p_ids UUID[], p_destino UUID, p_fecha DATE) RETURNS TEXT LANGUAGE sql AS $$
   SELECT format('SELECT registrar_reubicacion_animales(%L::UUID[], %L, %L)', p_ids, p_destino, p_fecha)
@@ -80,7 +87,15 @@ SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('muerto')], pg_temp.fx('i2'
 SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('m1')], pg_temp.fx('i1'), CURRENT_DATE),
   '%ya se encuentra en la instalación destino%', 'Animal ya en el destino: se rechaza');
 SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('m1')], pg_temp.fx('i2'), CURRENT_DATE - 60),
-  '%anterior al último cambio de ubicación%', 'Fecha anterior al último cambio de ubicación: se rechaza');
+  '%anterior a la fecha de entrada%', 'Fecha anterior a la entrada del animal: se rechaza');
+
+-- ── Animal sin ubicación previa: nacimiento y entrada limitan la fecha ─────────
+SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('sin_ubicacion')], pg_temp.fx('i2'), CURRENT_DATE - 400),
+  '%anterior a la fecha de nacimiento%', 'Sin ubicación previa: fecha anterior al nacimiento se rechaza');
+SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('sin_ubicacion')], pg_temp.fx('i2'), CURRENT_DATE - 100),
+  '%anterior a la fecha de entrada%', 'Sin ubicación previa: fecha anterior a la entrada se rechaza');
+SELECT lives_ok(pg_temp.reubicar(ARRAY[pg_temp.fx('sin_ubicacion')], pg_temp.fx('i2'), CURRENT_DATE - 50),
+  'Sin ubicación previa: el mismo día de la entrada se acepta');
 
 -- ── Atomicidad ────────────────────────────────────────────────────────────────
 SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('m1'), pg_temp.fx('muerto')], pg_temp.fx('i2'), CURRENT_DATE),
@@ -129,6 +144,12 @@ SELECT is(
    WHERE ea.animal_id IN (pg_temp.fx('m1'), pg_temp.fx('m2')) AND te.codigo = 'CAMBIO_UBICACION' AND e.fecha::DATE = CURRENT_DATE - 10),
   2,
   'Se genera un CAMBIO_UBICACION por animal');
+
+-- ── Fecha anterior al último cambio de ubicación (posterior a la entrada) ───────
+-- m1 entró hace 50 días y se movió al destino hace 10: volver con fecha de hace 20 es
+-- posterior a su entrada pero anterior a su último cambio de ubicación.
+SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('m1')], pg_temp.fx('i1'), CURRENT_DATE - 20),
+  '%anterior al último cambio de ubicación%', 'Fecha anterior al último cambio de ubicación: se rechaza');
 
 SELECT * FROM finish();
 ROLLBACK;
