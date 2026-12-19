@@ -330,3 +330,22 @@ con `anon`, `authenticated` o `service_role` hacía caer el servidor (fallo de l
   configuración de la extensión (aquí, `supautils.hint_roles`).
 - No resolver un fallo de plataforma relajando la seguridad (conceder EXECUTE para evitarlo) sin
   comprobar antes si una versión más reciente ya lo corrige.
+
+---
+
+## `supabase link` fija las versiones de TODOS los servicios locales, no solo Postgres
+
+`supabase link` escribe en `supabase/.temp/` las versiones del proyecto remoto: `postgres-version`,
+`storage-version`, `gotrue-version`, `rest-version`… y el CLI arranca los contenedores locales con
+ellas. Si se cambia solo una (p.ej. se aparta `postgres-version`), los servicios quedan
+desalineados.
+
+Caso real (2026-12-19): Postgres 17.12 (esquema de Storage nuevo, con versionado de objetos y sin el
+índice único clásico de `storage.objects`) con el Storage antiguo `1.58.17`, todavía fijado. Al subir
+el logo, Storage hacía `ON CONFLICT ("name", "bucket_id")` y PostgreSQL respondía `42P10` (no hay
+índice único que coincida). `supabase services` mostraba la versión nueva, pero el contenedor en
+marcha era el viejo (se ve en `appVersion` de `docker logs supabase_storage_<proyecto>`).
+
+**Cómo evitarlo:** tras cambiar el enlace o los ficheros de `supabase/.temp/`, hacer siempre
+`supabase stop` + `supabase start` (los contenedores en marcha no cambian de versión solos). Al
+enlazar un proyecto, comprobar que todas las versiones fijadas son recientes, no solo la de Postgres.
