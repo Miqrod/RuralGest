@@ -1,65 +1,71 @@
-# Design System Strategy: RuralGest
+# Estrategia del sistema de diseño: RuralGest
 
-## 1. Overview & Creative North Star
-The "RuralGest" is the Creative North Star for this design system. We are moving away from the "data-heavy spreadsheet" aesthetic common in agriculture and toward a high-end, editorial experience. This system treats livestock management with the same precision and prestige as a luxury timepiece or a premium financial platform.
+## 1. Visión general
+RuralGest se aleja de la estética de "hoja de cálculo cargada de datos" habitual en la agricultura. La interfaz busca una experiencia cuidada, serena y fiable: los datos no solo se muestran, se presentan como una narración de la situación del rebaño y de la operativa de la explotación.
 
-The design breaks the "standard dashboard" mold through **intentional asymmetry** and **tonal depth**. Rather than a rigid grid of identical boxes, we use varied card widths and "breathing" white space to guide the eye. We favor a "Digital Curator" approach: data isn't just displayed; it is presented as a narrative of herd health and operational efficiency.
+La base técnica es **shadcn/ui sobre Tailwind CSS**, con una capa de tokens propios en `styles/globals.css`. Los iconos son de **lucide-react**, los mapas de **Leaflet**, los gráficos de **Recharts** y las notificaciones de **sonner**.
 
-## 2. Colors & Surface Philosophy
-The palette is rooted in deep, authoritative greens (`primary: #004c22`) and sophisticated slate grays (`secondary: #515f74`), evoking a sense of heritage and biological growth.
+## 2. Colores y superficies
+La paleta completa y su significado están en `color-scheme.md`. Este apartado resume cómo se usan.
 
-*   **The "No-Line" Rule:** To achieve a premium look, designers are prohibited from using 1px solid borders to section off the UI. Separation must be achieved through background shifts. A `surface-container-low` section should sit on a `surface` background to define its bounds.
-*   **Surface Hierarchy & Nesting:** Treat the UI as physical layers.
-    *   **Base:** `surface` (#fbf8fc)
-    *   **Secondary Sections:** `surface-container-low` (#f6f2f7)
-    *   **Interactive Cards:** `surface-container-lowest` (#ffffff)
-    *   **Overlays/Modals:** `surface-bright` (#fbf8fc)
-*   **The "Glass & Gradient" Rule:** Main CTAs or high-level health metrics should use a subtle linear gradient from `primary` (#004c22) to `primary_container` (#166534). For floating navigation or quick-action panels, use glassmorphism: a semi-transparent `surface` color with a `backdrop-blur` of 12px-20px.
+*   **Usar siempre tokens, nunca hexadecimales sueltos.** Las clases de Tailwind se apoyan en los tokens de `globals.css` (`bg-canvas`, `text-ink`, `border-divider`, `bg-warning-soft`…), lo que permite el modo oscuro sin duplicar estilos.
+*   **Color de mundo.** Cada sección ("mundo") tiene su color: vacuno, porcino, financiero, configuración y el resto. Se aplica con `text-world`, `bg-world`, `border-world` y `bg-world-gradient` en títulos de página, navegación activa, el borde lateral del menú y los banners de inicio. El color lo fija la ruta activa.
+*   **Verde de marca** (`brand`, #166534) para la identidad (logo del menú). Los botones principales usan el `primary` de shadcn (#004c22 en modo claro, #166534 en oscuro).
+*   **Jerarquía de superficies:**
+    *   **Base de la aplicación:** `surface-base` (#F9FAFB)
+    *   **Cabeceras de sección y de tabla, superficies secundarias:** `surface-alt` (#F3F4F6)
+    *   **Tarjetas, tablas, modales y paneles:** `canvas` (#FFFFFF)
+*   **Estados:** `success`, `warning` y `alert`, cada uno con su versión `-soft` para fondos. Las filas de animales con alerta usan `alert-row`.
+*   **Modo oscuro:** disponible desde la cabecera (`next-themes`). Todos los tokens tienen su valor oscuro; el color de mundo pasa a tonos más claros para mantener el contraste.
 
-## 3. Typography: Authoritative Clarity
-We utilize **Inter** to provide a modern, technical edge that balances the organic color palette.
+## 3. Tipografía
+Usamos **Geist** (`next/font`) como única familia (`font-sans`, también para títulos).
 
-*   **Display (Display-LG/MD):** Used for "Hero" stats (e.g., Total Herd Count). This should feel monumental and undeniable.
-*   **Headlines (Headline-SM):** Used for section titles. Pair these with high tracking (letter-spacing) to evoke an editorial magazine feel.
-*   **Body (Body-MD):** The workhorse. Reserved for data labels and cow identifiers.
-*   **Labels (Label-SM):** Used for metadata (e.g., "Last Vet Check"). Always in semi-bold or medium weight to ensure legibility against tonal backgrounds.
+*   **Título de página:** `text-2xl font-bold text-world`.
+*   **Cifras destacadas** (banners y KPI de inicio): grandes y en negrita, sobre el degradado del mundo.
+*   **Títulos de sección en formularios y paneles:** `SectionTitle`, en mayúsculas pequeñas (`text-[11px] font-bold uppercase tracking-widest text-ink-muted`) seguido de una línea fina.
+*   **Texto principal:** `text-ink`. **Etiquetas, fechas y texto secundario:** `text-ink-muted`.
 
-The hierarchy is designed to be "scannable but deep." Large display numbers provide the "at-a-glance" status, while secondary body text provides the nuance.
+La jerarquía debe permitir ver el estado de un vistazo y encontrar los matices en el texto secundario.
 
-## 4. Elevation & Depth: Tonal Layering
-Traditional drop shadows are often messy. In this system, depth is biological and soft.
+## 4. Elevación y bordes
+La separación combina **borde fino, sombra suave y cambio de fondo**.
 
-*   **The Layering Principle:** Place a `surface-container-lowest` card (Pure White) on a `surface-container` (Soft Gray/Lavender) background. The contrast in value creates a natural "lift" without a single pixel of shadow.
-*   **Ambient Shadows:** If an element must float (like a dropdown or "Cow Profile" modal), use a shadow with a 32px blur, 0px offset, and 5% opacity using the `on_surface` color. This creates an ambient glow rather than a harsh drop-shadow.
-*   **The "Ghost Border" Fallback:** If accessibility requires a border, use the `outline_variant` (#bfc9bd) at **15% opacity**. It should be felt, not seen.
-*   **Glassmorphism:** Use `surface_variant` at 70% opacity with a blur for top navigation bars. This allows the lush green "Pastoral" accents of the dashboard to bleed through as the user scrolls.
+*   **Tarjeta o sección estándar:** `rounded-lg border border-divider bg-canvas shadow-sm`, con cabecera en `bg-surface-alt`.
+*   **Tablas de datos (`DataTable`):** `rounded-xl` con `border border-divider/30` y `shadow-sm`; cabecera en `bg-surface-alt`.
+*   **Sombras:** suaves por defecto (`shadow-sm`). Las más marcadas (`shadow-md` o superiores) se reservan para banners de inicio y elementos flotantes.
+*   **Efecto cristal:** la cabecera y el pie son semitransparentes con desenfoque (`backdrop-blur-md`), y las tarjetas sobre los banners de inicio usan `bg-white/10` con desenfoque. Los fondos de modales y paneles laterales aplican un desenfoque ligero.
 
-## 5. Components
+## 5. Componentes
 
-### Buttons
-*   **Primary:** Solid `primary` (#004c22) with `on_primary` (#ffffff) text. Use `md` (0.75rem) rounding. No border.
-*   **Secondary:** `secondary_container` (#d5e3fc) background with `on_secondary_container` text.
-*   **Tertiary:** Ghost style. No background, `primary` text. Transitions to a subtle `surface_container_high` on hover.
+### Botones
+Componente `Button` de shadcn (`components/ui/button.tsx`), con redondeo `rounded-lg` y `cursor-pointer` incluido en la clase base.
+*   **Principal (`default`):** fondo `primary`, texto blanco.
+*   **Contorno (`outline`) y secundario (`secondary`):** acciones complementarias.
+*   **Fantasma (`ghost`):** acciones de baja prioridad.
+*   **Destructivo (`destructive`):** fondo rojo suave y texto rojo.
+*   **Acciones en tablas y fichas** (editar, activar, desactivar): botón icono con `bg-surface-alt`, borde `divider` y sombra suave; el color del estado aparece al pasar el ratón.
 
-### Input Fields
-*   **Styling:** Forgo the 4-sided box. Use a `surface_container_highest` background with a 2px bottom-bar in `outline`. On focus, the bottom bar transitions to `primary`.
+### Campos de entrada
+Componente `Input` de shadcn: caja completa con borde (`border-input`) y `rounded-lg`. Al recibir el foco, el borde y un anillo marcan el campo; en error, pasan a `destructive`. Las fechas se eligen con `DatePicker`, que respeta los límites `minDate`/`maxDate` de cada regla de dominio.
 
-### Cards & Lists
-*   **No Dividers:** Prohibit the use of horizontal rules (HRs). Use 24px of vertical padding and subtle background shifts (`surface-container-low` vs `surface-container-high`) to separate individual cow entries or data points.
+### Tarjetas y listas
+Los elementos de una lista o tabla se separan con bordes finos y cambio de fondo al pasar el ratón (`surface-row-hover`). Las secciones se agrupan en tarjetas con el patrón de §4.
 
-### Context-Specific Components
-*   **The "Health Vitals" Chip:** Use `tertiary_container` for positive health statuses and `error_container` for alerts. These should have `full` (9999px) rounding to contrast against the `md` rounding of the structural cards.
-*   **Livestock Timeline:** A vertical track using the `outline_variant` at 20% opacity. Events are marked by `primary` dots that "glow" using a soft ambient shadow.
+### Ayudas contextuales
+*   **`InfoPopover`:** icono de información junto al campo que necesita explicación. Usa `Popover`, no `Tooltip`, para que funcione en pantallas táctiles.
+*   **Avisos dentro de formularios:** caja con borde y fondo del estado (`border-warning bg-warning-soft text-warning`), icono y texto que explica el motivo y qué hacer.
+*   **Chips y etiquetas de estado:** `rounded-full` (`px-2 py-0.5 text-xs`), para contrastar con el redondeo de las tarjetas.
 
-## 6. Do's and Don'ts
+## 6. Qué hacer y qué no
 
-### Do
-*   **DO** use whitespace as a functional tool. If a screen feels cluttered, increase the padding between containers rather than adding a border.
-*   **DO** use `primary_fixed_dim` for icons. It provides enough contrast without being as harsh as pure black.
-*   **DO** nest containers. A high-priority "Alert" card can live inside a `surface_container`, but it should use the `surface_container_lowest` (white) background to "pop."
+### Hacer
+*   **SÍ** reutilizar los patrones existentes (tarjeta estándar, `DataTable`, `SectionTitle`, `InfoPopover`, botones de acción) antes de crear uno nuevo.
+*   **SÍ** usar el espacio en blanco como herramienta funcional: si una pantalla parece saturada, aumentar el espaciado entre bloques.
+*   **SÍ** comprobar cada pantalla en modo claro y oscuro.
 
-### Don't
-*   **DON'T** use pure black (#000000) for text. Use `on_surface` (#1b1b1e) to maintain a sophisticated, soft-ink look.
-*   **DON'T** use "Default" shadows. If you can see the edge of the shadow, it is too dark.
-*   **DON'T** use 1px borders to separate list items. Use the spacing scale to create "pockets" of information.
-*   **DON'T** use high-saturation greens. Stick to the `primary` (#004c22) forest tones to ensure the "Trustworthy" brand promise.
+### No hacer
+*   **NO** usar colores en hexadecimal ni grises de Tailwind para texto o superficies cuando existe un token (`ink`, `ink-muted`, `canvas`, `divider`…).
+*   **NO** usar negro puro (#000000) para el texto: el texto principal es `ink` (#111827).
+*   **NO** usar sombras duras: si se ve claramente el borde de la sombra, es demasiado oscura.
+*   **NO** usar verdes muy saturados fuera de los tokens definidos.
