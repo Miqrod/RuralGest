@@ -1,60 +1,60 @@
-## 1. Core Directive
+## 1. Directriz central
 
-When generating frontend code:
+Al generar código de interfaz:
 
-- prioritize semantics over decoration
-- prioritize operational meaning over visual novelty
-- prioritize traceability over minimalism
-- prioritize chronology over static presentation
-
----
-
-## 2. Forbidden Patterns
-
-Avoid:
-
-- generic admin templates
-- random dashboard widgets
-- excessive borders
-- unnecessary animations
-- artificial gamification
-- flat CRUD-centric thinking
-- purely decorative complexity
+- priorizar la semántica sobre la decoración
+- priorizar el significado operativo sobre la novedad visual
+- priorizar la trazabilidad sobre el minimalismo
+- priorizar la cronología sobre la presentación estática
 
 ---
 
-## 3. Preferred Patterns
+## 2. Patrones prohibidos
 
-Prefer:
+Evitar:
 
-- contextual side panels
-- event timelines
-- operational summaries
-- narrative layouts
-- grouped workflows
-- semantic visual hierarchy
-- state explanation
+- plantillas genéricas de administración
+- widgets de panel puestos al azar
+- exceso de bordes
+- animaciones innecesarias
+- gamificación artificial
+- pensamiento plano centrado en CRUD
+- complejidad puramente decorativa
 
 ---
 
-## 4. Design Tone
+## 3. Patrones preferidos
 
-The interface should feel:
+Preferir:
 
-- calm
+- paneles laterales contextuales
+- líneas temporales de eventos
+- resúmenes operativos
+- disposiciones narrativas
+- flujos de trabajo agrupados
+- jerarquía visual semántica
+- explicación del estado
+
+---
+
+## 4. Tono del diseño
+
+La interfaz debe sentirse:
+
+- serena
 - premium
-- trustworthy
-- biological
-- operational
+- fiable
+- biológica
+- operativa
 - editorial
-- traceable
-- grounded
+- trazable
+- con los pies en la tierra
 
-The system should never feel:
+El sistema nunca debe sentirse:
 
-- corporate ERP-like
-- chaotic
-- hyper-saturated
-- playful
-- gamified
-- startup-generic
+- como un ERP corporativo
+- caótico
+- hipersaturado
+- infantil
+- gamificado
+- genérico de startup

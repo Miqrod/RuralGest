@@ -1,136 +1,136 @@
-## 1. Core Philosophy
+## 1. Filosofía central
 
-Every UI element must represent domain meaning.
+Cada elemento de la interfaz debe representar un significado de dominio.
 
-The interface must never feel like:
+La interfaz nunca debe parecer:
 
-- spreadsheets with colors
-- generic admin panels
-- SaaS dashboards
-- ERP CRUD screens
+- hojas de cálculo con colores
+- paneles de administración genéricos
+- paneles de control de un SaaS
+- pantallas CRUD de un ERP
 
-The interface must feel like:
+La interfaz debe sentirse como:
 
-- an operational livestock control center
-- a biological timeline
-- a narrative system
-- a traceability-first platform
+- un centro de control operativo ganadero
+- una línea temporal biológica
+- un sistema narrativo
+- una plataforma donde la trazabilidad es lo primero
 
 ---
 
-## 2. Domain Entity Representation
+## 2. Representación de las entidades de dominio
 
 ### Animal
 
-An animal is NOT a row.
+Un animal NO es una fila.
 
-An animal is:
+Un animal es:
 
-- a living entity
-- a temporal entity
-- an operational entity
-- a biological narrative
-- a sequence of immutable events
+- una entidad viva
+- una entidad temporal
+- una entidad operativa
+- una narración biológica
+- una secuencia de eventos inmutables
 
-The UI representation of an animal must always preserve:
+La representación de un animal en la interfaz debe conservar siempre:
 
-- identity
-- chronology
-- status clarity
-- biological context
-- operational relevance
+- la identidad
+- la cronología
+- la claridad del estado
+- el contexto biológico
+- la relevancia operativa
 
-The UI must prioritize:
+La interfaz debe priorizar:
 
-1. current operational relevance
-2. biological status
-3. recent events
-4. traceability
-5. metadata
+1. la relevancia operativa actual
+2. el estado biológico
+3. los eventos recientes
+4. la trazabilidad
+5. los metadatos
 
-Never prioritize decorative information over operational meaning.
-
----
-
-### Lote (Batch)
-
-A batch is:
-
-- an operational grouping
-- a contextual abstraction
-- a dynamic organizational unit
-
-A batch is NOT:
-
-- merely a collection table
-- a static grouping
-
-Batch screens should emphasize:
-
-- collective state
-- operational actions
-- movement history
-- aggregated health
-- timeline events
-- alerts and deviations
+Nunca priorizar la información decorativa sobre el significado operativo.
 
 ---
 
-### Event
+### Lote
 
-Events are the source of truth.
+Un lote es:
 
-Events are:
+- una agrupación operativa
+- una abstracción contextual
+- una unidad organizativa dinámica
 
-- immutable
-- timestamped
-- causal
-- traceable
+Un lote NO es:
 
-Events are NEVER:
+- una simple tabla de elementos
+- una agrupación estática
 
-- silently editable
-- visually hidden
-- secondary to derived state
+Las pantallas de lote deben destacar:
 
-Every important state shown in UI should be explainable by events.
-
----
-
-### Derived State
-
-Derived states are computed.
-
-Examples:
-
-- active
-- gestating
-- sold
-- quarantined
-- under treatment
-
-Derived state must:
-
-- appear secondary to events
-- never behave as editable truth
-- visually indicate computed nature when relevant
-
-The UI should avoid creating the illusion that derived states are manually controlled.
+- el estado colectivo
+- las acciones operativas
+- el historial de movimientos
+- la salud agregada
+- los eventos de la línea temporal
+- las alertas y desviaciones
 
 ---
 
-### Operational Action
+### Evento
 
-An operational action is:
+Los eventos son la fuente de verdad.
 
-- user intention
-- high-level interaction
-- domain-oriented operation
+Los eventos son:
 
-The user should never manipulate technical events directly.
+- inmutables
+- fechados
+- causales
+- trazables
 
-The frontend translates:
+Los eventos NUNCA son:
 
-user intention -> domain action -> backend event generation
+- editables de forma silenciosa
+- ocultos visualmente
+- secundarios respecto al estado derivado
+
+Todo estado importante que muestre la interfaz debe poder explicarse mediante eventos.
+
+---
+
+### Estado derivado
+
+Los estados derivados se calculan.
+
+Ejemplos:
+
+- activo
+- gestante
+- vendido
+- en cuarentena
+- en tratamiento
+
+El estado derivado debe:
+
+- aparecer como secundario respecto a los eventos
+- no comportarse nunca como una verdad editable
+- indicar visualmente su naturaleza calculada cuando sea relevante
+
+La interfaz debe evitar dar la impresión de que los estados derivados se controlan manualmente.
+
+---
+
+### Acción operativa
+
+Una acción operativa es:
+
+- una intención del usuario
+- una interacción de alto nivel
+- una operación orientada al dominio
+
+El usuario nunca debe manipular directamente los eventos técnicos.
+
+La interfaz traduce:
+
+intención del usuario -> acción de dominio -> generación de eventos en backend
 
 ---

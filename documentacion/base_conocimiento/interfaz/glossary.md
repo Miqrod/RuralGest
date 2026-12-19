@@ -1,47 +1,47 @@
-## Operational Action
+## Acción operativa
 
-A user intention translated into domain operations.
-
----
-
-## Event
-
-Immutable historical record.
+Una intención del usuario traducida en operaciones de dominio.
 
 ---
 
-## Derived State
+## Evento
 
-Computed current condition based on events.
-
----
-
-## Compensation
-
-Corrective operation preserving history instead of editing it.
+Registro histórico inmutable.
 
 ---
 
-## Timeline
+## Estado derivado
 
-Chronological representation of operational history.
-
----
-
-## Traceability
-
-Ability to reconstruct operational and biological history.
+Situación actual calculada a partir de los eventos.
 
 ---
 
-## Narrative UI
+## Compensación
 
-A UI that explains the evolution of entities over time.
+Operación correctiva que conserva la historia en lugar de editarla.
 
 ---
 
-## Operational Density
+## Línea temporal
 
-The balance between information richness and cognitive clarity.
+Representación cronológica de la historia operativa.
+
+---
+
+## Trazabilidad
+
+Capacidad de reconstruir la historia operativa y biológica.
+
+---
+
+## Interfaz narrativa
+
+Una interfaz que explica la evolución de las entidades a lo largo del tiempo.
+
+---
+
+## Densidad operativa
+
+El equilibrio entre riqueza de información y claridad cognitiva.
 
 ---

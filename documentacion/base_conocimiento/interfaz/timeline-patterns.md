@@ -1,55 +1,55 @@
-## 1. Timeline Philosophy
+## 1. Filosofía de la línea temporal
 
-Timelines are first-class UI structures.
+Las líneas temporales son estructuras de interfaz de primer nivel.
 
-The system should naturally evolve toward:
+El sistema debe evolucionar de forma natural hacia:
 
-- event streams
-- operational narratives
-- chronological understanding
+- flujos de eventos
+- narrativas operativas
+- comprensión cronológica
 
-not static CRUD tables.
-
----
-
-## 2. Timeline Requirements
-
-A good timeline must show:
-
-- timestamp
-- event type
-- actor/source
-- affected entities
-- operational consequence
-- resulting state if relevant
+no hacia tablas CRUD estáticas.
 
 ---
 
-## 3. Timeline Visual Hierarchy
+## 2. Requisitos de una línea temporal
 
-Primary:
+Una buena línea temporal debe mostrar:
 
-- critical events
-- biological milestones
-- irreversible operations
-
-Secondary:
-
-- informational updates
-- automated recalculations
-- low-impact changes
+- la fecha
+- el tipo de evento
+- el autor u origen
+- las entidades afectadas
+- la consecuencia operativa
+- el estado resultante, si es relevante
 
 ---
 
-## 4. Temporal Navigation
+## 3. Jerarquía visual de la línea temporal
 
-Users should be able to:
+Principal:
 
-- scan history quickly
-- identify anomalies
-- understand causality
-- reconstruct operations
+- eventos críticos
+- hitos biológicos
+- operaciones irreversibles
 
-The timeline should support investigation.
+Secundaria:
+
+- actualizaciones informativas
+- recálculos automáticos
+- cambios de poco impacto
+
+---
+
+## 4. Navegación temporal
+
+Los usuarios deben poder:
+
+- recorrer el historial con rapidez
+- identificar anomalías
+- entender la causalidad
+- reconstruir las operaciones
+
+La línea temporal debe servir para investigar.
 
 ---

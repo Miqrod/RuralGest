@@ -1,123 +1,123 @@
-## 1. Interaction Philosophy
+## 1. Filosofía de interacción
 
-Interactions should feel:
+Las interacciones deben sentirse:
 
-- deliberate
-- traceable
-- contextual
-- calm
-- trustworthy
+- deliberadas
+- trazables
+- contextuales
+- serenas
+- fiables
 
-Never:
+Nunca:
 
-- noisy
-- overly animated
-- hyper-reactive
-- gamified
+- ruidosas
+- exageradamente animadas
+- hiperreactivas
+- gamificadas
 
 ---
 
-## 2. Interaction Laws
+## 2. Leyes de interacción
 
-### Law 1: Intention Over Mechanics
+### Ley 1: la intención por encima de la mecánica
 
-The UI represents:
+La interfaz representa:
 
-- operational intent
+- la intención operativa
 
-NOT:
+NO:
 
-- technical implementation
-- event internals
-- database structure
+- la implementación técnica
+- el funcionamiento interno de los eventos
+- la estructura de la base de datos
 
-Example:
+Ejemplo:
 
-GOOD:
+BIEN:
 "Registrar tratamiento"
 
-BAD:
+MAL:
 "Crear treatment_event"
 
 ---
 
-### Law 2: Events Are Immutable
+### Ley 2: los eventos son inmutables
 
-Users do not edit historical events.
+Los usuarios no editan eventos históricos.
 
-Corrections happen through:
+Las correcciones se hacen mediante:
 
-- compensations
-- reversals
-- follow-up events
+- compensaciones
+- anulaciones
+- eventos posteriores
 
-Never allow inline silent rewriting of operational history.
-
----
-
-### Law 3: Traceability Has Priority
-
-The system must preserve:
-
-- chronology
-- source
-- causality
-- operational responsibility
-
-Minimalism must never destroy traceability.
+Nunca permitir reescribir en línea, de forma silenciosa, la historia operativa.
 
 ---
 
-### Law 4: Derived State Is Secondary
+### Ley 3: la trazabilidad tiene prioridad
 
-Current status is useful.
+El sistema debe conservar:
 
-But the historical chain explaining that status is more important.
+- la cronología
+- el origen
+- la causalidad
+- la responsabilidad operativa
 
-The interface should always make the path to explanation discoverable.
-
----
-
-### Law 5: Critical Actions Require Context
-
-Before executing critical actions, the UI should explain:
-
-- operational consequences
-- biological consequences
-- financial consequences
-- affected entities
-
-The system should reduce accidental irreversible operations.
+El minimalismo nunca debe destruir la trazabilidad.
 
 ---
 
-### Law 6: Operational Density Is Good
+### Ley 4: el estado derivado es secundario
 
-Whitespace is valuable.
+El estado actual es útil.
 
-But excessive simplification is dangerous.
+Pero la cadena histórica que explica ese estado es más importante.
 
-The interface should optimize:
-
-- scanning
-- cognition
-- operational rhythm
-
-NOT aesthetic emptiness.
+La interfaz debe permitir siempre descubrir el camino hasta la explicación.
 
 ---
 
-### Law 7: Visual Priority Reflects Operational Priority
+### Ley 5: las acciones críticas requieren contexto
 
-Critical information should dominate visually.
+Antes de ejecutar una acción crítica, la interfaz debe explicar:
 
-The UI hierarchy should follow:
+- las consecuencias operativas
+- las consecuencias biológicas
+- las consecuencias financieras
+- las entidades afectadas
 
-1. alerts
-2. operational blockers
-3. active workflows
-4. biological status
-5. historical context
-6. secondary metadata
+El sistema debe reducir las operaciones irreversibles accidentales.
+
+---
+
+### Ley 6: la densidad operativa es buena
+
+El espacio en blanco es valioso.
+
+Pero la simplificación excesiva es peligrosa.
+
+La interfaz debe optimizar:
+
+- la lectura rápida
+- la comprensión
+- el ritmo operativo
+
+NO el vacío estético.
+
+---
+
+### Ley 7: la prioridad visual refleja la prioridad operativa
+
+La información crítica debe dominar visualmente.
+
+La jerarquía de la interfaz debe seguir este orden:
+
+1. alertas
+2. bloqueos operativos
+3. flujos de trabajo activos
+4. estado biológico
+5. contexto histórico
+6. metadatos secundarios
 
 ---

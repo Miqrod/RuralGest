@@ -1,51 +1,51 @@
-## 1. Responsive Philosophy
+## 1. Filosofía de adaptación a dispositivos
 
-Responsive design must preserve:
+El diseño adaptable debe conservar:
 
-- operational clarity
-- hierarchy
-- traceability
-- scanning efficiency
+- la claridad operativa
+- la jerarquía
+- la trazabilidad
+- la eficiencia de lectura
 
-Responsive does NOT mean:
+Adaptar NO significa:
 
-- collapsing everything into cards blindly
-- hiding important data
-- removing operational context
-
----
-
-## 2. Mobile Priorities
-
-Mobile layouts should prioritize:
-
-1. alerts
-2. active workflows
-3. operational actions
-4. current state
-5. contextual history
-
-Avoid:
-
-- giant forms on mobile
-- dense tables without restructuring
-- tiny tap targets
+- convertirlo todo en tarjetas a ciegas
+- ocultar datos importantes
+- eliminar el contexto operativo
 
 ---
 
-## 3. Desktop Philosophy
+## 2. Prioridades en móvil
 
-Desktop should leverage:
+Las pantallas en móvil deben priorizar:
 
-- parallel information
-- side panels
-- contextual timelines
-- operational density
+1. alertas
+2. flujos de trabajo activos
+3. acciones operativas
+4. estado actual
+5. historial contextual
 
-Desktop should feel like:
+Evitar:
 
-- a professional operations console
+- formularios enormes en móvil
+- tablas densas sin reestructurar
+- zonas de pulsación diminutas
 
-not a stretched mobile app.
+---
+
+## 3. Filosofía en escritorio
+
+El escritorio debe aprovechar:
+
+- información en paralelo
+- paneles laterales
+- líneas temporales contextuales
+- densidad operativa
+
+El escritorio debe sentirse como:
+
+- una consola de operaciones profesional
+
+no una aplicación móvil estirada.
 
 ---

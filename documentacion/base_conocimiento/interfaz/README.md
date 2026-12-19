@@ -1,58 +1,58 @@
-# 1. Frontend Semantic UI Foundation
+# 1. Fundamentos semánticos de la interfaz
 
-## Overview
+## Visión general
 
-This document defines the semantic and interaction foundations for the livestock management frontend.
+Este documento define los fundamentos semánticos y de interacción de la interfaz de la aplicación de gestión ganadera.
 
-The objective is NOT to build a generic CRUD ERP.
+El objetivo NO es construir un ERP CRUD genérico.
 
-The objective is to build:
+El objetivo es construir:
 
-- an operational interface
-- a narrative system
-- a biologically coherent UI
-- a traceable event-driven frontend
-- a cognitively efficient management environment
+- una interfaz operativa
+- un sistema narrativo
+- una interfaz coherente con la biología
+- una interfaz trazable y orientada a eventos
+- un entorno de gestión eficiente desde el punto de vista cognitivo
 
-The frontend is not a cosmetic layer.
+La interfaz no es una capa cosmética.
 
-The frontend is the visual representation of:
+La interfaz es la representación visual de:
 
-- operational intent
-- biological state
-- temporal causality
-- traceability
-- event history
-- derived status
-- financial and livestock consequences
+- la intención operativa
+- el estado biológico
+- la causalidad temporal
+- la trazabilidad
+- el historial de eventos
+- el estado derivado
+- las consecuencias financieras y ganaderas
 
 ---
 
-# 2. Frontend Documentation Index
+# 2. Índice de la documentación de interfaz
 
-## Design
+## Diseño
 - DESIGN.md
 - color-scheme.md
 
-## Frontend Directives
+## Directrices de interfaz
 - frontend-directives.md
 
-## Semantic UI
+## Interfaz semántica
 - domain-ui-rules.md
 - interaction-laws.md
 
-## Events
+## Eventos
 - event-visualization.md
 - timeline-patterns.md
 
-## Forms
+## Formularios
 - form-philosophy.md
 
-## Screens
+## Pantallas
 - screen-patterns.md
 
-## Responsive
+## Adaptación a dispositivos
 - responsive-rules.md
 
-## Shared vocabulary
+## Vocabulario compartido
 - glossary.md

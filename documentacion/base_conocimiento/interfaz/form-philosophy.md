@@ -1,82 +1,82 @@
-## 1. Forms Represent Intent
+## 1. Los formularios representan una intención
 
-Forms are NOT database editors.
+Los formularios NO son editores de la base de datos.
 
-Forms represent:
+Los formularios representan:
 
-- operational intention
-- domain workflows
-- guided actions
+- una intención operativa
+- flujos de dominio
+- acciones guiadas
 
-The user should feel:
+El usuario debe sentirse:
 
-- assisted
-- guided
-- protected
+- asistido
+- guiado
+- protegido
 
-Never overwhelmed.
-
----
-
-## 2. Form Design Principles
-
-### Progressive Disclosure
-
-Do not show everything immediately.
-
-Reveal:
-
-- contextual sections
-- dependent inputs
-- advanced configuration
-
-only when relevant.
+Nunca abrumado.
 
 ---
 
-### Context Before Confirmation
+## 2. Principios de diseño de formularios
 
-Before saving:
+### Revelación progresiva
 
-- summarize consequences
-- summarize affected entities
-- explain generated actions if necessary
+No mostrarlo todo de entrada.
 
----
+Mostrar:
 
-### Biological Clarity
+- secciones contextuales
+- campos dependientes
+- configuración avanzada
 
-Biological information should:
-
-- feel distinct from administrative data
-- feel organic and operational
-- preserve readability
+solo cuando sean relevantes.
 
 ---
 
-### Operational Safety
+### Contexto antes de confirmar
 
-Dangerous actions require:
+Antes de guardar:
 
-- confirmation
-- contextual awareness
-- visibility of impact
+- resumir las consecuencias
+- resumir las entidades afectadas
+- explicar las acciones que se generan, si hace falta
 
 ---
 
-## 3. Form Layout Rules
+### Claridad biológica
 
-Forms should:
+La información biológica debe:
 
-- use clear section grouping
-- separate biological and administrative concepts
-- preserve scanning rhythm
-- avoid visual fatigue
+- distinguirse de los datos administrativos
+- sentirse orgánica y operativa
+- conservar la legibilidad
 
-Avoid:
+---
 
-- giant uninterrupted forms
-- overly dense tables inside forms
-- excessive nesting
+### Seguridad operativa
+
+Las acciones peligrosas requieren:
+
+- confirmación
+- conciencia del contexto
+- visibilidad del impacto
+
+---
+
+## 3. Reglas de disposición de formularios
+
+Los formularios deben:
+
+- agrupar en secciones claras
+- separar los conceptos biológicos de los administrativos
+- mantener un ritmo de lectura fácil de recorrer
+- evitar la fatiga visual
+
+Evitar:
+
+- formularios enormes sin pausas
+- tablas demasiado densas dentro de los formularios
+- anidamiento excesivo
 
 ---

@@ -1,85 +1,85 @@
-## 1. Listing Screens
+## 1. Pantallas de listado
 
-Listings exist for:
+Los listados sirven para:
 
-- scanning
-- filtering
-- locating
-- comparing
+- recorrer
+- filtrar
+- localizar
+- comparar
 
-Listings are NOT detailed entity representations.
+Los listados NO son representaciones detalladas de una entidad.
 
-Listings should prioritize:
+Los listados deben priorizar:
 
-- readability
-- quick search
-- operational filtering
-- bulk visibility
+- la legibilidad
+- la búsqueda rápida
+- el filtrado operativo
+- la visión de conjunto
 
-Detailed understanding belongs to:
+La comprensión detallada corresponde a:
 
-- entity profile screens
-- timelines
-- contextual views
-
----
-
-## 2. Entity Profile Screens
-
-Entity screens should feel:
-
-- narrative
-- contextual
-- operational
-- temporal
-
-They should combine:
-
-- current state
-- event history
-- operational actions
-- contextual relationships
-- health indicators
-- alerts
+- las fichas de entidad
+- las líneas temporales
+- las vistas contextuales
 
 ---
 
-## 3. Dashboard Philosophy
+## 2. Fichas de entidad
 
-Dashboards are:
+Las fichas de entidad deben sentirse:
 
-- operational summaries
-- situational awareness tools
-- monitoring surfaces
+- narrativas
+- contextuales
+- operativas
+- temporales
 
-Dashboards are NOT:
+Deben combinar:
 
-- dumping grounds for widgets
-- analytics overload
-
-Each widget must answer:
-
-- what requires attention?
-- what changed?
-- what blocks operations?
-- what needs action?
+- el estado actual
+- el historial de eventos
+- las acciones operativas
+- las relaciones contextuales
+- los indicadores de salud
+- las alertas
 
 ---
 
-## 4. Calendar Philosophy
+## 3. Filosofía del panel de inicio
 
-The calendar is:
+Los paneles son:
 
-- an operational planning interface
-- a temporal coordination tool
+- resúmenes operativos
+- herramientas de conocimiento de la situación
+- superficies de seguimiento
 
-NOT merely a visual date grid.
+Los paneles NO son:
 
-Calendar events should communicate:
+- un cajón de sastre de widgets
+- una sobrecarga de analítica
 
-- category
-- urgency
-- operational impact
-- dependencies
+Cada widget debe responder a:
+
+- ¿qué requiere atención?
+- ¿qué ha cambiado?
+- ¿qué bloquea la operativa?
+- ¿qué necesita una acción?
+
+---
+
+## 4. Filosofía del calendario
+
+El calendario es:
+
+- una interfaz de planificación operativa
+- una herramienta de coordinación temporal
+
+NO es una simple cuadrícula de fechas.
+
+Los eventos del calendario deben comunicar:
+
+- la categoría
+- la urgencia
+- el impacto operativo
+- las dependencias
 
 ---
