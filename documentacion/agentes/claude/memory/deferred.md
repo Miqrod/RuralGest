@@ -16,27 +16,33 @@ Hoy solo hay entorno local. Decisión del usuario: hacerlo como tarea propia jus
 antes de empezar (qué se toca, qué podría romperse, cómo se verifica). Atención: el seed llama a las RPC
 sin usuario; si se añade la comprobación de `auth.uid()`, el seed debe adaptarse.
 
-Cuando: siguiente tarea; en todo caso, antes del primer despliegue.
+Cuando: siguiente tarea; en todo caso, antes del primer despliegue. Requiere la imagen de Postgres
+reciente (ver "PROYECTO CLOUD: POSTGRES RECIENTE"): retirar EXECUTE a `anon` es seguro a partir de ella.
 
 ---
 
-## DENEGAR EXECUTE DE UNA FUNCIÓN TUMBA POSTGRES EN LOCAL
+## PROYECTO CLOUD: POSTGRES RECIENTE ANTES DE DESPLEGAR (fallo de supautils)
 
-En el entorno local (Supabase CLI 2.118, Postgres 17.6), llamar a una función sin permiso de EXECUTE no
-devuelve el error 42501: el servidor se cae y entra en recuperación. Ocurre con cualquier rol y
-cualquier función, también desde una consulta normal (no es pgTAP). No se ha podido ver el log del
-contenedor para identificar la extensión implicada (se cargan pgaudit, plpgsql_check, pg_tle,
-plan_filter, entre otras).
+En la imagen de Postgres de Supabase `17.6.1.104`, llamar a una función sin permiso de EXECUTE con
+`anon`, `authenticated` o `service_role` tumbaba el servidor en lugar de devolver 42501. La causa era
+la pista (HINT) que `supautils` añade a los errores de permiso de esos roles (`supautils.hint_roles`);
+con otros roles el error era normal. Con funciones a las que se retira EXECUTE a `anon`
+(`asegurar_explotacion`, `actualizar_valor_parametrizacion`), una llamada anónima a la API habría
+tumbado la base de datos.
 
-Implicación: si ocurre también en Supabase Cloud, retirar EXECUTE a `anon` convertiría una llamada
-sin permiso en una caída de la base de datos (denegación de servicio). Comprobar antes de desplegar:
-1. actualizar el CLI (hay v3.x) y repetir la prueba en local;
-2. probar en el proyecto de Supabase Cloud una llamada sin permiso;
-3. si persiste, reportarlo a Supabase y valorar comprobar el acceso dentro de la función en vez de
-   retirar EXECUTE.
-Mientras tanto, los tests verifican EXECUTE con `has_function_privilege` (ver mistakes.md).
+**Corregido en imágenes recientes:** con Postgres 17.12 (imagen por defecto del CLI 3.7.0) la misma
+llamada devuelve 42501 y el test la comprueba con una llamada real como `anon`. Decisión del usuario:
+mantener a `anon` sin EXECUTE (mínimo privilegio), sin el apaño de conceder y rechazar dentro.
 
-Cuando: antes de endurecer las RPC existentes y antes del primer despliegue.
+**Por qué el local usaba la imagen vieja:** `supabase link` escribe la versión del proyecto remoto en
+`supabase/.temp/postgres-version` (ignorado por git) y el CLI la usa en local. Se apartó ese fichero
+para usar la imagen por defecto.
+
+**Qué falta:** el proyecto de Supabase Cloud (vacío) sigue en `17.6.1.104`. Antes de desplegar,
+actualizar su Postgres a la versión más reciente (o recrearlo) y volver a hacer `supabase link`, para
+que local y nube usen la misma imagen. Después, ejecutar `supabase test db` contra local.
+
+Cuando: antes del primer despliegue.
 
 ---
 

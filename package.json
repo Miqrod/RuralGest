@@ -14,7 +14,7 @@
     "eslint-plugin-unused-imports": "^4.4.1",
     "husky": "^9.1.7",
     "prettier": "^3.8.3",
-    "supabase": "^2.98.2",
+    "supabase": "^3.7.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.5"
   },
@@ -66,7 +66,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test": "vitest",
-    "db:types": "supabase gen types typescript --local 2>/dev/null | tee modules/shared/db/database.types.ts > types/supabase.ts",
+    "db:types": "supabase gen types typescript --local 2>/dev/null | prettier --stdin-filepath types/supabase.ts | tee modules/shared/db/database.types.ts > types/supabase.ts",
     "env:local": "cp .env.local.local .env.local",
     "env:prod": "cp .env.prod .env.local"
   }

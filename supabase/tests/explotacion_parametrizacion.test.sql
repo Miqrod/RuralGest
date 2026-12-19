@@ -21,7 +21,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(44);
+SELECT plan(46);
 
 -- ── Fixtures (como administrador) ────────────────────────────────────────────
 -- Usuario real: updated_by referencia auth.users.
@@ -186,12 +186,18 @@ SELECT throws_ok($$SELECT count(*) FROM explotacion$$, '42501', NULL, 'anon no p
 SELECT throws_ok($$SELECT count(*) FROM parametrizacion$$, '42501', NULL, 'anon no puede leer parametrizacion');
 SELECT is(nombre_explotacion(), 'Finca de prueba',
   'anon puede leer el nombre de la explotación (pantalla de login) mediante nombre_explotacion');
+
+-- Llamada real como anon: debe devolver el error de permiso (42501). Requiere una imagen de
+-- Postgres de Supabase reciente: en 17.6.1.104, supautils tumbaba el servidor en este caso
+-- (ver mistakes.md › "Denegar EXECUTE de una función tumba Postgres (supautils)").
+SELECT throws_ok($$SELECT asegurar_explotacion()$$, '42501', NULL,
+  'anon no puede ejecutar asegurar_explotacion (error de permiso, sin caída del servidor)');
+SELECT throws_ok(
+  $$SELECT actualizar_valor_parametrizacion(pg_temp.param('umbral_revision_reproductiva_dias'), '100')$$,
+  '42501', NULL, 'anon no puede ejecutar actualizar_valor_parametrizacion (error de permiso)');
 RESET ROLE;
 
--- EXECUTE de anon se comprueba en el catálogo y no llamando a la función: en la imagen local de
--- Supabase (Postgres 17.6, CLI 2.118) denegar la ejecución de una función tumba el servidor
--- (ver mistakes.md › "Denegar EXECUTE de una función tumba Postgres en local"). Comprobar el
--- privilegio verifica lo mismo (anon no tiene EXECUTE, ni directo ni heredado de PUBLIC).
+-- Además, en el catálogo: anon no tiene EXECUTE, ni directo ni heredado de PUBLIC.
 SELECT ok(NOT has_function_privilege('anon', 'asegurar_explotacion()', 'EXECUTE'),
   'anon no puede ejecutar asegurar_explotacion');
 SELECT ok(NOT has_function_privilege('anon', 'actualizar_valor_parametrizacion(uuid, text)', 'EXECUTE'),

@@ -316,10 +316,17 @@ Comprobar el resultado en `information_schema.role_table_grants` o con `has_tabl
 
 ---
 
-## Denegar EXECUTE de una función tumba Postgres en local
+## Denegar EXECUTE de una función tumba Postgres (supautils)
 
-En el entorno local (CLI 2.118, Postgres 17.6) llamar a una función sin permiso de EXECUTE hace caer
-el servidor en lugar de devolver 42501 (ver deferred.md). En pgTAP, **no** probar la denegación con
-`throws_ok('SELECT funcion()', '42501')`: tumba la base de datos y el test aborta a medias.
-Comprobarla en el catálogo: `ok(NOT has_function_privilege('anon', 'funcion(args)', 'EXECUTE'))`.
-La denegación sobre tablas (SELECT/INSERT/…) sí devuelve 42501 con normalidad.
+En la imagen de Postgres de Supabase `17.6.1.104`, una llamada a una función sin permiso de EXECUTE
+con `anon`, `authenticated` o `service_role` hacía caer el servidor (fallo de la pista HINT de
+`supautils`). Corregido en imágenes recientes (comprobado en 17.12).
+
+**Lecciones:**
+- Si el servidor local se cae ("server closed the connection unexpectedly"), comprobar primero la
+  versión de la imagen (`select version()`) y si `supabase/.temp/postgres-version` la está fijando.
+  `supabase link` escribe ahí la versión del proyecto remoto.
+- Para aislar un fallo de una extensión, repetir la prueba con un rol propio que no esté en la
+  configuración de la extensión (aquí, `supautils.hint_roles`).
+- No resolver un fallo de plataforma relajando la seguridad (conceder EXECUTE para evitarlo) sin
+  comprobar antes si una versión más reciente ya lo corrige.

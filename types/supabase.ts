@@ -40,18 +40,18 @@ export type Database = {
           created_by: string | null
           crotal: string | null
           es_reproductora: boolean
-          especie: Database["public"]["Enums"]["especie_enum"]
+          especie: Database['public']['Enums']['especie_enum']
           estado_identificacion:
-            | Database["public"]["Enums"]["estado_identificacion_enum"]
+            | Database['public']['Enums']['estado_identificacion_enum']
             | null
           estado_reproductivo:
-            | Database["public"]["Enums"]["estado_reproductivo_enum"]
+            | Database['public']['Enums']['estado_reproductivo_enum']
             | null
-          estado_sanitario: Database["public"]["Enums"]["estado_sanitario_enum"]
+          estado_sanitario: Database['public']['Enums']['estado_sanitario_enum']
           estado_vinculo_materno:
-            | Database["public"]["Enums"]["vinculo_materno_enum"]
+            | Database['public']['Enums']['vinculo_materno_enum']
             | null
-          estado_vital: Database["public"]["Enums"]["estado_vital_enum"]
+          estado_vital: Database['public']['Enums']['estado_vital_enum']
           evento_creacion_id: string | null
           evento_origen_id: string | null
           fecha_entrada: string | null
@@ -65,33 +65,34 @@ export type Database = {
           madre_id: string | null
           nombre: string | null
           num_hierro: string | null
-          origen: Database["public"]["Enums"]["origen_animal_enum"]
+          origen: Database['public']['Enums']['origen_animal_enum']
           padre_id: string | null
           parto_evento_id: string | null
           raza_id: string | null
-          sexo: Database["public"]["Enums"]["sexo_enum"] | null
+          sexo: Database['public']['Enums']['sexo_enum'] | null
           tipo_productivo_id: string | null
           ubicacion_actual_id: string | null
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
           crotal?: string | null
           es_reproductora?: boolean
-          especie: Database["public"]["Enums"]["especie_enum"]
+          especie: Database['public']['Enums']['especie_enum']
           estado_identificacion?:
-            | Database["public"]["Enums"]["estado_identificacion_enum"]
+            | Database['public']['Enums']['estado_identificacion_enum']
             | null
           estado_reproductivo?:
-            | Database["public"]["Enums"]["estado_reproductivo_enum"]
+            | Database['public']['Enums']['estado_reproductivo_enum']
             | null
-          estado_sanitario?: Database["public"]["Enums"]["estado_sanitario_enum"]
+          estado_sanitario?: Database['public']['Enums']['estado_sanitario_enum']
           estado_vinculo_materno?:
-            | Database["public"]["Enums"]["vinculo_materno_enum"]
+            | Database['public']['Enums']['vinculo_materno_enum']
             | null
-          estado_vital?: Database["public"]["Enums"]["estado_vital_enum"]
+          estado_vital?: Database['public']['Enums']['estado_vital_enum']
           evento_creacion_id?: string | null
           evento_origen_id?: string | null
           fecha_entrada?: string | null
@@ -105,11 +106,11 @@ export type Database = {
           madre_id?: string | null
           nombre?: string | null
           num_hierro?: string | null
-          origen: Database["public"]["Enums"]["origen_animal_enum"]
+          origen: Database['public']['Enums']['origen_animal_enum']
           padre_id?: string | null
           parto_evento_id?: string | null
           raza_id?: string | null
-          sexo?: Database["public"]["Enums"]["sexo_enum"] | null
+          sexo?: Database['public']['Enums']['sexo_enum'] | null
           tipo_productivo_id?: string | null
           ubicacion_actual_id?: string | null
           updated_at?: string
@@ -120,18 +121,18 @@ export type Database = {
           created_by?: string | null
           crotal?: string | null
           es_reproductora?: boolean
-          especie?: Database["public"]["Enums"]["especie_enum"]
+          especie?: Database['public']['Enums']['especie_enum']
           estado_identificacion?:
-            | Database["public"]["Enums"]["estado_identificacion_enum"]
+            | Database['public']['Enums']['estado_identificacion_enum']
             | null
           estado_reproductivo?:
-            | Database["public"]["Enums"]["estado_reproductivo_enum"]
+            | Database['public']['Enums']['estado_reproductivo_enum']
             | null
-          estado_sanitario?: Database["public"]["Enums"]["estado_sanitario_enum"]
+          estado_sanitario?: Database['public']['Enums']['estado_sanitario_enum']
           estado_vinculo_materno?:
-            | Database["public"]["Enums"]["vinculo_materno_enum"]
+            | Database['public']['Enums']['vinculo_materno_enum']
             | null
-          estado_vital?: Database["public"]["Enums"]["estado_vital_enum"]
+          estado_vital?: Database['public']['Enums']['estado_vital_enum']
           evento_creacion_id?: string | null
           evento_origen_id?: string | null
           fecha_entrada?: string | null
@@ -145,11 +146,11 @@ export type Database = {
           madre_id?: string | null
           nombre?: string | null
           num_hierro?: string | null
-          origen?: Database["public"]["Enums"]["origen_animal_enum"]
+          origen?: Database['public']['Enums']['origen_animal_enum']
           padre_id?: string | null
           parto_evento_id?: string | null
           raza_id?: string | null
-          sexo?: Database["public"]["Enums"]["sexo_enum"] | null
+          sexo?: Database['public']['Enums']['sexo_enum'] | null
           tipo_productivo_id?: string | null
           ubicacion_actual_id?: string | null
           updated_at?: string
@@ -157,74 +158,74 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "animal_lote_id_fkey"
-            columns: ["lote_id"]
+            foreignKeyName: 'animal_lote_id_fkey'
+            columns: ['lote_id']
             isOneToOne: false
-            referencedRelation: "lote"
-            referencedColumns: ["id"]
+            referencedRelation: 'lote'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "animal_lote_origen_id_fkey"
-            columns: ["lote_origen_id"]
+            foreignKeyName: 'animal_lote_origen_id_fkey'
+            columns: ['lote_origen_id']
             isOneToOne: false
-            referencedRelation: "lote"
-            referencedColumns: ["id"]
+            referencedRelation: 'lote'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "animal_madre_id_fkey"
-            columns: ["madre_id"]
+            foreignKeyName: 'animal_madre_id_fkey'
+            columns: ['madre_id']
             isOneToOne: false
-            referencedRelation: "animal"
-            referencedColumns: ["id"]
+            referencedRelation: 'animal'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "animal_padre_id_fkey"
-            columns: ["padre_id"]
+            foreignKeyName: 'animal_padre_id_fkey'
+            columns: ['padre_id']
             isOneToOne: false
-            referencedRelation: "animal"
-            referencedColumns: ["id"]
+            referencedRelation: 'animal'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "animal_parto_evento_id_fkey"
-            columns: ["parto_evento_id"]
+            foreignKeyName: 'animal_parto_evento_id_fkey'
+            columns: ['parto_evento_id']
             isOneToOne: false
-            referencedRelation: "eventos"
-            referencedColumns: ["id"]
+            referencedRelation: 'eventos'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "animal_raza_id_fkey"
-            columns: ["raza_id"]
+            foreignKeyName: 'animal_raza_id_fkey'
+            columns: ['raza_id']
             isOneToOne: false
-            referencedRelation: "raza"
-            referencedColumns: ["id"]
+            referencedRelation: 'raza'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "animal_tipo_productivo_id_fkey"
-            columns: ["tipo_productivo_id"]
+            foreignKeyName: 'animal_tipo_productivo_id_fkey'
+            columns: ['tipo_productivo_id']
             isOneToOne: false
-            referencedRelation: "tipo_productivo"
-            referencedColumns: ["id"]
+            referencedRelation: 'tipo_productivo'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "animal_ubicacion_actual_id_fkey"
-            columns: ["ubicacion_actual_id"]
+            foreignKeyName: 'animal_ubicacion_actual_id_fkey'
+            columns: ['ubicacion_actual_id']
             isOneToOne: false
-            referencedRelation: "instalacion"
-            referencedColumns: ["id"]
+            referencedRelation: 'instalacion'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "fk_animal_evento_creacion"
-            columns: ["evento_creacion_id"]
+            foreignKeyName: 'fk_animal_evento_creacion'
+            columns: ['evento_creacion_id']
             isOneToOne: false
-            referencedRelation: "eventos"
-            referencedColumns: ["id"]
+            referencedRelation: 'eventos'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "fk_animal_evento_origen"
-            columns: ["evento_origen_id"]
+            foreignKeyName: 'fk_animal_evento_origen'
+            columns: ['evento_origen_id']
             isOneToOne: false
-            referencedRelation: "eventos"
-            referencedColumns: ["id"]
+            referencedRelation: 'eventos'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -237,6 +238,7 @@ export type Database = {
           parent_id: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           created_at?: string
@@ -255,11 +257,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "categoria_financiera_parent_id_fkey"
-            columns: ["parent_id"]
+            foreignKeyName: 'categoria_financiera_parent_id_fkey'
+            columns: ['parent_id']
             isOneToOne: false
-            referencedRelation: "categoria_financiera"
-            referencedColumns: ["id"]
+            referencedRelation: 'categoria_financiera'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -272,8 +274,9 @@ export type Database = {
           fecha_inicio: string
           id: string
           numero_ciclo: number
-          resultado: Database["public"]["Enums"]["resultado_ciclo_enum"] | null
+          resultado: Database['public']['Enums']['resultado_ciclo_enum'] | null
         }
+        ComputedFields: never
         Insert: {
           animal_id: string
           created_at?: string
@@ -282,7 +285,7 @@ export type Database = {
           fecha_inicio: string
           id?: string
           numero_ciclo: number
-          resultado?: Database["public"]["Enums"]["resultado_ciclo_enum"] | null
+          resultado?: Database['public']['Enums']['resultado_ciclo_enum'] | null
         }
         Update: {
           animal_id?: string
@@ -292,15 +295,15 @@ export type Database = {
           fecha_inicio?: string
           id?: string
           numero_ciclo?: number
-          resultado?: Database["public"]["Enums"]["resultado_ciclo_enum"] | null
+          resultado?: Database['public']['Enums']['resultado_ciclo_enum'] | null
         }
         Relationships: [
           {
-            foreignKeyName: "ciclo_reproductivo_animal_id_fkey"
-            columns: ["animal_id"]
+            foreignKeyName: 'ciclo_reproductivo_animal_id_fkey'
+            columns: ['animal_id']
             isOneToOne: false
-            referencedRelation: "animal"
-            referencedColumns: ["id"]
+            referencedRelation: 'animal'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -314,6 +317,7 @@ export type Database = {
           tipo: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descripcion?: string | null
@@ -338,32 +342,33 @@ export type Database = {
         Row: {
           animal_id: string
           evento_id: string
-          rol: Database["public"]["Enums"]["rol_evento_animal_enum"] | null
+          rol: Database['public']['Enums']['rol_evento_animal_enum'] | null
         }
+        ComputedFields: never
         Insert: {
           animal_id: string
           evento_id: string
-          rol?: Database["public"]["Enums"]["rol_evento_animal_enum"] | null
+          rol?: Database['public']['Enums']['rol_evento_animal_enum'] | null
         }
         Update: {
           animal_id?: string
           evento_id?: string
-          rol?: Database["public"]["Enums"]["rol_evento_animal_enum"] | null
+          rol?: Database['public']['Enums']['rol_evento_animal_enum'] | null
         }
         Relationships: [
           {
-            foreignKeyName: "evento_animales_animal_id_fkey"
-            columns: ["animal_id"]
+            foreignKeyName: 'evento_animales_animal_id_fkey'
+            columns: ['animal_id']
             isOneToOne: false
-            referencedRelation: "animal"
-            referencedColumns: ["id"]
+            referencedRelation: 'animal'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "evento_animales_evento_id_fkey"
-            columns: ["evento_id"]
+            foreignKeyName: 'evento_animales_evento_id_fkey'
+            columns: ['evento_id']
             isOneToOne: false
-            referencedRelation: "eventos"
-            referencedColumns: ["id"]
+            referencedRelation: 'eventos'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -375,6 +380,7 @@ export type Database = {
           lote_origen_id: string | null
           rol: string
         }
+        ComputedFields: never
         Insert: {
           cantidad: number
           evento_id: string
@@ -391,25 +397,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "evento_lotes_evento_id_fkey"
-            columns: ["evento_id"]
+            foreignKeyName: 'evento_lotes_evento_id_fkey'
+            columns: ['evento_id']
             isOneToOne: false
-            referencedRelation: "eventos"
-            referencedColumns: ["id"]
+            referencedRelation: 'eventos'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "evento_lotes_lote_id_fkey"
-            columns: ["lote_id"]
+            foreignKeyName: 'evento_lotes_lote_id_fkey'
+            columns: ['lote_id']
             isOneToOne: false
-            referencedRelation: "lote"
-            referencedColumns: ["id"]
+            referencedRelation: 'lote'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "evento_lotes_lote_origen_id_fkey"
-            columns: ["lote_origen_id"]
+            foreignKeyName: 'evento_lotes_lote_origen_id_fkey'
+            columns: ['lote_origen_id']
             isOneToOne: false
-            referencedRelation: "lote"
-            referencedColumns: ["id"]
+            referencedRelation: 'lote'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -420,15 +426,16 @@ export type Database = {
           numero_nacidos: number
           numero_vivos: number
           observaciones: string | null
-          tipo_parto: Database["public"]["Enums"]["tipo_parto_enum"]
+          tipo_parto: Database['public']['Enums']['tipo_parto_enum']
         }
+        ComputedFields: never
         Insert: {
           evento_id: string
           numero_muertos: number
           numero_nacidos: number
           numero_vivos: number
           observaciones?: string | null
-          tipo_parto: Database["public"]["Enums"]["tipo_parto_enum"]
+          tipo_parto: Database['public']['Enums']['tipo_parto_enum']
         }
         Update: {
           evento_id?: string
@@ -436,15 +443,15 @@ export type Database = {
           numero_nacidos?: number
           numero_vivos?: number
           observaciones?: string | null
-          tipo_parto?: Database["public"]["Enums"]["tipo_parto_enum"]
+          tipo_parto?: Database['public']['Enums']['tipo_parto_enum']
         }
         Relationships: [
           {
-            foreignKeyName: "evento_parto_evento_id_fkey"
-            columns: ["evento_id"]
+            foreignKeyName: 'evento_parto_evento_id_fkey'
+            columns: ['evento_id']
             isOneToOne: true
-            referencedRelation: "eventos"
-            referencedColumns: ["id"]
+            referencedRelation: 'eventos'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -453,7 +460,7 @@ export type Database = {
           ciclo_id: string | null
           created_at: string
           created_by: string | null
-          especie: Database["public"]["Enums"]["especie_enum"]
+          especie: Database['public']['Enums']['especie_enum']
           evento_referencia_id: string | null
           fecha: string
           id: string
@@ -464,11 +471,12 @@ export type Database = {
           ubicacion_destino_id: string | null
           ubicacion_origen_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ciclo_id?: string | null
           created_at?: string
           created_by?: string | null
-          especie: Database["public"]["Enums"]["especie_enum"]
+          especie: Database['public']['Enums']['especie_enum']
           evento_referencia_id?: string | null
           fecha: string
           id?: string
@@ -483,7 +491,7 @@ export type Database = {
           ciclo_id?: string | null
           created_at?: string
           created_by?: string | null
-          especie?: Database["public"]["Enums"]["especie_enum"]
+          especie?: Database['public']['Enums']['especie_enum']
           evento_referencia_id?: string | null
           fecha?: string
           id?: string
@@ -496,53 +504,53 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "eventos_ciclo_id_fkey"
-            columns: ["ciclo_id"]
+            foreignKeyName: 'eventos_ciclo_id_fkey'
+            columns: ['ciclo_id']
             isOneToOne: false
-            referencedRelation: "ciclo_reproductivo"
-            referencedColumns: ["id"]
+            referencedRelation: 'ciclo_reproductivo'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "eventos_evento_referencia_id_fkey"
-            columns: ["evento_referencia_id"]
+            foreignKeyName: 'eventos_evento_referencia_id_fkey'
+            columns: ['evento_referencia_id']
             isOneToOne: false
-            referencedRelation: "eventos"
-            referencedColumns: ["id"]
+            referencedRelation: 'eventos'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "eventos_motivo_id_fkey"
-            columns: ["motivo_id"]
+            foreignKeyName: 'eventos_motivo_id_fkey'
+            columns: ['motivo_id']
             isOneToOne: false
-            referencedRelation: "motivos_movimiento"
-            referencedColumns: ["id"]
+            referencedRelation: 'motivos_movimiento'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "eventos_movimiento_id_fkey"
-            columns: ["movimiento_id"]
+            foreignKeyName: 'eventos_movimiento_id_fkey'
+            columns: ['movimiento_id']
             isOneToOne: false
-            referencedRelation: "movimiento"
-            referencedColumns: ["id"]
+            referencedRelation: 'movimiento'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "eventos_tipo_evento_id_fkey"
-            columns: ["tipo_evento_id"]
+            foreignKeyName: 'eventos_tipo_evento_id_fkey'
+            columns: ['tipo_evento_id']
             isOneToOne: false
-            referencedRelation: "tipo_evento"
-            referencedColumns: ["id"]
+            referencedRelation: 'tipo_evento'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "eventos_ubicacion_destino_id_fkey"
-            columns: ["ubicacion_destino_id"]
+            foreignKeyName: 'eventos_ubicacion_destino_id_fkey'
+            columns: ['ubicacion_destino_id']
             isOneToOne: false
-            referencedRelation: "instalacion"
-            referencedColumns: ["id"]
+            referencedRelation: 'instalacion'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "eventos_ubicacion_origen_id_fkey"
-            columns: ["ubicacion_origen_id"]
+            foreignKeyName: 'eventos_ubicacion_origen_id_fkey'
+            columns: ['ubicacion_origen_id']
             isOneToOne: false
-            referencedRelation: "instalacion"
-            referencedColumns: ["id"]
+            referencedRelation: 'instalacion'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -564,6 +572,7 @@ export type Database = {
           telefono: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           codigo_postal?: string | null
           created_at?: string
@@ -608,6 +617,7 @@ export type Database = {
           tercero_id: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fecha: string
@@ -624,11 +634,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "factura_tercero_id_fkey"
-            columns: ["tercero_id"]
+            foreignKeyName: 'factura_tercero_id_fkey'
+            columns: ['tercero_id']
             isOneToOne: false
-            referencedRelation: "tercero"
-            referencedColumns: ["id"]
+            referencedRelation: 'tercero'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -641,6 +651,7 @@ export type Database = {
           total_kg: number | null
           venta_linea_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           factura_id: string
@@ -659,18 +670,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "factura_linea_factura_id_fkey"
-            columns: ["factura_id"]
+            foreignKeyName: 'factura_linea_factura_id_fkey'
+            columns: ['factura_id']
             isOneToOne: false
-            referencedRelation: "factura"
-            referencedColumns: ["id"]
+            referencedRelation: 'factura'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "factura_linea_venta_linea_id_fkey"
-            columns: ["venta_linea_id"]
+            foreignKeyName: 'factura_linea_venta_linea_id_fkey'
+            columns: ['venta_linea_id']
             isOneToOne: false
-            referencedRelation: "venta_linea"
-            referencedColumns: ["id"]
+            referencedRelation: 'venta_linea'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -683,6 +694,7 @@ export type Database = {
           peso: number | null
           precio_unitario: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           factura_linea_id: string
@@ -701,11 +713,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "factura_linea_detalle_factura_linea_id_fkey"
-            columns: ["factura_linea_id"]
+            foreignKeyName: 'factura_linea_detalle_factura_linea_id_fkey'
+            columns: ['factura_linea_id']
             isOneToOne: false
-            referencedRelation: "factura_linea"
-            referencedColumns: ["id"]
+            referencedRelation: 'factura_linea'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -720,8 +732,9 @@ export type Database = {
           id: string
           nombre: string
           observaciones: string | null
-          tipo: Database["public"]["Enums"]["tipo_instalacion_enum"]
+          tipo: Database['public']['Enums']['tipo_instalacion_enum']
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           admite_animales?: boolean
@@ -732,7 +745,7 @@ export type Database = {
           id?: string
           nombre: string
           observaciones?: string | null
-          tipo: Database["public"]["Enums"]["tipo_instalacion_enum"]
+          tipo: Database['public']['Enums']['tipo_instalacion_enum']
         }
         Update: {
           activo?: boolean
@@ -744,7 +757,7 @@ export type Database = {
           id?: string
           nombre?: string
           observaciones?: string | null
-          tipo?: Database["public"]["Enums"]["tipo_instalacion_enum"]
+          tipo?: Database['public']['Enums']['tipo_instalacion_enum']
         }
         Relationships: []
       }
@@ -755,32 +768,33 @@ export type Database = {
           codigo_identificacion: string | null
           created_at: string
           created_by: string | null
-          especie: Database["public"]["Enums"]["especie_enum"]
-          estado: Database["public"]["Enums"]["estado_lote_enum"]
-          estado_sanitario: Database["public"]["Enums"]["estado_sanitario_enum"]
+          especie: Database['public']['Enums']['especie_enum']
+          estado: Database['public']['Enums']['estado_lote_enum']
+          estado_sanitario: Database['public']['Enums']['estado_sanitario_enum']
           fecha_cierre: string | null
           fecha_creacion: string
           id: string
           lote_origen_id: string | null
-          tipo_lote: Database["public"]["Enums"]["tipo_lote_enum"]
+          tipo_lote: Database['public']['Enums']['tipo_lote_enum']
           ubicacion_actual_id: string | null
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           alimentacion?: string | null
           cantidad_actual?: number
           codigo_identificacion?: string | null
           created_at?: string
           created_by?: string | null
-          especie: Database["public"]["Enums"]["especie_enum"]
-          estado?: Database["public"]["Enums"]["estado_lote_enum"]
-          estado_sanitario?: Database["public"]["Enums"]["estado_sanitario_enum"]
+          especie: Database['public']['Enums']['especie_enum']
+          estado?: Database['public']['Enums']['estado_lote_enum']
+          estado_sanitario?: Database['public']['Enums']['estado_sanitario_enum']
           fecha_cierre?: string | null
           fecha_creacion: string
           id?: string
           lote_origen_id?: string | null
-          tipo_lote: Database["public"]["Enums"]["tipo_lote_enum"]
+          tipo_lote: Database['public']['Enums']['tipo_lote_enum']
           ubicacion_actual_id?: string | null
           updated_at?: string
           updated_by?: string | null
@@ -791,32 +805,32 @@ export type Database = {
           codigo_identificacion?: string | null
           created_at?: string
           created_by?: string | null
-          especie?: Database["public"]["Enums"]["especie_enum"]
-          estado?: Database["public"]["Enums"]["estado_lote_enum"]
-          estado_sanitario?: Database["public"]["Enums"]["estado_sanitario_enum"]
+          especie?: Database['public']['Enums']['especie_enum']
+          estado?: Database['public']['Enums']['estado_lote_enum']
+          estado_sanitario?: Database['public']['Enums']['estado_sanitario_enum']
           fecha_cierre?: string | null
           fecha_creacion?: string
           id?: string
           lote_origen_id?: string | null
-          tipo_lote?: Database["public"]["Enums"]["tipo_lote_enum"]
+          tipo_lote?: Database['public']['Enums']['tipo_lote_enum']
           ubicacion_actual_id?: string | null
           updated_at?: string
           updated_by?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "lote_lote_origen_id_fkey"
-            columns: ["lote_origen_id"]
+            foreignKeyName: 'lote_lote_origen_id_fkey'
+            columns: ['lote_origen_id']
             isOneToOne: false
-            referencedRelation: "lote"
-            referencedColumns: ["id"]
+            referencedRelation: 'lote'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "lote_ubicacion_actual_id_fkey"
-            columns: ["ubicacion_actual_id"]
+            foreignKeyName: 'lote_ubicacion_actual_id_fkey'
+            columns: ['ubicacion_actual_id']
             isOneToOne: false
-            referencedRelation: "instalacion"
-            referencedColumns: ["id"]
+            referencedRelation: 'instalacion'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -829,9 +843,10 @@ export type Database = {
           es_monetizable: boolean
           id: string
           nombre: string
-          tipo_base: Database["public"]["Enums"]["tipo_base_movimiento_enum"]
+          tipo_base: Database['public']['Enums']['tipo_base_movimiento_enum']
           tipo_economico: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           created_at?: string
@@ -840,7 +855,7 @@ export type Database = {
           es_monetizable?: boolean
           id?: string
           nombre: string
-          tipo_base: Database["public"]["Enums"]["tipo_base_movimiento_enum"]
+          tipo_base: Database['public']['Enums']['tipo_base_movimiento_enum']
           tipo_economico: string
         }
         Update: {
@@ -851,7 +866,7 @@ export type Database = {
           es_monetizable?: boolean
           id?: string
           nombre?: string
-          tipo_base?: Database["public"]["Enums"]["tipo_base_movimiento_enum"]
+          tipo_base?: Database['public']['Enums']['tipo_base_movimiento_enum']
           tipo_economico?: string
         }
         Relationships: []
@@ -861,17 +876,18 @@ export type Database = {
           created_at: string
           created_by: string | null
           descripcion: string | null
-          estado: Database["public"]["Enums"]["movimiento_estado_enum"]
+          estado: Database['public']['Enums']['movimiento_estado_enum']
           fecha: string
           id: string
           tipo_movimiento: string
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
           descripcion?: string | null
-          estado?: Database["public"]["Enums"]["movimiento_estado_enum"]
+          estado?: Database['public']['Enums']['movimiento_estado_enum']
           fecha: string
           id?: string
           tipo_movimiento: string
@@ -881,7 +897,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           descripcion?: string | null
-          estado?: Database["public"]["Enums"]["movimiento_estado_enum"]
+          estado?: Database['public']['Enums']['movimiento_estado_enum']
           fecha?: string
           id?: string
           tipo_movimiento?: string
@@ -891,49 +907,44 @@ export type Database = {
       }
       parametrizacion: {
         Row: {
-          categoria: Database["public"]["Enums"]["categoria_parametrizacion_enum"]
+          categoria: Database['public']['Enums']['categoria_parametrizacion_enum']
           codigo: string
           created_at: string
           created_by: string | null
           descripcion: string
-          especie: Database["public"]["Enums"]["especie_enum"] | null
+          especie: Database['public']['Enums']['especie_enum'] | null
           id: string
-          tipo_valor: Database["public"]["Enums"]["tipo_valor_parametrizacion_enum"]
-          unidad:
-            | Database["public"]["Enums"]["unidad_parametrizacion_enum"]
-            | null
+          tipo_valor: Database['public']['Enums']['tipo_valor_parametrizacion_enum']
+          unidad: Database['public']['Enums']['unidad_parametrizacion_enum'] | null
           updated_at: string
           updated_by: string | null
           valor: string
         }
+        ComputedFields: never
         Insert: {
-          categoria: Database["public"]["Enums"]["categoria_parametrizacion_enum"]
+          categoria: Database['public']['Enums']['categoria_parametrizacion_enum']
           codigo: string
           created_at?: string
           created_by?: string | null
           descripcion: string
-          especie?: Database["public"]["Enums"]["especie_enum"] | null
+          especie?: Database['public']['Enums']['especie_enum'] | null
           id?: string
-          tipo_valor: Database["public"]["Enums"]["tipo_valor_parametrizacion_enum"]
-          unidad?:
-            | Database["public"]["Enums"]["unidad_parametrizacion_enum"]
-            | null
+          tipo_valor: Database['public']['Enums']['tipo_valor_parametrizacion_enum']
+          unidad?: Database['public']['Enums']['unidad_parametrizacion_enum'] | null
           updated_at?: string
           updated_by?: string | null
           valor: string
         }
         Update: {
-          categoria?: Database["public"]["Enums"]["categoria_parametrizacion_enum"]
+          categoria?: Database['public']['Enums']['categoria_parametrizacion_enum']
           codigo?: string
           created_at?: string
           created_by?: string | null
           descripcion?: string
-          especie?: Database["public"]["Enums"]["especie_enum"] | null
+          especie?: Database['public']['Enums']['especie_enum'] | null
           id?: string
-          tipo_valor?: Database["public"]["Enums"]["tipo_valor_parametrizacion_enum"]
-          unidad?:
-            | Database["public"]["Enums"]["unidad_parametrizacion_enum"]
-            | null
+          tipo_valor?: Database['public']['Enums']['tipo_valor_parametrizacion_enum']
+          unidad?: Database['public']['Enums']['unidad_parametrizacion_enum'] | null
           updated_at?: string
           updated_by?: string | null
           valor?: string
@@ -943,19 +954,20 @@ export type Database = {
       raza: {
         Row: {
           activa: boolean
-          especie: Database["public"]["Enums"]["especie_enum"]
+          especie: Database['public']['Enums']['especie_enum']
           id: string
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           activa?: boolean
-          especie: Database["public"]["Enums"]["especie_enum"]
+          especie: Database['public']['Enums']['especie_enum']
           id?: string
           nombre: string
         }
         Update: {
           activa?: boolean
-          especie?: Database["public"]["Enums"]["especie_enum"]
+          especie?: Database['public']['Enums']['especie_enum']
           id?: string
           nombre?: string
         }
@@ -969,6 +981,7 @@ export type Database = {
           nombre: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           created_at?: string
@@ -999,8 +1012,9 @@ export type Database = {
           id: string
           requiere_motivo: boolean
           tipo_negocio: string
-          tipo_tecnico: Database["public"]["Enums"]["tipo_tecnico_evento_enum"]
+          tipo_tecnico: Database['public']['Enums']['tipo_tecnico_evento_enum']
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           afecta_animales?: boolean
@@ -1014,7 +1028,7 @@ export type Database = {
           id?: string
           requiere_motivo?: boolean
           tipo_negocio: string
-          tipo_tecnico: Database["public"]["Enums"]["tipo_tecnico_evento_enum"]
+          tipo_tecnico: Database['public']['Enums']['tipo_tecnico_evento_enum']
         }
         Update: {
           activo?: boolean
@@ -1029,26 +1043,27 @@ export type Database = {
           id?: string
           requiere_motivo?: boolean
           tipo_negocio?: string
-          tipo_tecnico?: Database["public"]["Enums"]["tipo_tecnico_evento_enum"]
+          tipo_tecnico?: Database['public']['Enums']['tipo_tecnico_evento_enum']
         }
         Relationships: []
       }
       tipo_productivo: {
         Row: {
           activa: boolean
-          especie: Database["public"]["Enums"]["especie_enum"]
+          especie: Database['public']['Enums']['especie_enum']
           id: string
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           activa?: boolean
-          especie: Database["public"]["Enums"]["especie_enum"]
+          especie: Database['public']['Enums']['especie_enum']
           id?: string
           nombre: string
         }
         Update: {
           activa?: boolean
-          especie?: Database["public"]["Enums"]["especie_enum"]
+          especie?: Database['public']['Enums']['especie_enum']
           id?: string
           nombre?: string
         }
@@ -1068,6 +1083,7 @@ export type Database = {
           tipo: string
           venta_id: string | null
         }
+        ComputedFields: never
         Insert: {
           categoria_id: string
           created_at?: string
@@ -1096,32 +1112,32 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "transaccion_categoria_id_fkey"
-            columns: ["categoria_id"]
+            foreignKeyName: 'transaccion_categoria_id_fkey'
+            columns: ['categoria_id']
             isOneToOne: false
-            referencedRelation: "categoria_financiera"
-            referencedColumns: ["id"]
+            referencedRelation: 'categoria_financiera'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "transaccion_factura_id_fkey"
-            columns: ["factura_id"]
+            foreignKeyName: 'transaccion_factura_id_fkey'
+            columns: ['factura_id']
             isOneToOne: false
-            referencedRelation: "factura"
-            referencedColumns: ["id"]
+            referencedRelation: 'factura'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "transaccion_tercero_id_fkey"
-            columns: ["tercero_id"]
+            foreignKeyName: 'transaccion_tercero_id_fkey'
+            columns: ['tercero_id']
             isOneToOne: false
-            referencedRelation: "tercero"
-            referencedColumns: ["id"]
+            referencedRelation: 'tercero'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "transaccion_venta_id_fkey"
-            columns: ["venta_id"]
+            foreignKeyName: 'transaccion_venta_id_fkey'
+            columns: ['venta_id']
             isOneToOne: false
-            referencedRelation: "venta"
-            referencedColumns: ["id"]
+            referencedRelation: 'venta'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -1134,6 +1150,7 @@ export type Database = {
           fecha: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           categoria_id: string
           cliente_id: string
@@ -1152,18 +1169,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "venta_categoria_id_fkey"
-            columns: ["categoria_id"]
+            foreignKeyName: 'venta_categoria_id_fkey'
+            columns: ['categoria_id']
             isOneToOne: false
-            referencedRelation: "categoria_financiera"
-            referencedColumns: ["id"]
+            referencedRelation: 'categoria_financiera'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "venta_cliente_id_fkey"
-            columns: ["cliente_id"]
+            foreignKeyName: 'venta_cliente_id_fkey'
+            columns: ['cliente_id']
             isOneToOne: false
-            referencedRelation: "tercero"
-            referencedColumns: ["id"]
+            referencedRelation: 'tercero'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -1178,6 +1195,7 @@ export type Database = {
           tipo: string
           venta_id: string
         }
+        ComputedFields: never
         Insert: {
           animal_id?: string | null
           cantidad: number
@@ -1200,32 +1218,32 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "venta_linea_animal_id_fkey"
-            columns: ["animal_id"]
+            foreignKeyName: 'venta_linea_animal_id_fkey'
+            columns: ['animal_id']
             isOneToOne: false
-            referencedRelation: "animal"
-            referencedColumns: ["id"]
+            referencedRelation: 'animal'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "venta_linea_evento_id_fkey"
-            columns: ["evento_id"]
+            foreignKeyName: 'venta_linea_evento_id_fkey'
+            columns: ['evento_id']
             isOneToOne: false
-            referencedRelation: "eventos"
-            referencedColumns: ["id"]
+            referencedRelation: 'eventos'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "venta_linea_lote_id_fkey"
-            columns: ["lote_id"]
+            foreignKeyName: 'venta_linea_lote_id_fkey'
+            columns: ['lote_id']
             isOneToOne: false
-            referencedRelation: "lote"
-            referencedColumns: ["id"]
+            referencedRelation: 'lote'
+            referencedColumns: ['id']
           },
           {
-            foreignKeyName: "venta_linea_venta_id_fkey"
-            columns: ["venta_id"]
+            foreignKeyName: 'venta_linea_venta_id_fkey'
+            columns: ['venta_id']
             isOneToOne: false
-            referencedRelation: "venta"
-            referencedColumns: ["id"]
+            referencedRelation: 'venta'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -1236,7 +1254,7 @@ export type Database = {
     Functions: {
       _resolve_animal_especie: {
         Args: { p_animal_id: string }
-        Returns: Database["public"]["Enums"]["especie_enum"]
+        Returns: Database['public']['Enums']['especie_enum']
       }
       _resolve_motivo_id: { Args: { p_nombre: string }; Returns: string }
       _resolve_tipo_evento_id: { Args: { p_codigo: string }; Returns: string }
@@ -1244,12 +1262,12 @@ export type Database = {
         Args: { p_id: string; p_valor: string }
         Returns: undefined
       }
-      asegurar_explotacion: { Args: never; Returns: boolean }
+      asegurar_explotacion: { Args: Record<PropertyKey, never>; Returns: boolean }
       cambiar_tipo_productivo: {
         Args: { p_animal_id: string; p_nuevo_tipo_productivo_id: string }
         Returns: undefined
       }
-      nombre_explotacion: { Args: never; Returns: string }
+      nombre_explotacion: { Args: Record<PropertyKey, never>; Returns: string }
       registrar_aborto: {
         Args: { p_animal_id: string; p_fecha: string; p_observaciones?: string }
         Returns: Json
@@ -1257,7 +1275,7 @@ export type Database = {
       registrar_compra_animal: {
         Args: {
           p_crotal?: string
-          p_especie: Database["public"]["Enums"]["especie_enum"]
+          p_especie: Database['public']['Enums']['especie_enum']
           p_fecha_compra: string
           p_fecha_nacimiento?: string
           p_fecha_nacimiento_estimada?: string
@@ -1265,7 +1283,7 @@ export type Database = {
           p_nombre?: string
           p_num_hierro?: string
           p_raza_id?: string
-          p_sexo: Database["public"]["Enums"]["sexo_enum"]
+          p_sexo: Database['public']['Enums']['sexo_enum']
           p_tipo_productivo_id: string
           p_ubicacion_id?: string
         }
@@ -1286,7 +1304,7 @@ export type Database = {
         Args: {
           p_animal_id: string
           p_ciclo_id: string
-          p_estado_reproductivo?: Database["public"]["Enums"]["estado_reproductivo_enum"]
+          p_estado_reproductivo?: Database['public']['Enums']['estado_reproductivo_enum']
           p_fecha: string
           p_fecha_prevista_parto?: string
           p_macho_id?: string
@@ -1296,18 +1314,11 @@ export type Database = {
         Returns: string
       }
       registrar_destete_crias: {
-        Args: {
-          p_cria_ids: string[]
-          p_fecha: string
-          p_observaciones?: string
-        }
+        Args: { p_cria_ids: string[]; p_fecha: string; p_observaciones?: string }
         Returns: Json
       }
       registrar_machorra: { Args: { p_animal_id: string }; Returns: Json }
-      registrar_machorra_animales: {
-        Args: { p_animal_ids: string[] }
-        Returns: Json
-      }
+      registrar_machorra_animales: { Args: { p_animal_ids: string[] }; Returns: Json }
       registrar_parto: {
         Args: {
           p_animal_id: string
@@ -1319,16 +1330,12 @@ export type Database = {
           p_observaciones?: string
           p_padre_id?: string
           p_raza_cria_id?: string
-          p_tipo_parto: Database["public"]["Enums"]["tipo_parto_enum"]
+          p_tipo_parto: Database['public']['Enums']['tipo_parto_enum']
         }
         Returns: Json
       }
       registrar_reubicacion_animales: {
-        Args: {
-          p_animal_ids: string[]
-          p_fecha: string
-          p_ubicacion_destino_id: string
-        }
+        Args: { p_animal_ids: string[]; p_fecha: string; p_ubicacion_destino_id: string }
         Returns: Json
       }
       registrar_salida_animal: {
@@ -1337,49 +1344,26 @@ export type Database = {
       }
     }
     Enums: {
-      categoria_parametrizacion_enum:
-        | "REPRODUCTIVO"
-        | "FINANCIERO"
-        | "OPERATIVO"
-      especie_enum: "vacuno" | "porcino"
-      estado_identificacion_enum: "pendiente" | "completa"
-      estado_lote_enum: "activo" | "cerrado"
-      estado_reproductivo_enum: "vacia" | "cubierta" | "gestante"
-      estado_sanitario_enum:
-        | "sano"
-        | "en_observacion"
-        | "en_tratamiento"
-        | "no_apto"
-      estado_vital_enum: "vivo" | "muerto" | "vendido"
-      movimiento_estado_enum: "activo" | "cancelado"
-      origen_animal_enum: "interno" | "compra"
-      resultado_ciclo_enum: "parto" | "aborto" | "machorra" | "cierre_manual"
-      rol_evento_animal_enum: "madre" | "cria" | "self"
-      sexo_enum: "macho" | "hembra"
-      tipo_base_movimiento_enum: "ENTRADA" | "SALIDA" | "MIXTO"
-      tipo_instalacion_enum:
-        | "corral"
-        | "nave"
-        | "prado"
-        | "cercado"
-        | "almacen"
-        | "otro"
-      tipo_lote_enum: "camada" | "post_destete" | "engorde"
-      tipo_parto_enum: "natural" | "asistido"
-      tipo_tecnico_evento_enum: "STOCK" | "BIOLOGICO" | "OPERATIVO" | "SISTEMA"
-      tipo_valor_parametrizacion_enum:
-        | "INTEGER"
-        | "DECIMAL"
-        | "BOOLEAN"
-        | "TEXT"
-        | "DATE"
-      unidad_parametrizacion_enum:
-        | "DIAS"
-        | "EUROS"
-        | "PORCENTAJE"
-        | "KG"
-        | "UNIDADES"
-      vinculo_materno_enum: "activo" | "finalizado"
+      categoria_parametrizacion_enum: 'REPRODUCTIVO' | 'FINANCIERO' | 'OPERATIVO'
+      especie_enum: 'vacuno' | 'porcino'
+      estado_identificacion_enum: 'pendiente' | 'completa'
+      estado_lote_enum: 'activo' | 'cerrado'
+      estado_reproductivo_enum: 'vacia' | 'cubierta' | 'gestante'
+      estado_sanitario_enum: 'sano' | 'en_observacion' | 'en_tratamiento' | 'no_apto'
+      estado_vital_enum: 'vivo' | 'muerto' | 'vendido'
+      movimiento_estado_enum: 'activo' | 'cancelado'
+      origen_animal_enum: 'interno' | 'compra'
+      resultado_ciclo_enum: 'parto' | 'aborto' | 'machorra' | 'cierre_manual'
+      rol_evento_animal_enum: 'madre' | 'cria' | 'self'
+      sexo_enum: 'macho' | 'hembra'
+      tipo_base_movimiento_enum: 'ENTRADA' | 'SALIDA' | 'MIXTO'
+      tipo_instalacion_enum: 'corral' | 'nave' | 'prado' | 'cercado' | 'almacen' | 'otro'
+      tipo_lote_enum: 'camada' | 'post_destete' | 'engorde'
+      tipo_parto_enum: 'natural' | 'asistido'
+      tipo_tecnico_evento_enum: 'STOCK' | 'BIOLOGICO' | 'OPERATIVO' | 'SISTEMA'
+      tipo_valor_parametrizacion_enum: 'INTEGER' | 'DECIMAL' | 'BOOLEAN' | 'TEXT' | 'DATE'
+      unidad_parametrizacion_enum: 'DIAS' | 'EUROS' | 'PORCENTAJE' | 'KG' | 'UNIDADES'
+      vinculo_materno_enum: 'activo' | 'finalizado'
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1387,33 +1371,31 @@ export type Database = {
   }
 }
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] &
-        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] &
+        DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] &
+        DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
@@ -1422,23 +1404,21 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
+    | keyof DefaultSchema['Tables']
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Insert: infer I
     }
     ? I
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
         Insert: infer I
       }
       ? I
@@ -1447,23 +1427,21 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
+    | keyof DefaultSchema['Tables']
     | { schema: keyof DatabaseWithoutInternals },
   TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
     : never = never,
-> = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
       Update: infer U
     }
     ? U
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
-    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
         Update: infer U
       }
       ? U
@@ -1472,36 +1450,32 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
+    | keyof DefaultSchema['Enums']
     | { schema: keyof DatabaseWithoutInternals },
   EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
     : never = never,
-> = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
-    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
     : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema["CompositeTypes"]
+    | keyof DefaultSchema['CompositeTypes']
     | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
     : never = never,
-> = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals
-}
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
-    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
     : never
 
 export const Constants = {
@@ -1510,55 +1484,26 @@ export const Constants = {
   },
   public: {
     Enums: {
-      categoria_parametrizacion_enum: [
-        "REPRODUCTIVO",
-        "FINANCIERO",
-        "OPERATIVO",
-      ],
-      especie_enum: ["vacuno", "porcino"],
-      estado_identificacion_enum: ["pendiente", "completa"],
-      estado_lote_enum: ["activo", "cerrado"],
-      estado_reproductivo_enum: ["vacia", "cubierta", "gestante"],
-      estado_sanitario_enum: [
-        "sano",
-        "en_observacion",
-        "en_tratamiento",
-        "no_apto",
-      ],
-      estado_vital_enum: ["vivo", "muerto", "vendido"],
-      movimiento_estado_enum: ["activo", "cancelado"],
-      origen_animal_enum: ["interno", "compra"],
-      resultado_ciclo_enum: ["parto", "aborto", "machorra", "cierre_manual"],
-      rol_evento_animal_enum: ["madre", "cria", "self"],
-      sexo_enum: ["macho", "hembra"],
-      tipo_base_movimiento_enum: ["ENTRADA", "SALIDA", "MIXTO"],
-      tipo_instalacion_enum: [
-        "corral",
-        "nave",
-        "prado",
-        "cercado",
-        "almacen",
-        "otro",
-      ],
-      tipo_lote_enum: ["camada", "post_destete", "engorde"],
-      tipo_parto_enum: ["natural", "asistido"],
-      tipo_tecnico_evento_enum: ["STOCK", "BIOLOGICO", "OPERATIVO", "SISTEMA"],
-      tipo_valor_parametrizacion_enum: [
-        "INTEGER",
-        "DECIMAL",
-        "BOOLEAN",
-        "TEXT",
-        "DATE",
-      ],
-      unidad_parametrizacion_enum: [
-        "DIAS",
-        "EUROS",
-        "PORCENTAJE",
-        "KG",
-        "UNIDADES",
-      ],
-      vinculo_materno_enum: ["activo", "finalizado"],
+      categoria_parametrizacion_enum: ['REPRODUCTIVO', 'FINANCIERO', 'OPERATIVO'],
+      especie_enum: ['vacuno', 'porcino'],
+      estado_identificacion_enum: ['pendiente', 'completa'],
+      estado_lote_enum: ['activo', 'cerrado'],
+      estado_reproductivo_enum: ['vacia', 'cubierta', 'gestante'],
+      estado_sanitario_enum: ['sano', 'en_observacion', 'en_tratamiento', 'no_apto'],
+      estado_vital_enum: ['vivo', 'muerto', 'vendido'],
+      movimiento_estado_enum: ['activo', 'cancelado'],
+      origen_animal_enum: ['interno', 'compra'],
+      resultado_ciclo_enum: ['parto', 'aborto', 'machorra', 'cierre_manual'],
+      rol_evento_animal_enum: ['madre', 'cria', 'self'],
+      sexo_enum: ['macho', 'hembra'],
+      tipo_base_movimiento_enum: ['ENTRADA', 'SALIDA', 'MIXTO'],
+      tipo_instalacion_enum: ['corral', 'nave', 'prado', 'cercado', 'almacen', 'otro'],
+      tipo_lote_enum: ['camada', 'post_destete', 'engorde'],
+      tipo_parto_enum: ['natural', 'asistido'],
+      tipo_tecnico_evento_enum: ['STOCK', 'BIOLOGICO', 'OPERATIVO', 'SISTEMA'],
+      tipo_valor_parametrizacion_enum: ['INTEGER', 'DECIMAL', 'BOOLEAN', 'TEXT', 'DATE'],
+      unidad_parametrizacion_enum: ['DIAS', 'EUROS', 'PORCENTAJE', 'KG', 'UNIDADES'],
+      vinculo_materno_enum: ['activo', 'finalizado'],
     },
   },
 } as const
-
