@@ -98,6 +98,13 @@ export interface AnimalParaReubicar {
   // Fecha del último CAMBIO_UBICACION del animal — determina el mínimo del datepicker.
   // Solo los animales efectivos (no no-op) participan en este cálculo.
   fecha_ultimo_cambio_ubicacion: ISODate | null
+  // Desde cuándo consta el animal en la explotación. La reubicación no puede ser anterior a su
+  // nacimiento (real o estimado) ni a su entrada. Imprescindible para los animales sin ningún
+  // cambio de ubicación previo (p.ej. comprados sin ubicación), en los que la fecha anterior es
+  // NULL. Ver fechaMinimaReubicacion (domain/rules.ts).
+  fecha_nacimiento: ISODate | null
+  fecha_nacimiento_estimada: ISODate | null
+  fecha_entrada: ISODate | null
   // Ubicación actual — se excluye de las opciones de destino en modo individual.
   // En modo múltiple, determina cuáles son no-op cuando coincide con el destino.
   ubicacion_actual_id: UUID | null

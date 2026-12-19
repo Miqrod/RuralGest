@@ -83,6 +83,12 @@ function toAnimalParaReubicar(
     sexo:                          a.sexo,
     tipo_productivo_nombre:        a.tipo_productivo_nombre,
     fecha_ultimo_cambio_ubicacion: a.fecha_ubicacion || null,
+    // No hacen falta: el animal ya está en esta instalación, así que tiene un cambio de ubicación
+    // (el de su compra, su parto o una reubicación) que nunca es anterior a su entrada ni a su
+    // nacimiento. Esa fecha ya es la referencia más restrictiva.
+    fecha_nacimiento:              null,
+    fecha_nacimiento_estimada:     null,
+    fecha_entrada:                 null,
     ubicacion_actual_id:           instalacionId,
     ubicacion_actual_nombre:       instalacionNombre,
   }

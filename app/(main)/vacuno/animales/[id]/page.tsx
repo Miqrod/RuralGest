@@ -148,6 +148,9 @@ export default async function AnimalDetailPage({ params }: Props) {
           diasEnCiclo={cicloAbierto ? diasEnCiclo : undefined}
           umbralRevisionDias={umbralRevision}
           fechaMinimaSalida={fechaMinSalida}
+          fechaNacimiento={animal.fecha_nacimiento}
+          fechaNacimientoEstimada={animal.fecha_nacimiento_estimada}
+          fechaEntrada={animal.fecha_entrada}
         />
         {(animal.estado_reproductivo !== null || tieneHistorial) ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">

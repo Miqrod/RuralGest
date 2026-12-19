@@ -63,9 +63,13 @@ interface Props {
   umbralRevisionDias?:      number | null
   // Fecha mínima de la salida (YYYY-MM-DD): el último hecho registrado del animal
   fechaMinimaSalida?:       string | null
+  // Fechas de nacimiento y entrada: límite inferior de la fecha de reubicación
+  fechaNacimiento?:         string | null
+  fechaNacimientoEstimada?: string | null
+  fechaEntrada?:            string | null
 }
 
-export function SeccionAcciones({ animalId, crotal, nombre, estadoVital, esReproductora, estadoReproductivo, tieneCicloAbierto, machos, criasElegibles, fechaUltimoEvento, ubicacionActualId, ubicacionActualNombre, fechaUltimoMovimiento, destinos, diasEnCiclo, umbralRevisionDias, fechaMinimaSalida }: Props) {
+export function SeccionAcciones({ animalId, crotal, nombre, estadoVital, esReproductora, estadoReproductivo, tieneCicloAbierto, machos, criasElegibles, fechaUltimoEvento, ubicacionActualId, ubicacionActualNombre, fechaUltimoMovimiento, destinos, diasEnCiclo, umbralRevisionDias, fechaMinimaSalida, fechaNacimiento, fechaNacimientoEstimada, fechaEntrada }: Props) {
   const router = useRouter()
   const [panelOpen,     setPanelOpen]     = useState(false)
   const [accionActiva,  setAccionActiva]  = useState<AccionActiva>(null)
@@ -167,6 +171,9 @@ export function SeccionAcciones({ animalId, crotal, nombre, estadoVital, esRepro
     sexo:                          null,
     tipo_productivo_nombre:        null,
     fecha_ultimo_cambio_ubicacion: fechaUltimoMovimiento ?? null,
+    fecha_nacimiento:              fechaNacimiento ?? null,
+    fecha_nacimiento_estimada:     fechaNacimientoEstimada ?? null,
+    fecha_entrada:                 fechaEntrada ?? null,
     ubicacion_actual_id:           ubicacionActualId ?? null,
     ubicacion_actual_nombre:       ubicacionActualNombre ?? null,
   }

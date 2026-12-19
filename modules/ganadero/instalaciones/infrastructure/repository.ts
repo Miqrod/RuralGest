@@ -121,7 +121,7 @@ export async function fetchAnimalesParaReubicar(): Promise<AnimalParaReubicar[]>
   // 1. Animales vivos con tipo productivo, sexo e instalación actual
   const { data: animales, error: errAnimales } = await supabase
     .from('animal')
-    .select('id, crotal, nombre, sexo, ubicacion_actual_id, tipo_productivo(nombre), instalacion:instalacion!animal_ubicacion_actual_id_fkey(nombre)')
+    .select('id, crotal, nombre, sexo, ubicacion_actual_id, fecha_nacimiento, fecha_nacimiento_estimada, fecha_entrada, tipo_productivo(nombre), instalacion:instalacion!animal_ubicacion_actual_id_fkey(nombre)')
     .eq('estado_vital', 'vivo')
     .order('crotal', { nullsFirst: false })
   if (errAnimales) throw errAnimales
@@ -161,6 +161,9 @@ export async function fetchAnimalesParaReubicar(): Promise<AnimalParaReubicar[]>
     nombre: string | null
     sexo: string | null
     ubicacion_actual_id: string | null
+    fecha_nacimiento: string | null
+    fecha_nacimiento_estimada: string | null
+    fecha_entrada: string | null
     tipo_productivo: { nombre: string } | null
     instalacion: { nombre: string } | null
   }
@@ -174,6 +177,9 @@ export async function fetchAnimalesParaReubicar(): Promise<AnimalParaReubicar[]>
     ubicacion_actual_id:           a.ubicacion_actual_id,
     ubicacion_actual_nombre:       a.instalacion?.nombre ?? null,
     fecha_ultimo_cambio_ubicacion: fechaPorAnimal.get(a.id) ?? null,
+    fecha_nacimiento:              a.fecha_nacimiento,
+    fecha_nacimiento_estimada:     a.fecha_nacimiento_estimada,
+    fecha_entrada:                 a.fecha_entrada,
   }))
 }
 

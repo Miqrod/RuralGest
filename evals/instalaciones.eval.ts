@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest'
 
 import { validateRegistrarReubicacion } from '@/modules/ganadero/instalaciones/application/actions/registrarReubicacionAnimales'
+import { fechaMinimaReubicacion } from '@/modules/ganadero/instalaciones/domain/rules'
+import type { AnimalParaReubicar } from '@/modules/ganadero/instalaciones/domain/types'
 
 import {
   mapHistorialRow,
@@ -329,6 +331,60 @@ describe('EVAL: Instalaciones — fecha no futura usa el día local', () => {
 
   it('rechaza mañana como futura', () => {
     expect(() => validateRegistrarReubicacion(input('2026-11-08'))).toThrow(/no puede ser futura/)
+  })
+
+})
+
+// ── fechaMinimaReubicacion ───────────────────────────────────────────────────
+
+describe('EVAL: Instalaciones — fecha mínima de una reubicación (fechaMinimaReubicacion)', () => {
+
+  // La reubicación no puede ser anterior al último cambio de ubicación, a la entrada ni al
+  // nacimiento (real o estimado) de ninguno de los animales que se mueven. El RPC aplica la
+  // misma regla; esta función limita el selector de fecha y explica el motivo.
+
+  const animal = (id: string, f: Partial<AnimalParaReubicar> = {}): AnimalParaReubicar => ({
+    id, crotal: `ES${id}`, nombre: null, sexo: null, tipo_productivo_nombre: null,
+    fecha_ultimo_cambio_ubicacion: null, fecha_nacimiento: null, fecha_nacimiento_estimada: null,
+    fecha_entrada: null, ubicacion_actual_id: null, ubicacion_actual_nombre: null, ...f,
+  })
+
+  it('sin referencias → null (sin límite inferior)', () => {
+    expect(fechaMinimaReubicacion([animal('1')])).toBeNull()
+  })
+
+  it('animal sin ubicación previa: manda la entrada si es posterior al nacimiento', () => {
+    const r = fechaMinimaReubicacion([animal('1', { fecha_nacimiento: '2024-03-01', fecha_entrada: '2026-05-10' })])
+    expect(r?.fecha).toBe('2026-05-10')
+    expect(r?.motivo).toBe('entrada')
+  })
+
+  it('animal nacido en la explotación sin ubicación: manda el nacimiento', () => {
+    expect(fechaMinimaReubicacion([animal('1', { fecha_nacimiento: '2026-02-01' })])?.motivo).toBe('nacimiento')
+  })
+
+  it('fecha de nacimiento estimada: también es referencia', () => {
+    expect(fechaMinimaReubicacion([animal('1', { fecha_nacimiento_estimada: '2026-02-01' })])?.motivo).toBe('nacimiento_estimado')
+  })
+
+  it('animal ya ubicado: manda su último cambio de ubicación si es el más reciente', () => {
+    const r = fechaMinimaReubicacion([animal('1', { fecha_entrada: '2026-01-10', fecha_ultimo_cambio_ubicacion: '2026-04-01' })])
+    expect(r?.motivo).toBe('ultimo_cambio_ubicacion')
+  })
+
+  it('varios animales: devuelve la referencia más reciente y el animal que la impone', () => {
+    const r = fechaMinimaReubicacion([
+      animal('1', { fecha_ultimo_cambio_ubicacion: '2026-03-01' }),
+      animal('2', { fecha_entrada: '2026-06-15' }),
+    ])
+    expect(r?.fecha).toBe('2026-06-15')
+    expect(r?.animal.id).toBe('2')
+    expect(r?.motivo).toBe('entrada')
+  })
+
+  it('empate en la misma fecha: se informa el último cambio de ubicación (motivo más informativo)', () => {
+    const r = fechaMinimaReubicacion([animal('1', { fecha_entrada: '2026-05-10', fecha_ultimo_cambio_ubicacion: '2026-05-10' })])
+    expect(r?.motivo).toBe('ultimo_cambio_ubicacion')
   })
 
 })

@@ -11,6 +11,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger,
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { fechaMinimaReubicacion, type MotivoFechaMinimaReubicacion } from '../../domain/rules'
 import type {
   AnimalParaReubicar, InstalacionDestino, ModoReubicacion,
   RegistrarReubicacionAnimalesInput,
@@ -30,6 +31,14 @@ function formatFecha(iso: string | null): string {
   return new Date(iso.slice(0, 10) + 'T00:00:00').toLocaleDateString('es-ES', {
     day: '2-digit', month: 'short', year: 'numeric',
   })
+}
+
+// Cómo se explica en el aviso cada motivo de la fecha mínima ("<animal> <texto> el <fecha>")
+const TEXTO_MOTIVO_FECHA_MINIMA: Record<MotivoFechaMinimaReubicacion, string> = {
+  ultimo_cambio_ubicacion: 'tiene como último cambio de ubicación',
+  entrada:                 'entró en la explotación',
+  nacimiento:              'nació',
+  nacimiento_estimado:     'tiene como fecha de nacimiento estimada',
 }
 
 function labelAnimal(a: AnimalParaReubicar): string {
@@ -181,20 +190,12 @@ export function ReubicacionFlow({
     [animalesSeleccionados, animalesNoOpIds],
   )
 
-  // Fecha mínima del datepicker: MAX(fecha_ultimo_cambio_ubicacion) de los efectivos.
-  const minFechaStr = useMemo(() => {
-    const fechas = animalesEfectivos
-      .map((a) => a.fecha_ultimo_cambio_ubicacion)
-      .filter((f): f is string => f !== null)
-    if (fechas.length === 0) return null
-    return fechas.reduce((max, f) => (f > max ? f : max))
-  }, [animalesEfectivos])
-
-  // Animal que impone la restricción de fecha (para el mensaje de aviso)
-  const animalConFechaMinima = useMemo(() => {
-    if (!minFechaStr) return null
-    return animalesEfectivos.find((a) => a.fecha_ultimo_cambio_ubicacion === minFechaStr) ?? null
-  }, [animalesEfectivos, minFechaStr])
+  // Fecha mínima del datepicker: la más reciente entre el último cambio de ubicación, la entrada
+  // y el nacimiento de los animales efectivos (misma regla que el RPC). Incluye el animal que la
+  // impone y el motivo, para explicar el límite en el aviso.
+  const fechaMinima = useMemo(() => fechaMinimaReubicacion(animalesEfectivos), [animalesEfectivos])
+  const minFechaStr = fechaMinima?.fecha ?? null
+  const animalConFechaMinima = fechaMinima?.animal ?? null
 
   const minFecha = minFechaStr ? isoToDate(minFechaStr) : undefined
   const maxFecha = new Date()
@@ -695,8 +696,8 @@ export function ReubicacionFlow({
                   <div>
                     <p className="font-medium">La fecha seleccionada ya no es válida.</p>
                     <p className="text-xs mt-0.5">
-                      {labelAnimal(animalConFechaMinima)} tiene como último cambio de ubicación
-                      el {formatFecha(animalConFechaMinima.fecha_ultimo_cambio_ubicacion)}.
+                      {labelAnimal(animalConFechaMinima)} {TEXTO_MOTIVO_FECHA_MINIMA[fechaMinima!.motivo]}
+                      el {formatFecha(fechaMinima!.fecha)}.
                       Selecciona una fecha igual o posterior.
                     </p>
                   </div>

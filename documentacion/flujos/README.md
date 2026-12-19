@@ -19,5 +19,6 @@ Los flujos describen cómo se ejecutan los casos de uso: pasos, validaciones, ev
 | Flujo | Documento |
 |---|---|
 | Salida de animal (venta / muerte) | `salida-animal.md` |
+| Reubicación de animales | `reubicacion-animales.md` |
 
 Las reglas de dominio de las que derivan estos flujos están en `documentacion/base_conocimiento/dominios/` y `documentacion/base_conocimiento/modelo/`.
