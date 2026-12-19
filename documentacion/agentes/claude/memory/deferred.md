@@ -1,23 +1,32 @@
 # ⏳ Deferred
 
-## ENDURECER LAS RPC EXISTENTES ANTES DE DESPLEGAR
+## ~~ENDURECER LAS RPC EXISTENTES ANTES DE DESPLEGAR~~ ✅ RESUELTO (2026-12-19)
 
-Detectado al crear las RPC de explotación y parametrización (2026-12-18). Las 14 RPC anteriores
-(`registrar_*`, `cambiar_tipo_productivo`, `_resolve_*`) son `SECURITY DEFINER` pero:
-- no fijan `search_path`;
-- no comprueban `auth.uid()`;
-- `anon` puede ejecutarlas: `20260705000001_grants_public_schema.sql` concede EXECUTE sobre todas las
-  funciones (y las futuras, por privilegios por defecto) a `authenticated` y `anon`.
-Además, Supabase concede por defecto a `anon` y `authenticated` todos los privilegios sobre las tablas,
-incluido TRUNCATE (se salta RLS). Explotación y parametrización ya están corregidas.
+Resuelto en `20261219000001_endurecer_permisos_rpc_y_tablas.sql` sin cambiar la lógica de ninguna
+RPC: EXECUTE solo para `authenticated`, `search_path` fijo, sin TRUNCATE/REFERENCES/TRIGGER, `anon`
+sin acceso a tablas y privilegios por defecto restringidos. Ver decisions.md › "Endurecimiento de
+permisos y autoría (created_by)". No se añadió la comprobación de `auth.uid()` (se revisará con el
+PRD de usuarios y permisos).
 
-Riesgo: con la clave pública, sin iniciar sesión, se podrían registrar operaciones o vaciar tablas.
-Hoy solo hay entorno local. Decisión del usuario: hacerlo como tarea propia justo después, comentándola
-antes de empezar (qué se toca, qué podría romperse, cómo se verifica). Atención: el seed llama a las RPC
-sin usuario; si se añade la comprobación de `auth.uid()`, el seed debe adaptarse.
+---
 
-Cuando: siguiente tarea; en todo caso, antes del primer despliegue. Requiere la imagen de Postgres
-reciente (ver "PROYECTO CLOUD: CREAR UNO NUEVO"): retirar EXECUTE a `anon` es seguro a partir de ella.
+## AUTORÍA DE LAS ACTUALIZACIONES (`updated_by`)
+
+`created_by` se rellena solo (`DEFAULT auth.uid()`, 2026-12-19), pero `updated_by` no: un DEFAULT no
+se aplica en un UPDATE. Columnas afectadas: `animal.updated_by` y `lote.updated_by`
+(`parametrizacion.updated_by` ya lo fija su RPC). Las RPC actualizan `animal` constantemente
+(estado reproductivo, ubicación, vínculo…), así que hoy no queda registrado quién hizo el último
+cambio de un animal; sí queda en el evento correspondiente (`eventos.created_by`).
+
+Opciones: fijarlo en cada UPDATE de cada RPC (hay que tocar las RPC) o un trigger (el usuario
+prefiere evitar triggers). Valorar si hace falta, dado que la historia de cambios ya está en los
+eventos.
+
+Además, `modules/ganadero/eventos/application/registrarEvento.ts` (sin uso) escribe
+`created_by: null` explícito, lo que anularía el DEFAULT si se llegara a usar.
+
+Cuando: si se necesita saber quién hizo el último cambio de un animal o un lote fuera de los
+eventos, o con el PRD de usuarios y permisos.
 
 ---
 

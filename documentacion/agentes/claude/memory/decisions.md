@@ -946,3 +946,33 @@ función `nombre_explotacion()` (`SECURITY DEFINER`, `STABLE`, `search_path` vac
 `anon` y `authenticated`, que devuelve **solo** el nombre. Descartadas: conceder a `anon` SELECT sobre la
 columna (reabre la tabla) y mostrar siempre "RuralGest" en el login. El nombre queda visible para
 cualquiera que abra el login: aceptado. Migración `20261219000000_nombre_explotacion_publico.sql`.
+
+---
+
+## Endurecimiento de permisos y autoría (created_by) (2026-12-19)
+
+Migración `20261219000001_endurecer_permisos_rpc_y_tablas.sql`; test
+`supabase/tests/permisos_catalogo.test.sql` (revisa el catálogo entero, también objetos futuros).
+**No cambia la lógica de ninguna RPC**: no se redefine ninguna función.
+
+- **RPC:** `REVOKE ALL … FROM PUBLIC, anon, authenticated` y `GRANT EXECUTE … TO authenticated` en
+  las 11 RPC que usa la aplicación. Las auxiliares `_resolve_*` no se conceden a nadie (las RPC
+  `SECURITY DEFINER` las ejecutan como propietario). `search_path = public, pg_temp` con
+  `ALTER FUNCTION`, sin reescribir los cuerpos (resuelve igual que antes: solo usan `public` y
+  funciones del sistema).
+- **Tablas:** `REVOKE TRUNCATE, REFERENCES, TRIGGER` a `authenticated` (TRUNCATE se salta RLS) y
+  `REVOKE ALL` a `anon` (no tenía políticas RLS, pero sí TRUNCATE). `authenticated` conserva
+  SELECT/INSERT/UPDATE/DELETE, limitados por RLS.
+- **Privilegios por defecto** (rol `postgres`): las funciones nuevas no son ejecutables por nadie;
+  las tablas nuevas no dan nada a `anon` ni TRUNCATE/REFERENCES/TRIGGER a `authenticated`.
+  **⚠ Cada RPC nueva tiene que conceder EXECUTE a `authenticated` de forma explícita** (CLAUDE.md
+  §11b, `rpc-transaccional.md`). Al redefinir una RPC con `CREATE OR REPLACE`, repetir el
+  `SET search_path` (si no, se pierde; los permisos se conservan).
+- **No se añade la comprobación de `auth.uid()` en las RPC existentes** (decisión del usuario): sin
+  EXECUTE para `anon` no aporta protección, y rompería el seed y los tests (llaman a las RPC como
+  administrador). Se revisará con el PRD de usuarios y permisos.
+- **Autoría:** `DEFAULT auth.uid()` en las 9 columnas `created_by`. El usuario propuso una función
+  única llamada por todas las RPC; se eligió el DEFAULT porque consigue lo mismo en un único sitio
+  sin modificar ninguna RPC, se aplica también a las futuras y a las inserciones directas, y no se
+  puede olvidar. Dentro de `SECURITY DEFINER`, `auth.uid()` sigue siendo el usuario que llama. Sin
+  sesión (seed, tests como administrador) queda NULL.

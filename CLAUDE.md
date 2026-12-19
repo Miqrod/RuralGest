@@ -365,6 +365,19 @@ Basing on an old version silently loses all intermediate changes.
 After writing the migration, run `./scripts/verify-all.sh` (which includes `supabase db reset --local`)
 to verify that it applies cleanly and that previously verified behaviour still holds.
 
+## 11b. Permissions of every RPC (new or redefined)
+
+- **Every new RPC must explicitly `GRANT EXECUTE ... TO authenticated`** (and
+  `REVOKE ALL ... FROM PUBLIC, anon`). Default privileges no longer grant it: without the GRANT the
+  app gets "permission denied". `anon` never executes an RPC unless it is public by design.
+- Every `SECURITY DEFINER` function declares `SET search_path`. When **redefining** a function with
+  `CREATE OR REPLACE`, repeat the `SET search_path` clause: if omitted it is lost (grants are kept).
+  The 14 RPCs hardened in `20261219000001` got it via `ALTER FUNCTION`, so their latest
+  `CREATE OR REPLACE` migration does not show it.
+- Never write `created_by` by hand: it has `DEFAULT auth.uid()`.
+- `supabase/tests/permisos_catalogo.test.sql` enforces all of this. See
+  `documentacion/base_conocimiento/arquitectura/patterns/rpc-transaccional.md`.
+
 ---
 
 # 12. Evals — Domain Regression Tests

@@ -125,7 +125,9 @@ La estructura concreta puede variar entre dominios, pero el orden lógico de las
 ```sql
 CREATE OR REPLACE FUNCTION registrar_X(
   -- parámetros del dominio
-) RETURNS UUID LANGUAGE plpgsql SECURITY DEFINER AS $$
+) RETURNS UUID LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 DECLARE
   v_evento_id UUID;
   -- otras variables locales
@@ -155,7 +157,20 @@ BEGIN
   RETURN v_evento_id;
 END;
 $$;
+
+-- Permisos: OBLIGATORIO en toda RPC nueva. Ni anon ni authenticated heredan EXECUTE.
+REVOKE ALL ON FUNCTION registrar_X(...) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION registrar_X(...) TO authenticated;
 ```
+
+### Permisos y seguridad de toda RPC
+
+- **Cada RPC nueva tiene que conceder `EXECUTE` a `authenticated` de forma explícita.** Los privilegios por defecto ya no lo conceden: sin el `GRANT`, la aplicación recibe "permission denied".
+- **`anon` nunca ejecuta una RPC**, salvo las públicas por diseño (hoy solo `nombre_explotacion`, para la pantalla de login).
+- **`SET search_path`** en toda función `SECURITY DEFINER` (`public, pg_temp`, o `''` con nombres cualificados). Al **redefinir** una función con `CREATE OR REPLACE`, el `SET search_path` debe repetirse en la nueva definición: si se omite, se pierde. Los permisos, en cambio, se conservan.
+- **La autoría no se escribe a mano:** las columnas `created_by` tienen `DEFAULT auth.uid()`, así que basta con no indicarlas en el `INSERT`. Una tabla nueva con `created_by` debe declarar ese `DEFAULT`.
+- Las auxiliares `_resolve_*` no se conceden a nadie: las RPC las ejecutan con los permisos de su propietario.
+- `supabase/tests/permisos_catalogo.test.sql` comprueba todo lo anterior sobre el catálogo completo, incluidas las funciones y tablas futuras.
 
 ---
 
