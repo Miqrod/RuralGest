@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { unstable_rethrow } from 'next/navigation'
 import { nombreVisible } from '@/lib/config'
 import { createServerClient } from '../../../../shared/db'
 
@@ -13,6 +14,10 @@ export const getNombreVisible = cache(async function getNombreVisible(): Promise
     if (error) throw error
     return nombreVisible(data)
   } catch (err) {
+    // Deja pasar los errores internos de Next.js (p.ej. el aviso de uso de cookies que marca la
+    // página como dinámica al generar el build): no son fallos de la consulta y tragárselos
+    // podría dejar la página generada como estática con el nombre por defecto.
+    unstable_rethrow(err)
     console.error('[getNombreVisible]', err)
     return nombreVisible(null)
   }
