@@ -53,7 +53,7 @@ const WORLD_ARROW_HOVER: Record<WorldId, string> = {
 
 // ── Logo ────────────────────────────────────────────────────────────────────
 
-function SiteLogo({ collapsed, logoUrl }: { collapsed: boolean; logoUrl?: string }) {
+function SiteLogo({ collapsed, logoUrl, nombre }: { collapsed: boolean; logoUrl?: string; nombre: string }) {
   const FallbackIcon = siteConfig.logoFallback
   const resolvedUrl = logoUrl ?? siteConfig.logoUrl
 
@@ -64,7 +64,7 @@ function SiteLogo({ collapsed, logoUrl }: { collapsed: boolean; logoUrl?: string
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={resolvedUrl}
-      alt={siteConfig.name}
+      alt={nombre}
       width={40}
       height={40}
       className="w-10 h-10 rounded-lg object-cover"
@@ -80,7 +80,7 @@ function SiteLogo({ collapsed, logoUrl }: { collapsed: boolean; logoUrl?: string
       {logoEl}
       {!collapsed && (
         <span className="text-[17px] font-black tracking-tight text-brand leading-tight">
-          {siteConfig.name}
+          {nombre}
         </span>
       )}
     </div>
@@ -268,7 +268,7 @@ function MobileCloseBtn({ closeMobile, mobileOpen }: { closeMobile: () => void; 
 
 // ── Sidebar ──────────────────────────────────────────────────────────────────
 
-export function Sidebar({ logoUrl }: { logoUrl?: string }) {
+export function Sidebar({ logoUrl, nombre }: { logoUrl?: string; nombre: string }) {
   const pathname = usePathname()
   const { collapsed, toggle, mobileOpen, closeMobile } = useSidebar()
 
@@ -295,7 +295,7 @@ export function Sidebar({ logoUrl }: { logoUrl?: string }) {
           mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
         )}
       >
-        <SiteLogo collapsed={displayCollapsed} logoUrl={logoUrl} />
+        <SiteLogo collapsed={displayCollapsed} logoUrl={logoUrl} nombre={nombre} />
 
         <MobileCloseBtn closeMobile={closeMobile} mobileOpen={mobileOpen} />
 

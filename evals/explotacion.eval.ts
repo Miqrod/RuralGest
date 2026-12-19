@@ -5,6 +5,7 @@ import {
   ZOOM_NEUTRO,
   ZOOM_EXPLOTACION,
 } from '@/lib/domain/coordenadas'
+import { nombreVisible, NOMBRE_PRODUCTO } from '@/lib/config'
 
 // ── Coordenadas base de la aplicación ────────────────────────────────────────
 //
@@ -44,6 +45,31 @@ describe('EVAL: Explotación — coordenadas base (resolverCoordenadasBase)', ()
     expect(lat).toBeGreaterThan(36); expect(lat).toBeLessThan(44)
     expect(lng).toBeGreaterThan(-10); expect(lng).toBeLessThan(4)
     expect(COORDENADAS_NEUTRAS).not.toEqual([40.91874, -6.198609])
+  })
+
+})
+
+// ── Nombre visible ───────────────────────────────────────────────────────────
+//
+// Menú, login, pie y título de la pestaña muestran el nombre de la explotación si el usuario lo
+// ha configurado; si no, el del producto. Una instalación nueva no muestra el de nadie.
+
+
+describe('EVAL: Explotación — nombre visible (nombreVisible)', () => {
+
+  it('sin nombre configurado → RuralGest', () => {
+    expect(NOMBRE_PRODUCTO).toBe('RuralGest')
+    expect(nombreVisible(null)).toBe('RuralGest')
+    expect(nombreVisible(undefined)).toBe('RuralGest')
+  })
+
+  it('nombre vacío o solo espacios → RuralGest', () => {
+    expect(nombreVisible('')).toBe('RuralGest')
+    expect(nombreVisible('   ')).toBe('RuralGest')
+  })
+
+  it('con nombre configurado → ese nombre, sin espacios sobrantes', () => {
+    expect(nombreVisible('  Hermanos Rodríguez ')).toBe('Hermanos Rodríguez')
   })
 
 })

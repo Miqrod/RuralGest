@@ -182,7 +182,7 @@ export function FormExplotacion({ explotacion, coordenadasBase }: Props) {
           <FieldLabel>Nombre <span className="text-alert">*</span></FieldLabel>
           <Input
             {...form.register('nombre')}
-            placeholder="Hermanos Rodríguez"
+            placeholder="Nombre de la explotación"
             aria-invalid={!!form.formState.errors.nombre}
           />
           <FieldError errors={[form.formState.errors.nombre]} />

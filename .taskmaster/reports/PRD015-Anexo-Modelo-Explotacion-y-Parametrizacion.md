@@ -148,6 +148,8 @@ Es el nombre principal utilizado por la aplicación.
 
 Admite NULL en base de datos: una instalación nueva de la aplicación arranca sin el nombre de ninguna explotación concreta, y el usuario lo completa desde Datos de la explotación, cuyo formulario lo exige al guardar. En el entorno local lo rellena `seed.sql`.
 
+La interfaz (menú, login, pie y título de la pestaña) muestra este nombre si está configurado y, si no, el del producto, **RuralGest**. Como el login se muestra sin sesión, el nombre se lee con la función `nombre_explotacion()`, la única información de la explotación accesible sin sesión.
+
 ## 5.3 Nombre comercial
 
 `nombre_comercial`
@@ -1022,6 +1024,7 @@ Las reglas de este anexo se protegen en tres niveles. Cada uno cubre lo que el a
 | `parametrizacion` | solo `SELECT` | sin acceso |
 | `asegurar_explotacion()` | `EXECUTE` | sin acceso |
 | `actualizar_valor_parametrizacion()` | `EXECUTE` | sin acceso |
+| `nombre_explotacion()` | `EXECUTE` | `EXECUTE` (solo devuelve el nombre, para el login) |
 
 - Se retiran todos los privilegios por defecto de Supabase (incluido `TRUNCATE`, que se salta RLS) antes de conceder los necesarios.
 - Políticas RLS: `explotacion` tiene políticas de `SELECT` y `UPDATE`; `parametrizacion`, solo de `SELECT`.

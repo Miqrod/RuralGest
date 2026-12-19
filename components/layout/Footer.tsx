@@ -3,7 +3,7 @@
 import { useSidebar } from '@/providers/SidebarProvider'
 import { cn } from '@/lib/utils'
 
-export function Footer() {
+export function Footer({ nombre }: { nombre: string }) {
   const { collapsed } = useSidebar()
 
   return (
@@ -20,7 +20,7 @@ export function Footer() {
       )}
     >
       <span className="text-xs text-ink-muted">
-        © {new Date().getFullYear()} Hermanos Rodríguez. Todos los derechos reservados.
+        © {new Date().getFullYear()} {nombre}. Todos los derechos reservados.
       </span>
 
       {/* Placeholder para enlaces futuros */}

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { getExplotacion } from '@/modules/ganadero/explotacion/application/queries/getExplotacion'
 import { AvisoExplotacionRestaurada } from '@/modules/ganadero/explotacion/ui/AvisoExplotacionRestaurada'
+import { nombreVisible } from '@/lib/config'
 
 export default async function MainLayout({ children }: { children: ReactNode }) {
   // Exige exactamente una fila; si faltaba, la restaura vacía y avisa (restaurada = true).
@@ -12,7 +13,7 @@ export default async function MainLayout({ children }: { children: ReactNode }) 
     : undefined
 
   return (
-    <AppLayout logoUrl={logoUrl}>
+    <AppLayout logoUrl={logoUrl} nombre={nombreVisible(explotacion.nombre)}>
       {restaurada && <AvisoExplotacionRestaurada />}
       {children}
     </AppLayout>

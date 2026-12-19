@@ -11,7 +11,8 @@
 -- Permisos / RLS (roles técnicos de Supabase)
 --   · authenticated: explotacion SELECT + UPDATE; nada de INSERT, DELETE ni TRUNCATE.
 --   · authenticated: parametrizacion solo SELECT directo; ninguna escritura directa.
---   · anon: sin acceso a las tablas ni a las funciones.
+--   · anon: sin acceso a las tablas ni a las funciones, salvo nombre_explotacion(), que expone
+--     solo el nombre para la pantalla de login.
 --   · Las funciones rechazan llamadas sin usuario autenticado (auth.uid() nulo).
 --
 -- Los roles se simulan como lo hace PostgREST: role = authenticated/anon y request.jwt.claims.
@@ -20,7 +21,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(40);
+SELECT plan(44);
 
 -- ── Fixtures (como administrador) ────────────────────────────────────────────
 -- Usuario real: updated_by referencia auth.users.
@@ -96,6 +97,11 @@ SELECT is((SELECT count(*)::INT FROM explotacion), 1, 'tras restaurar hay exacta
 SELECT ok((SELECT nombre IS NULL AND latitud IS NULL FROM explotacion),
   'la fila restaurada está vacía (el usuario debe completarla)');
 SELECT is(asegurar_explotacion(), false, 'una segunda llamada ya no crea otra fila');
+
+-- nombre_explotacion(): NULL si no hay nombre (la interfaz muestra "RuralGest")
+SELECT is(nombre_explotacion(), NULL, 'nombre_explotacion devuelve NULL si la explotación no tiene nombre');
+UPDATE explotacion SET nombre = '  Finca de prueba  ';
+SELECT is(nombre_explotacion(), 'Finca de prueba', 'nombre_explotacion devuelve el nombre configurado, sin espacios');
 
 -- =============================================================================
 -- parametrizacion — escritura directa prohibida para authenticated
@@ -178,6 +184,8 @@ SELECT throws_like(
 SELECT pg_temp.como('anon');
 SELECT throws_ok($$SELECT count(*) FROM explotacion$$, '42501', NULL, 'anon no puede leer explotacion');
 SELECT throws_ok($$SELECT count(*) FROM parametrizacion$$, '42501', NULL, 'anon no puede leer parametrizacion');
+SELECT is(nombre_explotacion(), 'Finca de prueba',
+  'anon puede leer el nombre de la explotación (pantalla de login) mediante nombre_explotacion');
 RESET ROLE;
 
 -- EXECUTE de anon se comprueba en el catálogo y no llamando a la función: en la imagen local de
@@ -188,5 +196,7 @@ SELECT ok(NOT has_function_privilege('anon', 'asegurar_explotacion()', 'EXECUTE'
   'anon no puede ejecutar asegurar_explotacion');
 SELECT ok(NOT has_function_privilege('anon', 'actualizar_valor_parametrizacion(uuid, text)', 'EXECUTE'),
   'anon no puede ejecutar actualizar_valor_parametrizacion');
+SELECT ok(has_function_privilege('anon', 'nombre_explotacion()', 'EXECUTE'),
+  'anon tiene EXECUTE sobre nombre_explotacion');
 SELECT * FROM finish();
 ROLLBACK;

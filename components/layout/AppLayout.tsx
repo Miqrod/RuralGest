@@ -26,14 +26,15 @@ function MobileBackdrop() {
   )
 }
 
-function AppShell({ children, logoUrl }: { children: ReactNode; logoUrl?: string }) {
+// nombre: el de la explotación o "RuralGest" (nombreVisible), para el menú y el pie.
+function AppShell({ children, logoUrl, nombre }: { children: ReactNode; logoUrl?: string; nombre: string }) {
   const { collapsed } = useSidebar()
 
   return (
     <div className="min-h-screen bg-surface-base">
       <WorldSync />
       <MobileBackdrop />
-      <Sidebar logoUrl={logoUrl} />
+      <Sidebar logoUrl={logoUrl} nombre={nombre} />
       <Header />
 
       <main
@@ -47,15 +48,15 @@ function AppShell({ children, logoUrl }: { children: ReactNode; logoUrl?: string
         {children}
       </main>
 
-      <Footer />
+      <Footer nombre={nombre} />
     </div>
   )
 }
 
-export function AppLayout({ children, logoUrl }: { children: ReactNode; logoUrl?: string }) {
+export function AppLayout({ children, logoUrl, nombre }: { children: ReactNode; logoUrl?: string; nombre: string }) {
   return (
     <SidebarProvider>
-      <AppShell logoUrl={logoUrl}>{children}</AppShell>
+      <AppShell logoUrl={logoUrl} nombre={nombre}>{children}</AppShell>
     </SidebarProvider>
   )
 }

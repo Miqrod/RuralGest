@@ -843,6 +843,8 @@ Si en el futuro hubiera que gestionar varias explotaciones en una misma instalac
 
 Contiene los datos generales de la explotación: nombre, nombre comercial, contacto, dirección, coordenadas base y logo. Todos son opcionales en base de datos, también el nombre: una instalación nueva de la aplicación arranca sin los datos de ninguna explotación concreta y el usuario los completa desde Configuración → Datos de la explotación.
 
+El nombre que muestra la interfaz (menú, pantalla de login, pie y título de la pestaña) es el de la explotación si está configurado; si no, el del producto, **RuralGest**.
+
 ### Coordenadas base
 
 Las coordenadas de la explotación son un punto geográfico de referencia, no la dirección postal. Determinan dónde arrancan los mapas:
@@ -891,7 +893,7 @@ Las reglas anteriores se protegen en tres niveles.
 
 - el rol de la aplicación (`authenticated`) puede leer y actualizar la explotación, pero no crearla, borrarla ni vaciarla;
 - sobre la parametrización solo puede leer; la escritura va por la función anterior;
-- el rol sin sesión (`anon`) no tiene acceso a ninguna de las dos tablas ni a sus funciones.
+- el rol sin sesión (`anon`) no tiene acceso a ninguna de las dos tablas ni a sus funciones, salvo `nombre_explotacion()`, que devuelve únicamente el nombre para la pantalla de login y el título de la pestaña.
 
 Son los roles técnicos de Supabase, no roles funcionales de la aplicación. El sistema de usuarios, perfiles y permisos se abordará en un desarrollo específico, y entonces se revisarán estas políticas.
 

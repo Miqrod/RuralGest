@@ -1249,6 +1249,7 @@ export type Database = {
         Args: { p_animal_id: string; p_nuevo_tipo_productivo_id: string }
         Returns: undefined
       }
+      nombre_explotacion: { Args: never; Returns: string }
       registrar_aborto: {
         Args: { p_animal_id: string; p_fecha: string; p_observaciones?: string }
         Returns: Json

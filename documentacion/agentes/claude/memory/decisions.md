@@ -932,3 +932,17 @@ instalación → de la explotación → neutras. Ningún componente define coord
 **Roles:** se usan los roles técnicos de Supabase (`authenticated`, `anon`). No hay todavía roles
 funcionales de RuralGest; el PRD de usuarios, perfiles y permisos revisará estas políticas y la
 comprobación de acceso dentro de las RPC.
+
+---
+
+## Nombre de la explotación en la interfaz (2026-12-19)
+
+Menú lateral, pantalla de login, pie y título de la pestaña muestran el nombre de la explotación si el
+usuario lo ha configurado; si no, `NOMBRE_PRODUCTO = 'RuralGest'`. Única regla: `nombreVisible()` en
+`lib/config.ts` (evals/explotacion.eval.ts). Antes estaba escrito en el código ("Hermanos Rodríguez").
+
+El login se muestra sin sesión (rol `anon`), que no tiene acceso a `explotacion`. Opción elegida:
+función `nombre_explotacion()` (`SECURITY DEFINER`, `STABLE`, `search_path` vacío) con EXECUTE para
+`anon` y `authenticated`, que devuelve **solo** el nombre. Descartadas: conceder a `anon` SELECT sobre la
+columna (reabre la tabla) y mostrar siempre "RuralGest" en el login. El nombre queda visible para
+cualquiera que abra el login: aceptado. Migración `20261219000000_nombre_explotacion_publico.sql`.

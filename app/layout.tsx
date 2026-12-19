@@ -4,13 +4,18 @@ import { Geist } from 'next/font/google'
 import { ThemeProvider } from '@/providers/ThemeProvider'
 import { Toaster } from 'sonner'
 import { cn } from '@/lib/utils'
+import { getNombreVisible } from '@/modules/ganadero/explotacion/application/queries/getNombreVisible'
 import '@/styles/globals.css'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' })
 
-export const metadata: Metadata = {
-  title: 'Hermanos Rodríguez',
-  description: 'Gestión ganadera',
+// Título de la pestaña: nombre de la explotación si está configurado; si no, "RuralGest".
+// Se resuelve en cada petición porque el usuario puede cambiar el nombre.
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: await getNombreVisible(),
+    description: 'Gestión ganadera',
+  }
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
