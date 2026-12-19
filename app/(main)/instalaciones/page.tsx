@@ -1,9 +1,13 @@
 import { PageContainer } from '@/components/layout/PageContainer'
 import { listarInstalaciones } from '@/modules/ganadero/instalaciones/application/queries/listarInstalaciones'
+import { getCoordenadasBase } from '@/modules/ganadero/explotacion/application/queries/getCoordenadasBase'
 import { InstalacionesListado } from './InstalacionesListado'
 
 export default async function InstalacionesPage() {
-  const instalaciones = await listarInstalaciones()
+  const [instalaciones, coordenadasBase] = await Promise.all([
+    listarInstalaciones(),
+    getCoordenadasBase(),
+  ])
 
   return (
     <PageContainer>
@@ -15,7 +19,7 @@ export default async function InstalacionesPage() {
         </p>
       </div>
 
-      <InstalacionesListado data={instalaciones} />
+      <InstalacionesListado data={instalaciones} coordenadasBase={coordenadasBase} />
     </PageContainer>
   )
 }

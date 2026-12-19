@@ -557,7 +557,7 @@ export type Database = {
           logo_storage_path: string | null
           longitud: number | null
           municipio: string | null
-          nombre: string
+          nombre: string | null
           nombre_comercial: string | null
           pais: string | null
           provincia: string | null
@@ -574,7 +574,7 @@ export type Database = {
           logo_storage_path?: string | null
           longitud?: number | null
           municipio?: string | null
-          nombre: string
+          nombre?: string | null
           nombre_comercial?: string | null
           pais?: string | null
           provincia?: string | null
@@ -591,7 +591,7 @@ export type Database = {
           logo_storage_path?: string | null
           longitud?: number | null
           municipio?: string | null
-          nombre?: string
+          nombre?: string | null
           nombre_comercial?: string | null
           pais?: string | null
           provincia?: string | null
@@ -1240,6 +1240,11 @@ export type Database = {
       }
       _resolve_motivo_id: { Args: { p_nombre: string }; Returns: string }
       _resolve_tipo_evento_id: { Args: { p_codigo: string }; Returns: string }
+      actualizar_valor_parametrizacion: {
+        Args: { p_id: string; p_valor: string }
+        Returns: undefined
+      }
+      asegurar_explotacion: { Args: never; Returns: boolean }
       cambiar_tipo_productivo: {
         Args: { p_animal_id: string; p_nuevo_tipo_productivo_id: string }
         Returns: undefined

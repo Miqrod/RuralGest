@@ -4,8 +4,10 @@ import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
 import { useState } from 'react'
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
+import type { CoordenadasBase } from '@/lib/domain/coordenadas'
 
-const BASE: [number, number] = [40.91874, -6.198609]
+// Zoom cuando ya hay un punto marcado: nivel de detalle para ajustar la posición exacta.
+const ZOOM_PUNTO = 18
 
 const ICONO = L.divIcon({
   className: '',
@@ -53,10 +55,13 @@ interface Props {
   // Posición inicial — solo se usa en el montaje, no reactivo
   lat?: number
   lng?: number
+  // Dónde arranca el mapa si aún no hay punto marcado: las coordenadas base de la explotación
+  // o, si no están fijadas, las neutras (getCoordenadasBase).
+  base: CoordenadasBase
   onChange: (lat: number, lng: number) => void
 }
 
-export default function SelectorCoordenadas({ lat, lng, onChange }: Props) {
+export default function SelectorCoordenadas({ lat, lng, base, onChange }: Props) {
   const initialPos: [number, number] | null =
     lat != null && lng != null ? [lat, lng] : null
 
@@ -70,8 +75,8 @@ export default function SelectorCoordenadas({ lat, lng, onChange }: Props) {
 
   return (
     <MapContainer
-      center={position ?? BASE}
-      zoom={position ? 18 : 17}
+      center={position ?? base.centro}
+      zoom={position ? ZOOM_PUNTO : base.zoom}
       style={{ height: '100%', width: '100%' }}
       scrollWheelZoom={false}
     >

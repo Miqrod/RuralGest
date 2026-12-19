@@ -18,6 +18,7 @@ const MapaInstalaciones = dynamic(
 )
 import { type ColumnDef } from '@tanstack/react-table'
 import { DataTable } from '@/components/data-table/DataTable'
+import type { CoordenadasBase } from '@/lib/domain/coordenadas'
 import type { InstalacionListItem } from '@/modules/ganadero/instalaciones/domain/types'
 import type { TipoInstalacion } from '@/modules/ganadero/shared/domain/types'
 
@@ -98,14 +99,20 @@ const columns: ColumnDef<InstalacionListItem, unknown>[] = [
 
 interface Props {
   data: InstalacionListItem[]
+  // Centro inicial del mapa: coordenadas de la explotación o, si no hay, las neutras
+  coordenadasBase: CoordenadasBase
 }
 
-export function InstalacionesListado({ data }: Props) {
+export function InstalacionesListado({ data, coordenadasBase }: Props) {
   return (
     <div className="@container">
       {/* Mapa — altura en style para evitar dependencia del JIT de Tailwind */}
       <div style={{ height: '360px', marginBottom: '2rem' }} className="rounded-xl overflow-hidden border border-divider shadow-sm">
-        <MapaInstalaciones instalaciones={data} />
+        <MapaInstalaciones
+          instalaciones={data}
+          centroInicial={coordenadasBase.centro}
+          zoomInicial={coordenadasBase.zoom}
+        />
       </div>
 
       {/* Tabla con animación de entrada.

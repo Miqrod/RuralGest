@@ -7,9 +7,6 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
 
 import type { InstalacionListItem } from '@/modules/ganadero/instalaciones/domain/types'
 
-// Coordenadas base de la explotación (fallback cuando no hay coords de instalación)
-const BASE_CENTER: [number, number] = [40.91874, -6.198609]
-const DEFAULT_ZOOM = 17
 
 // SVG pins personalizados — evita el problema de rutas de iconos de Leaflet en webpack
 function makeSvgIcon(fill: string): L.DivIcon {
@@ -44,8 +41,10 @@ const TIPO_LABELS: Record<string, string> = {
 
 interface Props {
   instalaciones: InstalacionListItem[]
-  centroInicial?: [number, number]
-  zoomInicial?: number
+  // Centro y zoom iniciales, siempre explícitos: en el listado, las coordenadas base
+  // (getCoordenadasBase); en la ficha de una instalación, sus propias coordenadas.
+  centroInicial: [number, number]
+  zoomInicial: number
 }
 
 export default function MapaInstalaciones({ instalaciones, centroInicial, zoomInicial }: Props) {
@@ -53,8 +52,8 @@ export default function MapaInstalaciones({ instalaciones, centroInicial, zoomIn
 
   return (
     <MapContainer
-      center={centroInicial ?? BASE_CENTER}
-      zoom={zoomInicial ?? DEFAULT_ZOOM}
+      center={centroInicial}
+      zoom={zoomInicial}
       style={{ height: '100%', width: '100%' }}
       scrollWheelZoom={false}
     >

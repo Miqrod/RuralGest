@@ -403,9 +403,16 @@ La información geográfica permite mejorar la visualización y orientación den
 
 ### 10.2. Coordenadas generales de la explotación
 
-La explotación puede disponer de unas coordenadas geográficas generales, independientes de las coordenadas de cada instalación.
+La explotación puede disponer de unas coordenadas geográficas generales, las coordenadas base, independientes de las coordenadas de cada instalación. Se fijan en Configuración → Datos de la explotación.
 
-Estas coordenadas permiten situar la explotación en el mapa incluso cuando alguna de sus instalaciones no dispone de una posición específica.
+Determinan dónde arrancan los mapas cuando no hay una posición más concreta:
+
+- el mapa del listado de instalaciones;
+- el selector de coordenadas al crear una instalación, o al editar una que aún no tiene coordenadas.
+
+Mientras no se fijen, los mapas arrancan en unas coordenadas neutras (el centro geográfico de la España peninsular) con un zoom que muestra toda la península, para que el usuario se desplace hasta su explotación. Una vez fijadas, prevalecen sobre las neutras.
+
+Una instalación con coordenadas propias siempre se muestra en ellas: las coordenadas de la explotación nunca sustituyen a las de una instalación. El detalle está en `modelo_ganadero.md`, sección "Explotación y parametrización".
 
 ### 10.3. Representación cartográfica
 

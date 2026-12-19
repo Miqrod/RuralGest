@@ -1,6 +1,7 @@
 export interface Explotacion {
   id:                 string
-  nombre:             string
+  // NULL en una instalación nueva: se rellena desde Configuración → Datos de la explotación
+  nombre:             string | null
   nombre_comercial:   string | null
   email:              string | null
   telefono:           string | null

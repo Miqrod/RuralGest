@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { createClient } from '@/lib/supabase/client'
 import { submitActualizarExplotacion } from './actions'
 import type { Explotacion } from '@/modules/ganadero/explotacion/domain/types'
+import type { CoordenadasBase } from '@/lib/domain/coordenadas'
 
 // Leaflet requiere window; cargamos con ssr:false
 const SelectorCoordenadas = dynamic(
@@ -100,9 +101,11 @@ function emptyToNull(v: string | undefined): string | null {
 
 interface Props {
   explotacion: Explotacion | null
+  // Arranque del mapa si la explotación aún no tiene coordenadas (serán las neutras)
+  coordenadasBase: CoordenadasBase
 }
 
-export function FormExplotacion({ explotacion }: Props) {
+export function FormExplotacion({ explotacion, coordenadasBase }: Props) {
   const [pending, startTransition] = useTransition()
   const [serverError, setServerError] = useState<string | null>(null)
 
@@ -264,6 +267,7 @@ export function FormExplotacion({ explotacion }: Props) {
           <SelectorCoordenadas
             lat={explotacion?.latitud ?? undefined}
             lng={explotacion?.longitud ?? undefined}
+            base={coordenadasBase}
             onChange={(lat, lng) => {
               form.setValue('latitud', lat.toFixed(6))
               form.setValue('longitud', lng.toFixed(6))

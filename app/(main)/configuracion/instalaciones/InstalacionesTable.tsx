@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { DataTable } from '@/components/data-table/DataTable'
 import { DrawerInstalacion } from './DrawerInstalacion'
+import type { CoordenadasBase } from '@/lib/domain/coordenadas'
 import { submitActivarInstalacion, submitDesactivarInstalacion } from './actions'
 import type { InstalacionListItem } from '@/modules/ganadero/instalaciones/domain/types'
 import type { TipoInstalacion } from '@/modules/ganadero/shared/domain/types'
@@ -35,9 +36,11 @@ const TIPO_LABELS: Record<TipoInstalacion, string> = {
 
 interface Props {
   data: InstalacionListItem[]
+  // Arranque del selector de coordenadas al crear una instalación (o editar una sin coordenadas)
+  coordenadasBase: CoordenadasBase
 }
 
-export function InstalacionesTable({ data }: Props) {
+export function InstalacionesTable({ data, coordenadasBase }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
 
@@ -229,6 +232,7 @@ export function InstalacionesTable({ data }: Props) {
         open={formOpen}
         onOpenChange={setFormOpen}
         instalacion={editTarget}
+        coordenadasBase={coordenadasBase}
       />
 
       {/* Confirmación de desactivación */}

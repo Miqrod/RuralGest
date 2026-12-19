@@ -699,3 +699,17 @@ SELECT registrar_reubicacion_animales(
 -- Sin ubicación asignada (escenario QA "pendientes de ubicar"):
 --   CC2-A (aaaaaaaa-c2a0-0000-0000-000000000001) — hembra destetada, Carmen C2
 --   FC3-B (aaaaaaaa-f3b0-0000-0000-000000000002) — macho sin crotal, Fortuna C3
+
+-- =============================================================================
+-- Datos de la explotación (solo entorno local)
+--
+-- La migración deja la fila de la explotación vacía para que una instalación nueva no muestre
+-- los datos de ninguna explotación concreta. Aquí se rellenan con los reales para desarrollo.
+-- Las coordenadas son las coordenadas base: centran los mapas de instalaciones (ver
+-- lib/domain/coordenadas.ts). En producción se fijan desde
+-- Configuración → Datos de la explotación.
+-- =============================================================================
+UPDATE explotacion
+SET nombre   = 'Hermanos Rodríguez',
+    latitud  = 40.91874,
+    longitud = -6.198609;

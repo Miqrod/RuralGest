@@ -18,8 +18,8 @@ const MapaInstalaciones = dynamic(
 
 interface Props {
   instalaciones: InstalacionListItem[]
-  centroInicial?: [number, number]
-  zoomInicial?: number
+  centroInicial: [number, number]
+  zoomInicial: number
 }
 
 export function MapaInstalacionesClient(props: Props) {

@@ -890,3 +890,45 @@ replicar cada cambio y abría la puerta a que divergieran.
 **Cómo aplicar:** las decisiones de PRD010 y PRD013 que mencionan `registrar_destete` (un evento por cría,
 validación temporal, cierre con `resultado IS NOT NULL`) siguen vigentes; hoy las implementa
 `registrar_destete_crias`. Patrón general en patterns.md, «RPC atómico para operaciones sobre varias entidades».
+
+---
+
+## Explotación y parametrización: garantías (2026-12-18)
+
+Revisión del PRD015 contra la implementación. Se mantiene la filosofía original y se protegen los
+invariantes en BD. Migración `20261218000000_explotacion_singleton_y_parametrizacion_protegida.sql`;
+test `supabase/tests/explotacion_parametrizacion.test.sql`; anexo PRD015-A corregido (§26).
+
+**Parametrización** (sin cambios funcionales):
+- Parámetros definidos por el producto (migraciones); el usuario solo modifica el valor.
+- Identidad `(codigo, especie)`, `especie` = `especie_enum` (NULL = general). Sin fallback
+  especie → general ni entre especies.
+- `valor` TEXT interpretado por `tipo_valor`. Nada de motor de reglas ni configuración por
+  instalación/animal/explotación.
+- El valor solo se modifica con la RPC `actualizar_valor_parametrizacion(p_id, p_valor)`:
+  `updated_by = auth.uid()`, `updated_at = now()`, valida tipo en BD, atómica, solo toca el valor.
+  `authenticated` no tiene UPDATE directo (se descartó dar UPDATE por columnas: permitía falsear
+  `updated_by`/`updated_at` llamando a la API directamente).
+
+**Explotación singleton** (sin triggers, por decisión del usuario):
+- BD: `CREATE UNIQUE INDEX uq_explotacion_singleton ON explotacion ((true))`; fila creada por la
+  migración. Aplica también al administrador.
+- Permisos: `REVOKE ALL` a `anon` y `authenticated` (incluye TRUNCATE, que Supabase concede por
+  defecto y se salta RLS) y `GRANT SELECT, UPDATE` a `authenticated`. Políticas RLS de SELECT y UPDATE.
+- `getExplotacion` exige exactamente una fila (sin `limit(1)`). Si falta, la restaura vacía con la RPC
+  `asegurar_explotacion()` y el layout avisa al usuario. Se prefirió a una pantalla de error porque el
+  usuario no podría hacer nada con ella. Se descartó guardar una copia JSON de la fila: el mismo
+  accidente o ataque que borra la fila puede borrar la copia, y son pocos datos fáciles de reintroducir.
+- No se protege frente a un administrador que borre la fila directamente (aceptado).
+
+**Datos neutros para una instalación nueva:** `nombre` pasa a admitir NULL y la migración lo vacía;
+el nombre real y las coordenadas reales van en `seed.sql` (solo local). En producción se rellenan
+desde Datos de la explotación. Una instalación nueva no debe mostrar los datos de ninguna explotación.
+
+**Coordenadas base:** constantes globales en `lib/domain/coordenadas.ts` (neutras = centro peninsular,
+zoom 6; con explotación, zoom 17). Única lectura: `getCoordenadasBase()`. Prioridad: coordenadas de la
+instalación → de la explotación → neutras. Ningún componente define coordenadas propias.
+
+**Roles:** se usan los roles técnicos de Supabase (`authenticated`, `anon`). No hay todavía roles
+funcionales de RuralGest; el PRD de usuarios, perfiles y permisos revisará estas políticas y la
+comprobación de acceso dentro de las RPC.

@@ -1,5 +1,11 @@
 # ANEXO PRD015-A — Modelo de Explotación y Parametrización
 
+> **Revisado para reflejar la implementación vigente.** Nombres y tipos corregidos según las
+> migrations `20260923000000_explotacion_parametrizacion.sql` y
+> `20261218000000_explotacion_singleton_y_parametrizacion_protegida.sql`: `especie` es el enum
+> `especie_enum` (no `especie`), la auditoría usa `created_by` / `updated_by`, las fechas son
+> `TIMESTAMPTZ` y `nombre` admite NULL. Las garantías de integridad están en la sección 26.
+
 ## 1. Propósito del anexo
 
 Este anexo complementa el PRD015 — Revisión reproductiva, Machorra y Analítica Reproductiva.
@@ -100,10 +106,10 @@ Modelo inicial:
 explotacion
 ────────────────────────
 id
-nombre
+nombre?            (NULL en una instalación nueva)
 nombre_comercial?
-email
-telefono
+email?
+telefono?
 
 direccion
 codigo_postal
@@ -116,9 +122,13 @@ longitud
 
 logo_storage_path
 
-created_at
-updated_at
+created_at         TIMESTAMPTZ
+updated_at         TIMESTAMPTZ
 ```
+
+Todos los campos salvo `id` y las fechas admiten NULL.
+
+La tabla es un **singleton**: contiene exactamente una fila (ver sección 26).
 
 ## 5.1 Identidad
 
@@ -135,6 +145,8 @@ Aunque actualmente exista una única explotación, la entidad mantiene identidad
 Nombre de la explotación.
 
 Es el nombre principal utilizado por la aplicación.
+
+Admite NULL en base de datos: una instalación nueva de la aplicación arranca sin el nombre de ninguna explotación concreta, y el usuario lo completa desde Datos de la explotación, cuyo formulario lo exige al guardar. En el entorno local lo rellena `seed.sql`.
 
 ## 5.3 Nombre comercial
 
@@ -201,6 +213,18 @@ posición concreta de cada instalación
 ```
 
 No se debe utilizar la coordenada de la explotación para sustituir la coordenada de una instalación.
+
+Mientras el usuario no fije las coordenadas base, los mapas arrancan en unas **coordenadas neutras**: el centro geográfico de la España peninsular con un zoom que muestra toda la península. Así una instalación nueva no muestra la posición de ninguna explotación concreta. La prioridad es:
+
+```text
+coordenadas de la instalación (si las tiene)
+        ↓ si no
+coordenadas base de la explotación (zoom de finca)
+        ↓ si no
+coordenadas neutras (zoom de toda España)
+```
+
+Las coordenadas neutras y los zooms son constantes globales (`lib/domain/coordenadas.ts`) y las coordenadas base se leen desde un único punto (`getCoordenadasBase`).
 
 ## 5.7 Logo
 
@@ -302,16 +326,18 @@ parametrizacion
 id
 codigo
 descripcion
-valor
-especie_id       nullable
-categoria
-tipo_valor
-unidad           nullable
-created_at
-updated_at
-user_created
-user_updated
+valor            TEXT
+especie          especie_enum, nullable
+categoria        categoria_parametrizacion_enum
+tipo_valor       tipo_valor_parametrizacion_enum
+unidad           unidad_parametrizacion_enum, nullable
+created_at       TIMESTAMPTZ
+updated_at       TIMESTAMPTZ
+created_by       nullable → auth.users
+updated_by       nullable → auth.users
 ```
+
+`especie` usa el enum de especies existente (`especie_enum`), no una FK: no existe tabla de especies. Si en el futuro las especies pasan a ser configurables, se migrará todo el modelo a la vez.
 
 ---
 
@@ -337,22 +363,22 @@ La especie es un contexto independiente:
 
 ```text
 codigo      = umbral_revision_reproductiva_dias
-especie_id  = VACUNO
+especie     = vacuno
 ```
 
 Esto permite reutilizar el mismo concepto para otras especies:
 
 ```text
 codigo      = umbral_revision_reproductiva_dias
-especie_id  = VACUNO
+especie     = vacuno
 
 codigo      = umbral_revision_reproductiva_dias
-especie_id  = PORCINO
+especie     = porcino
 ```
 
 La semántica es:
 
-> `codigo` identifica el parámetro; `especie_id` determina el contexto en el que se aplica.
+> `codigo` identifica el parámetro; `especie` determina el contexto en el que se aplica.
 
 ---
 
@@ -363,25 +389,19 @@ El backend **no debe consultar una parametrización únicamente por `codigo`**.
 Toda consulta debe proporcionar siempre el contexto de especie:
 
 ```text
-(codigo, especieId)
+(codigo, especie)
 ```
 
 Ejemplos:
 
 ```text
-getParametrizacion({
-  codigo: "umbral_revision_reproductiva_dias",
-  especieId: VACUNO
-})
+getParametrizacion('umbral_revision_reproductiva_dias', 'vacuno')
 ```
 
 o, para un parámetro general:
 
 ```text
-getParametrizacion({
-  codigo: "parametro_general",
-  especieId: null
-})
+getParametrizacion('parametro_general', null)
 ```
 
 `NULL` no significa que el parámetro pueda ignorar la dimensión de especie.
@@ -397,13 +417,13 @@ Significa explícitamente:
 Desde el punto de vista funcional existen dos contextos:
 
 ```text
-especie_id = VACUNO
+especie = vacuno
 ```
 
 Parámetro específico de vacuno.
 
 ```text
-especie_id = NULL
+especie = NULL
 ```
 
 Parámetro general.
@@ -413,7 +433,7 @@ El backend debe tratar ambos contextos de forma explícita.
 En PostgreSQL no debe utilizarse una comparación simple:
 
 ```sql
-especie_id = NULL
+especie = NULL
 ```
 
 para buscar parámetros generales, ya que `NULL` no se compara de esa forma.
@@ -422,16 +442,16 @@ Una consulta que permita ambos casos puede utilizar, por ejemplo:
 
 ```sql
 WHERE codigo = $1
-  AND especie_id IS NOT DISTINCT FROM $2
+  AND especie IS NOT DISTINCT FROM $2
 ```
 
 De esta forma:
 
 ```text
-VACUNO + VACUNO   → coincide
+vacuno + vacuno   → coincide
 NULL + NULL       → coincide
-VACUNO + NULL     → no coincide
-NULL + VACUNO     → no coincide
+vacuno + NULL     → no coincide
+NULL + vacuno     → no coincide
 ```
 
 ---
@@ -441,18 +461,23 @@ NULL + VACUNO     → no coincide
 La identidad lógica del registro es:
 
 ```text
-(codigo, especie_id)
+(codigo, especie)
 ```
 
 Por tanto, no debe existir más de una definición activa para la misma combinación.
 
-Debe existir una restricción de base de datos que impida duplicados incluso cuando `especie_id` sea `NULL`.
+Debe existir una restricción de base de datos que impida duplicados incluso cuando `especie` sea `NULL`.
 
 No es suficiente confiar exclusivamente en el backend.
 
 En PostgreSQL esto puede resolverse mediante una restricción/indexación que trate los `NULL` como iguales, o mediante índices únicos parciales equivalentes.
 
-La implementación concreta se decidirá en la migración de Supabase/PostgreSQL.
+Implementación: dos índices únicos parciales, porque en PostgreSQL `NULL` no es igual a `NULL` en un `UNIQUE` estándar.
+
+```sql
+CREATE UNIQUE INDEX uq_param_codigo_especie     ON parametrizacion(codigo, especie) WHERE especie IS NOT NULL;
+CREATE UNIQUE INDEX uq_param_codigo_sin_especie ON parametrizacion(codigo)          WHERE especie IS NULL;
+```
 
 ---
 
@@ -625,8 +650,8 @@ Días para sugerir revisión reproductiva
 valor:
 240
 
-especie_id:
-VACUNO
+especie:
+vacuno
 
 categoria:
 REPRODUCTIVO
@@ -661,7 +686,7 @@ Con este anexo:
 ```text
 X = getParametrizacion(
       codigo = "umbral_revision_reproductiva_dias",
-      especieId = VACUNO
+      especie = 'vacuno'
     )
 ```
 
@@ -730,6 +755,8 @@ codigo
 La UI presenta y edita.
 
 El backend valida y aplica.
+
+La modificación del valor se hace exclusivamente mediante la función `actualizar_valor_parametrizacion(id, valor)`, que valida el valor contra `tipo_valor` en la base de datos y registra quién y cuándo lo cambió (ver sección 26). La Server Action repite la validación de tipo solo para responder al usuario sin esperar a la base de datos.
 
 ---
 
@@ -931,26 +958,29 @@ parametrizacion
 id
 codigo
 descripcion
-valor
-especie_id       nullable
-categoria
-tipo_valor
-unidad           nullable
-created_at
-updated_at
-user_created
-user_updated
+valor            TEXT
+especie          especie_enum, nullable
+categoria        categoria_parametrizacion_enum
+tipo_valor       tipo_valor_parametrizacion_enum
+unidad           unidad_parametrizacion_enum, nullable
+created_at       TIMESTAMPTZ
+updated_at       TIMESTAMPTZ
+created_by       nullable → auth.users
+updated_by       nullable → auth.users
 ```
+
+`especie` usa el enum de especies existente (`especie_enum`), no una FK: no existe tabla de especies. Si en el futuro las especies pasan a ser configurables, se migrará todo el modelo a la vez.
 
 ### Reglas
 
 - No `explotacion_id` en `parametrizacion`.
 - No `explotacion_id` transversal en el modelo actual.
 - `codigo` identifica el concepto.
-- `especie_id` identifica el contexto.
-- Toda consulta backend exige `(codigo, especieId)`.
-- `NULL` en `especie_id` representa un parámetro general.
-- La unicidad lógica es `(codigo, especie_id)`.
+- `especie` identifica el contexto.
+- Toda consulta backend exige `(codigo, especie)`.
+- `especie` es el enum `especie_enum`, no una FK.
+- `NULL` en `especie` representa un parámetro general.
+- La unicidad lógica es `(codigo, especie)`.
 - `valor` es `TEXT`.
 - `tipo_valor` es `ENUM`.
 - `unidad` es `ENUM` nullable.
@@ -960,10 +990,55 @@ user_updated
 - El umbral inicial de revisión reproductiva es 240 días.
 - La regla de PRD015 continúa siendo `dias_ciclo > umbral`.
 - La parametrización elimina el hardcode del umbral sin alterar la lógica funcional del PRD015.
+- El usuario modifica el valor solo mediante `actualizar_valor_parametrizacion`, que fija la auditoría en BD.
+- `explotacion` es un singleton protegido en BD (sección 26), sin triggers.
 
 ---
 
-# 26. Criterio arquitectónico final
+# 26. Garantías de integridad
+
+Las reglas de este anexo se protegen en tres niveles. Cada uno cubre lo que el anterior no puede.
+
+## 26.1 Base de datos (aplican a cualquier rol, también al administrador)
+
+- **Singleton de `explotacion`:** índice único sobre una expresión constante (`uq_explotacion_singleton ON explotacion ((true))`). Todas las filas indexarían el mismo valor, así que no puede existir una segunda fila.
+- **Unicidad de parámetros:** los dos índices parciales de la sección 12.
+- **Fila inicial:** la migración crea la fila de la explotación (vacía).
+- **Restauración:** `asegurar_explotacion()` crea la fila si falta y no hace nada si existe. Es idempotente y segura ante llamadas simultáneas (el índice singleton descarta la segunda inserción).
+- **Modificación de parámetros:** `actualizar_valor_parametrizacion(id, valor)`:
+  - rechaza llamadas sin usuario autenticado (`auth.uid()` nulo);
+  - valida el valor contra `tipo_valor` (entero, decimal con punto, `true`/`false`, fecha `YYYY-MM-DD` real, texto);
+  - fija `updated_by = auth.uid()` y `updated_at = now()`, sin aceptar valores del cliente;
+  - modifica solo el valor: la definición del parámetro no es modificable;
+  - es atómica (`SELECT … FOR UPDATE` y `UPDATE` en la misma transacción).
+- Ambas funciones son `SECURITY DEFINER` con `search_path` vacío y nombres cualificados.
+- **Sin triggers.** No se protege frente a un administrador que borre directamente la fila de la explotación; para ese caso existe la restauración.
+
+## 26.2 Permisos y RLS (roles técnicos de Supabase)
+
+| Tabla / función | `authenticated` | `anon` |
+|---|---|---|
+| `explotacion` | `SELECT`, `UPDATE` (sin `INSERT`, `DELETE` ni `TRUNCATE`) | sin acceso |
+| `parametrizacion` | solo `SELECT` | sin acceso |
+| `asegurar_explotacion()` | `EXECUTE` | sin acceso |
+| `actualizar_valor_parametrizacion()` | `EXECUTE` | sin acceso |
+
+- Se retiran todos los privilegios por defecto de Supabase (incluido `TRUNCATE`, que se salta RLS) antes de conceder los necesarios.
+- Políticas RLS: `explotacion` tiene políticas de `SELECT` y `UPDATE`; `parametrizacion`, solo de `SELECT`.
+- `service_role` (clave de administrador, no usada por la aplicación) conserva su acceso.
+- **Son los roles técnicos de Supabase, no roles funcionales de RuralGest.** El sistema de usuarios, perfiles y permisos se abordará en un PRD específico; entonces se revisarán estas políticas y la comprobación de acceso de las funciones.
+
+## 26.3 Aplicación
+
+- `getExplotacion` exige exactamente una fila y no usa `limit(1)`:
+  - si falta la fila, la restaura vacía con `asegurar_explotacion()` y la interfaz avisa al usuario para que vuelva a completar los datos, sin depender de una persona con conocimientos técnicos;
+  - si hubiera más de una (imposible por el índice), lanza un error explícito en lugar de elegir una al azar.
+- El formulario de Datos de la explotación exige el nombre al guardar.
+- La pantalla de Parametrizaciones solo permite editar el valor y lo valida antes de enviarlo.
+
+---
+
+# 27. Criterio arquitectónico final
 
 Este anexo introduce una primera capa de configuración de la explotación sin convertirla en una abstracción excesiva.
 

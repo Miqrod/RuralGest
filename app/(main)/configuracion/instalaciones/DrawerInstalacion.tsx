@@ -32,6 +32,7 @@ import {
   Popover, PopoverContent, PopoverTrigger,
 } from '@/components/ui/popover'
 import type { InstalacionListItem } from '@/modules/ganadero/instalaciones/domain/types'
+import type { CoordenadasBase } from '@/lib/domain/coordenadas'
 import { cn } from '@/lib/utils'
 
 // ssr: false — Leaflet requiere window; el drawer ya es Client Component
@@ -126,9 +127,11 @@ interface Props {
   onOpenChange: (open: boolean) => void
   // undefined = modo creación; definido = modo edición
   instalacion?: InstalacionListItem
+  // Arranque del mapa si la instalación no tiene coordenadas: las de la explotación o las neutras
+  coordenadasBase: CoordenadasBase
 }
 
-export function DrawerInstalacion({ open, onOpenChange, instalacion }: Props) {
+export function DrawerInstalacion({ open, onOpenChange, instalacion, coordenadasBase }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [serverError, setServerError] = useState<string | null>(null)
@@ -420,6 +423,7 @@ export function DrawerInstalacion({ open, onOpenChange, instalacion }: Props) {
                   key={`${open}-${instalacion?.id ?? 'new'}`}
                   lat={instalacion?.coordenadas?.lat}
                   lng={instalacion?.coordenadas?.lng}
+                  base={coordenadasBase}
                   onChange={(lat, lng) => {
                     form.setValue('coordenadas_lat', lat.toFixed(6))
                     form.setValue('coordenadas_lng', lng.toFixed(6))

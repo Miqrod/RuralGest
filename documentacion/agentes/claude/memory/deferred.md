@@ -1,5 +1,66 @@
 # ⏳ Deferred
 
+## ENDURECER LAS RPC EXISTENTES ANTES DE DESPLEGAR
+
+Detectado al crear las RPC de explotación y parametrización (2026-12-18). Las 14 RPC anteriores
+(`registrar_*`, `cambiar_tipo_productivo`, `_resolve_*`) son `SECURITY DEFINER` pero:
+- no fijan `search_path`;
+- no comprueban `auth.uid()`;
+- `anon` puede ejecutarlas: `20260705000001_grants_public_schema.sql` concede EXECUTE sobre todas las
+  funciones (y las futuras, por privilegios por defecto) a `authenticated` y `anon`.
+Además, Supabase concede por defecto a `anon` y `authenticated` todos los privilegios sobre las tablas,
+incluido TRUNCATE (se salta RLS). Explotación y parametrización ya están corregidas.
+
+Riesgo: con la clave pública, sin iniciar sesión, se podrían registrar operaciones o vaciar tablas.
+Hoy solo hay entorno local. Decisión del usuario: hacerlo como tarea propia justo después, comentándola
+antes de empezar (qué se toca, qué podría romperse, cómo se verifica). Atención: el seed llama a las RPC
+sin usuario; si se añade la comprobación de `auth.uid()`, el seed debe adaptarse.
+
+Cuando: siguiente tarea; en todo caso, antes del primer despliegue.
+
+---
+
+## DENEGAR EXECUTE DE UNA FUNCIÓN TUMBA POSTGRES EN LOCAL
+
+En el entorno local (Supabase CLI 2.118, Postgres 17.6), llamar a una función sin permiso de EXECUTE no
+devuelve el error 42501: el servidor se cae y entra en recuperación. Ocurre con cualquier rol y
+cualquier función, también desde una consulta normal (no es pgTAP). No se ha podido ver el log del
+contenedor para identificar la extensión implicada (se cargan pgaudit, plpgsql_check, pg_tle,
+plan_filter, entre otras).
+
+Implicación: si ocurre también en Supabase Cloud, retirar EXECUTE a `anon` convertiría una llamada
+sin permiso en una caída de la base de datos (denegación de servicio). Comprobar antes de desplegar:
+1. actualizar el CLI (hay v3.x) y repetir la prueba en local;
+2. probar en el proyecto de Supabase Cloud una llamada sin permiso;
+3. si persiste, reportarlo a Supabase y valorar comprobar el acceso dentro de la función en vez de
+   retirar EXECUTE.
+Mientras tanto, los tests verifican EXECUTE con `has_function_privilege` (ver mistakes.md).
+
+Cuando: antes de endurecer las RPC existentes y antes del primer despliegue.
+
+---
+
+## UMBRAL DE REVISIÓN REPRODUCTIVA DE PORCINO
+
+El umbral de revisión reproductiva es por especie y no hay valor global ni préstamo entre especies
+(`reproductivo.md` §8.2). Hoy solo existe el de vacuno (240 días). Sin parámetro, no se sugiere
+revisión para esa especie.
+
+Cuando: al desarrollar el modelo porcino, dar de alta `umbral_revision_reproductiva_dias` para
+`porcino` mediante migración, con el valor que se decida.
+
+---
+
+## AVISO DE DATOS DE LA EXPLOTACIÓN SIN COMPLETAR
+
+Una instalación nueva arranca con la explotación vacía (sin nombre ni coordenadas). Se valoró mostrar
+un aviso tipo "Completa los datos de tu explotación" y el usuario decidió no hacerlo por ahora.
+Forma parte de preparar la aplicación para otros clientes.
+
+Cuando: si la aplicación se ofrece a terceros.
+
+---
+
 ## TASAS REPRODUCTIVAS — CÁLCULO LONGITUDINAL (COHORTE)
 
 Las tasas `tasaGestacion`, `tasaFertilidad` y `tasaAborto` que existen en `MetricasReproductivas`

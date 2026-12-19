@@ -14,7 +14,9 @@ function extractMessage(err: unknown, fallback: string): string {
   return fallback
 }
 
-// Valida que el valor sea compatible con el tipo_valor del parámetro
+// Valida que el valor sea compatible con el tipo_valor del parámetro. Es una comprobación previa
+// para dar respuesta inmediata; la autoridad es la RPC actualizar_valor_parametrizacion, que aplica
+// la misma regla en la base de datos.
 function validarValor(valor: string, tipo: TipoValorParametrizacion): string | null {
   const v = valor.trim()
   if (v === '') return 'El valor no puede estar vacío'

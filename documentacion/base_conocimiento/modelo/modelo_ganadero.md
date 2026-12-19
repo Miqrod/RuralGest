@@ -20,24 +20,33 @@ Por este motivo, cualquier nuevo dominio deberá reutilizar las entidades defini
 2. Principios del modelo
 3. Fundamentos del modelo
 4. Alcance del modelo
-5. Entidades principales
+5. Objetivos del modelo
+6. Entidades principales
    - Clasificación del modelo
    - Diagrama del modelo ganadero
    - Relaciones con otros modelos
+   - Integración con otros dominios
    - Propietarios del modelo
-6. Elemento central del modelo
-7. Animal
+   - Relaciones entre entidades
+7. Elemento central del modelo
+8. Animal
    - Responsabilidades
    - Información persistente
    - Información derivada
    - Estados del animal
-8. Lotes
-9. Stock ganadero
-10. Movimientos
-11. Invariantes del modelo
-12. Conclusiones
-13. Relación con instalaciones y ubicaciones
-14. Relación con el resto de la Base de Conocimiento
+   - Separación entre clasificación productiva y estado reproductivo
+9. Lotes
+10. Stock ganadero
+11. Movimientos
+12. Relación con instalaciones y ubicaciones
+13. Explotación y parametrización
+    - Explotación
+    - Parametrización
+    - Garantías de integridad
+14. Invariantes del modelo
+15. Conclusiones
+    - Relación con el resto de la Base de Conocimiento
+16. Referencias
 
 ---
 
@@ -174,6 +183,15 @@ Describen clasificaciones y elementos de contexto utilizados por el modelo:
 - Raza
 
 Son entidades persistentes, aunque su evolución y ciclo de vida son diferentes de los de las entidades núcleo.
+
+### Entidades de configuración
+
+Describen la explotación gestionada y los valores configurables de las reglas de negocio:
+
+- Explotación
+- Parametrización
+
+No forman parte de la historia ganadera: no se registran como eventos ni las referencian los animales. Se describen en la sección "Explotación y parametrización".
 
 ### Entidades referenciadas de otros dominios
 
@@ -809,6 +827,78 @@ El modelo contempla también la futura posibilidad de asociar ubicaciones a lote
 Los cambios de ubicación de animales se registran mediante el evento `CAMBIO_UBICACION`. Este evento no debe confundirse con los eventos de salida y entrada utilizados para modificar la pertenencia a lotes.
 
 El detalle conceptual de este modelo se desarrolla en `modelo_instalaciones_y_ubicaciones.md`.
+
+---
+
+# Explotación y parametrización
+
+## Explotación
+
+La explotación representa la explotación ganadera gestionada por la aplicación. La aplicación trabaja con una única explotación, por lo que:
+
+- la tabla `explotacion` contiene **exactamente una fila** (singleton);
+- no existe `explotacion_id` en las entidades del dominio: la explotación no es un mecanismo de aislamiento entre explotaciones, sino el contexto común de la aplicación.
+
+Si en el futuro hubiera que gestionar varias explotaciones en una misma instalación, sería una decisión arquitectónica transversal, no un cambio local.
+
+Contiene los datos generales de la explotación: nombre, nombre comercial, contacto, dirección, coordenadas base y logo. Todos son opcionales en base de datos, también el nombre: una instalación nueva de la aplicación arranca sin los datos de ninguna explotación concreta y el usuario los completa desde Configuración → Datos de la explotación.
+
+### Coordenadas base
+
+Las coordenadas de la explotación son un punto geográfico de referencia, no la dirección postal. Determinan dónde arrancan los mapas:
+
+1. si se trata de una instalación con coordenadas propias, se usan las de la instalación;
+2. si no, las coordenadas base de la explotación, con zoom de finca;
+3. si la explotación aún no las tiene, unas coordenadas neutras (el centro geográfico de la España peninsular) con un zoom que muestra toda la península.
+
+Las coordenadas de la explotación nunca sustituyen a las de una instalación.
+
+## Parametrización
+
+La parametrización almacena los **valores** configurables de reglas de negocio que la aplicación ya conoce. El principio es:
+
+> **Se parametrizan valores de reglas conocidas, no las propias reglas.**
+
+Por tanto:
+
+- las definiciones de los parámetros pertenecen al producto: se incorporan mediante cambios controlados en código y migraciones, nunca desde la interfaz;
+- el usuario solo modifica el valor;
+- no se anticipan configuraciones por instalación, animal o usuario, ni un motor genérico de reglas.
+
+Cada parámetro se identifica por **código + especie**:
+
+- el código identifica el concepto (por ejemplo, `umbral_revision_reproductiva_dias`) y nunca incluye la especie;
+- la especie indica a qué especie se aplica; vacía significa parámetro general;
+- toda consulta indica siempre ambos, y **no hay recurso automático** de un parámetro de especie al general ni de una especie a otra. Si falta el parámetro, la regla que lo necesita actúa como si no estuviera configurada (ver el umbral de revisión en `reproductivo.md`).
+
+El valor se guarda como texto y se interpreta según su tipo (entero, decimal, booleano, texto o fecha). Cada parámetro tiene además una unidad opcional y una categoría funcional (reproductivo, financiero, operativo) que agrupa los parámetros en la pantalla de Parametrizaciones.
+
+Parámetro vigente: el umbral de días para sugerir una revisión reproductiva, por especie (hoy solo vacuno, 240 días).
+
+## Garantías de integridad
+
+Las reglas anteriores se protegen en tres niveles.
+
+**Base de datos** (aplican a cualquier rol, también al administrador):
+
+- un índice único sobre una constante impide que exista una segunda fila de `explotacion`;
+- dos índices únicos parciales impiden duplicar un parámetro con el mismo código y especie;
+- `asegurar_explotacion()` vuelve a crear la fila de la explotación, vacía, si ha desaparecido;
+- el valor de un parámetro solo se modifica mediante `actualizar_valor_parametrizacion()`, que valida el valor contra su tipo, registra el usuario (`auth.uid()`) y la fecha (`now()`) sin aceptarlos del cliente, y no permite tocar la definición del parámetro;
+- no se usan triggers: no se protege frente a un administrador que borre la fila directamente, caso que cubre la restauración.
+
+**Permisos y RLS** (roles técnicos de Supabase):
+
+- el rol de la aplicación (`authenticated`) puede leer y actualizar la explotación, pero no crearla, borrarla ni vaciarla;
+- sobre la parametrización solo puede leer; la escritura va por la función anterior;
+- el rol sin sesión (`anon`) no tiene acceso a ninguna de las dos tablas ni a sus funciones.
+
+Son los roles técnicos de Supabase, no roles funcionales de la aplicación. El sistema de usuarios, perfiles y permisos se abordará en un desarrollo específico, y entonces se revisarán estas políticas.
+
+**Aplicación:**
+
+- la lectura de la explotación exige exactamente una fila; si falta, la restaura y avisa al usuario de que debe volver a completar los datos;
+- los formularios validan antes de enviar (nombre obligatorio, tipo del valor), pero la autoridad es la base de datos.
 
 ---
 

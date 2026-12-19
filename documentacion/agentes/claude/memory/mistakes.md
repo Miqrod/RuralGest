@@ -297,3 +297,29 @@ si la eval calcula el valor esperado con el mismo método, tampoco.
 
 Casos corregidos: `registrarReubicacionAnimales`, `registrarMachorra`, `ReproductiveProjection`
 (fecha prevista de parto), `FormDestete` ("hoy").
+
+---
+
+## Privilegios por defecto de Supabase: `REVOKE ALL` antes de conceder
+
+Supabase concede por defecto a `anon` y `authenticated` **todos** los privilegios sobre las tablas de
+`public` (SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER) y EXECUTE sobre las funciones
+(a PUBLIC y, en este proyecto, también a `anon` por `20260705000001_grants_public_schema.sql`).
+- `TRUNCATE` se salta RLS: una política restrictiva no impide vaciar la tabla.
+- Retirar solo INSERT y DELETE deja TRUNCATE.
+- Una función nueva hereda EXECUTE para `anon` por los privilegios por defecto.
+
+**Cómo hacerlo:** `REVOKE ALL ON <tabla> FROM anon, authenticated;` y después `GRANT` solo lo necesario.
+En funciones: `REVOKE ALL ON FUNCTION … FROM PUBLIC, anon;` y `GRANT EXECUTE … TO authenticated;`.
+Comprobar el resultado en `information_schema.role_table_grants` o con `has_table_privilege` /
+`has_function_privilege` en un test pgTAP.
+
+---
+
+## Denegar EXECUTE de una función tumba Postgres en local
+
+En el entorno local (CLI 2.118, Postgres 17.6) llamar a una función sin permiso de EXECUTE hace caer
+el servidor en lugar de devolver 42501 (ver deferred.md). En pgTAP, **no** probar la denegación con
+`throws_ok('SELECT funcion()', '42501')`: tumba la base de datos y el test aborta a medias.
+Comprobarla en el catálogo: `ok(NOT has_function_privilege('anon', 'funcion(args)', 'EXECUTE'))`.
+La denegación sobre tablas (SELECT/INSERT/…) sí devuelve 42501 con normalidad.
