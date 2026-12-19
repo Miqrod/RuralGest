@@ -17,11 +17,11 @@ antes de empezar (qué se toca, qué podría romperse, cómo se verifica). Atenc
 sin usuario; si se añade la comprobación de `auth.uid()`, el seed debe adaptarse.
 
 Cuando: siguiente tarea; en todo caso, antes del primer despliegue. Requiere la imagen de Postgres
-reciente (ver "PROYECTO CLOUD: POSTGRES RECIENTE"): retirar EXECUTE a `anon` es seguro a partir de ella.
+reciente (ver "PROYECTO CLOUD: CREAR UNO NUEVO"): retirar EXECUTE a `anon` es seguro a partir de ella.
 
 ---
 
-## PROYECTO CLOUD: POSTGRES RECIENTE ANTES DE DESPLEGAR (fallo de supautils)
+## PROYECTO CLOUD: CREAR UNO NUEVO AL DESPLEGAR (fallo de supautils en la imagen vieja)
 
 En la imagen de Postgres de Supabase `17.6.1.104`, llamar a una función sin permiso de EXECUTE con
 `anon`, `authenticated` o `service_role` tumbaba el servidor en lugar de devolver 42501. La causa era
@@ -38,11 +38,81 @@ mantener a `anon` sin EXECUTE (mínimo privilegio), sin el apaño de conceder y 
 `supabase/.temp/postgres-version` (ignorado por git) y el CLI la usa en local. Se apartó ese fichero
 para usar la imagen por defecto.
 
-**Qué falta:** el proyecto de Supabase Cloud (vacío) sigue en `17.6.1.104`. Antes de desplegar,
-actualizar su Postgres a la versión más reciente (o recrearlo) y volver a hacer `supabase link`, para
-que local y nube usen la misma imagen. Después, ejecutar `supabase test db` contra local.
+**Situación (2026-12-19):** el proyecto Cloud `RuralGest` (vacío, en `17.6.1.104`) está pausado por
+inactividad y no tiene nada que recuperar.
 
-Cuando: antes del primer despliegue.
+**Decisión del usuario, a partir de la recomendación (2026-12-19):** no actualizarlo. El usuario lo
+ha borrado y se ha hecho `supabase unlink` en local: hoy no hay ningún proyecto Cloud. Se creará un
+**proyecto nuevo el día del despliegue**, que tendrá la imagen más reciente. Motivos: todo lo que define la BD está en las migraciones del repo (`supabase db push`
+lo aplica a un proyecto nuevo); mantener un proyecto vacío solo obliga a reactivarlo y actualizarlo;
+crearlo antes no aporta nada (en el plan gratuito se pausaría). `link`/`unlink` solo guardan o borran
+en local (`supabase/.temp/`, ignorado por git) qué proyecto usar y su versión de Postgres; no tocan
+Cloud. Desenlazar evita que un `supabase link` repetido vuelva a fijar en local la imagen vieja.
+Al enlazar el proyecto nuevo, comprobar que `supabase/.temp/postgres-version` no es anterior a la
+imagen con la que se han pasado los tests.
+
+Cuando: al desplegar (ver "GUÍA DE DESPLIEGUE").
+
+---
+
+## GUÍA DE DESPLIEGUE — PROPONERLA CUANDO SE VAYA A DESPLEGAR
+
+Decisión del usuario (2026-12-19): no escribir ahora una guía definitiva, porque hasta el despliegue
+habrá cambios que la dejarían obsoleta. El día que se vaya a desplegar, proponer una guía actualizada
+paso a paso, revisando antes el estado real del proyecto.
+
+Puntos que debe cubrir como mínimo (comprobar que siguen vigentes):
+- Proyecto Supabase Cloud nuevo, con la imagen más reciente; `supabase link` y comprobación de
+  `postgres-version` (ver "PROYECTO CLOUD").
+- Migraciones con `supabase db push` (solo en el despliegue; en desarrollo, nunca). **No** ejecutar
+  `seed.sql`: es solo local. La explotación queda vacía y se rellena desde Datos de la explotación.
+- Comprobaciones en el SQL Editor: versión de Postgres, `current_setting('timezone') = 'Europe/Madrid'`
+  y permisos de `anon` sobre las funciones (`has_function_privilege`).
+- Configuración de Auth (no la suben las migraciones) y creación de los usuarios.
+- Netlify: variables de Supabase y `TZ=Europe/Madrid` (ver "DESPLIEGUE — ZONA HORARIA").
+- Requisitos previos: endurecer las RPC (ver "ENDURECER LAS RPC EXISTENTES") y la carga inicial de
+  datos reales (ver "CARGA INICIAL DE DATOS REALES").
+- Plan de Supabase: en el gratuito, los proyectos inactivos se pausan; para una app de uso ocasional
+  puede no ser aceptable. Confirmar las condiciones vigentes.
+- Copias de seguridad y cómo restaurarlas.
+
+Cuando: el día que se vaya a desplegar.
+
+---
+
+## CARGA INICIAL DE DATOS REALES DE LA EXPLOTACIÓN
+
+Petición del usuario (2026-12-19): definir cómo cargar los animales reales de la explotación al poner
+la aplicación en marcha (CSV u otro formato) y cómo deben ser esos ficheros. Pendiente de diseñar; no
+se ha decidido nada.
+
+Preguntas de dominio a resolver antes de diseñar el formato:
+- **Origen del animal.** Hoy `animal.origen` solo admite `interno` (nacido en un parto registrado) o
+  `compra`. Los animales que ya están en la explotación no tienen ni parto ni compra registrados en la
+  aplicación. Registrarlos como compras sería inventar hechos (mismo principio que "no fake invoices").
+  ¿Hace falta un origen o un evento de "alta inicial"?
+- **Hasta dónde llega la historia.** ¿Solo el estado actual (quién está, dónde, en qué estado
+  reproductivo) o también historia pasada (partos, cubriciones, ciclos)? Cuanta más historia, más
+  eventos que deben pasar por las reglas de las RPC.
+- **Estado reproductivo actual de las reproductoras.** Una vaca gestante necesita un ciclo abierto
+  coherente (fecha de inicio, cubrición o confirmación, fecha prevista de parto) sin inventar eventos.
+- **Genealogía.** `madre_id` / `padre_id` exigen que la madre y el padre existan: orden de carga o
+  referencias por crotal. ¿Y madres que ya no están en la explotación?
+- **Vínculos maternos (obligatorio).** Aunque al inicio no haya compras ni ventas, sí habrá crías
+  con sus madres. La carga debe crear el vínculo materno activo de las crías no destetadas (y el
+  estado de la madre que eso implica), y relacionar cría y madre aunque el parto no esté registrado
+  en la aplicación. Decidir también qué se hace con crías ya destetadas cuya madre sigue en la
+  explotación (genealogía sin vínculo activo).
+- **Datos mínimos y catálogos.** Crotal, nombre, sexo, raza, tipo productivo, fecha de nacimiento
+  (real o estimada), ubicación. Validación contra los catálogos (razas, tipos productivos,
+  instalaciones) y crotales únicos.
+- **Ejecución.** Carga atómica (todo o nada) mediante una RPC o script que use las reglas existentes,
+  con informe de errores por fila y posibilidad de repetirla sin duplicar.
+
+Entregables: especificación del formato (columnas, obligatoriedad, formatos de fecha, ejemplo),
+validación previa y mecanismo de carga, con tests.
+
+Cuando: antes del despliegue en producción, como requisito previo.
 
 ---
 
