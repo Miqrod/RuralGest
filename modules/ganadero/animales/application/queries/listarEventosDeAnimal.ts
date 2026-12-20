@@ -1,3 +1,4 @@
+import { compararInstantes } from '@/lib/domain/instantes'
 import type { UUID, ISODate } from '../../../../shared/types'
 import { createServerClient } from '../../../../shared/db'
 
@@ -187,9 +188,11 @@ export async function listarEventosDeAnimal(animalId: UUID): Promise<EventoEnHis
   //
   // fecha.slice(0, 10): normaliza "YYYY-MM-DD" y "YYYY-MM-DDTHH:MM:SSZ" por
   // si el cliente de Supabase devuelve DATE en formatos distintos según la query.
+  // created_at se compara como instante (compararInstantes), no como texto: el texto se ordena mal
+  // en la hora repetida del cambio de horario, y Date.parse perdería los microsegundos.
   return [...eventosReales, ...virtuales].sort((a, b) => {
     const byFecha = b.fecha.slice(0, 10).localeCompare(a.fecha.slice(0, 10))
     if (byFecha !== 0) return byFecha
-    return b.created_at.localeCompare(a.created_at)
+    return compararInstantes(b.created_at, a.created_at)
   })
 }

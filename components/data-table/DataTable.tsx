@@ -28,7 +28,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-function getPaginationRange(current: number, total: number): (number | '...')[] {
+export function getPaginationRange(current: number, total: number): (number | '...')[] {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
 
   const delta = 1

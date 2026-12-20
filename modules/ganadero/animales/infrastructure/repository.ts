@@ -1,3 +1,4 @@
+import { compararInstantes } from '@/lib/domain/instantes'
 import { createServerClient } from '../../../shared/db'
 import { mapAnimalRowToDomain, mapCompraInputToRpcArgs, mapVentaInputToRpcArgs, mapMuerteInputToRpcArgs } from './mapper'
 import type { UUID } from '../../../shared/types'
@@ -60,7 +61,8 @@ export async function getUltimaFechaCambioUbicacion(animalId: UUID): Promise<str
     .map(row => ({ fecha: row.eventos!.fecha, created_at: row.eventos!.created_at }))
     .sort((a, b) => {
       const byFecha = b.fecha.slice(0, 10).localeCompare(a.fecha.slice(0, 10))
-      return byFecha !== 0 ? byFecha : b.created_at.localeCompare(a.created_at)
+      // Instantes, no texto: ver compararInstantes (hora repetida del cambio de horario)
+      return byFecha !== 0 ? byFecha : compararInstantes(b.created_at, a.created_at)
     })
 
   return cambios[0]?.fecha.slice(0, 10) ?? null

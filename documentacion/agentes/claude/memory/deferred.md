@@ -10,23 +10,19 @@ PRD de usuarios y permisos).
 
 ---
 
-## AUTORÍA DE LAS ACTUALIZACIONES (`updated_by`)
+## ~~AUTORÍA DE LAS ACTUALIZACIONES (`updated_by`)~~ ✅ CERRADO (2026-12-19)
 
-`created_by` se rellena solo (`DEFAULT auth.uid()`, 2026-12-19), pero `updated_by` no: un DEFAULT no
-se aplica en un UPDATE. Columnas afectadas: `animal.updated_by` y `lote.updated_by`
-(`parametrizacion.updated_by` ya lo fija su RPC). Las RPC actualizan `animal` constantemente
-(estado reproductivo, ubicación, vínculo…), así que hoy no queda registrado quién hizo el último
-cambio de un animal; sí queda en el evento correspondiente (`eventos.created_by`).
+Decisión del usuario: no rellenar `updated_by` (habría que redefinir ~10 RPC o usar un trigger) porque
+su objetivo ya lo cubren otras dos piezas:
+- **Operaciones:** quién hizo cada una queda en su evento (`eventos.created_by`, con `DEFAULT auth.uid()`).
+- **Ediciones de datos:** el futuro historial de modificaciones registrará usuario, campo, valor anterior
+  y nuevo en cada cambio.
 
-Opciones: fijarlo en cada UPDATE de cada RPC (hay que tocar las RPC) o un trigger (el usuario
-prefiere evitar triggers). Valorar si hace falta, dado que la historia de cambios ya está en los
-eventos.
+Pendiente para el PRD de usuarios y permisos: **mostrar en el historial de eventos qué usuario registró
+cada evento.** Requiere una tabla de perfiles, porque la app no puede leer `auth.users`.
 
-Además, `modules/ganadero/eventos/application/registrarEvento.ts` (sin uso) escribe
-`created_by: null` explícito, lo que anularía el DEFAULT si se llegara a usar.
-
-Cuando: si se necesita saber quién hizo el último cambio de un animal o un lote fuera de los
-eventos, o con el PRD de usuarios y permisos.
+`modules/ganadero/eventos/application/registrarEvento.ts` (sin uso) escribe `created_by: null`
+explícito, lo que anularía el DEFAULT si se llegara a usar.
 
 ---
 
@@ -146,29 +142,31 @@ Cuando: si la aplicación se ofrece a terceros.
 
 ---
 
-## TASAS REPRODUCTIVAS — CÁLCULO LONGITUDINAL (COHORTE)
+## INDICADORES REPRODUCTIVOS — QUÉ SE MIDE (sustituye a las tasas por cohorte de cubriciones)
 
-Las tasas `tasaGestacion`, `tasaFertilidad` y `tasaAborto` que existen en `MetricasReproductivas`
-**no son válidas** con el cálculo actual. El problema: se cuentan eventos independientes dentro
-del periodo seleccionado sin correlacionar cada cubrición con su desenlace concreto. Una
-cubrición registrada en el periodo puede no tener aún resultado, y un parto registrado puede
-venir de una cubrición anterior al periodo. Mezclar estos eventos produce tasas sin significado
-veterinario.
+Decisión del usuario (2026-12-19): las tasas basadas en **cubriciones** no serían realistas, porque en
+extensivo muchas cubriciones no se ven ni se registran. Se descartan. Las tasas actuales
+(`tasaGestacion`, `tasaFertilidad`, `tasaAborto` en `MetricasReproductivas`) siguen ocultas en la UI
+(`SeccionActividadHistorica`) porque su cálculo no es válido: se cuentan eventos sueltos del periodo sin
+correlacionar cada inicio con su desenlace.
 
-**Cálculo correcto (pendiente de implementar):**
-Fijar una cohorte de cubriciones (p.ej. "todas las cubriciones del periodo X") y seguir cada
-una hasta su desenlace final (parto, aborto, machorra), aunque este desenlace ocurra fuera del
-rango temporal seleccionado. Requiere una query longitudinal que:
-1. Selecciona todos los ciclos que tuvieron una CUBRICION dentro del periodo.
-2. Busca el evento de cierre de cada ciclo (PARTO / ABORTO / MACHORRA / MACHORRA implícita)
-   sin restricción de fecha.
-3. Calcula las tasas sobre ese conjunto completo y conocido.
+**Indicadores acordados:**
+- **Tasa de partos sobre gestaciones** y **tasa de aborto**, tomando como punto de partida la
+  **gestación conocida**, no la cubrición. Cohorte: gestaciones de un periodo, seguidas hasta su desenlace
+  (parto, aborto o en curso) aunque ocurra fuera del periodo. Matiz a decidir al diseñar: la confirmación
+  de gestación también puede no registrarse (vaca que pare sin confirmación previa), así que la cohorte
+  debería ser "toda gestación con evidencia" (confirmación, parto o aborto), no solo las confirmaciones.
+  Las salidas (venta/muerte) durante la gestación son un tercer desenlace, no un aborto.
+- **Intervalo entre partos:** días entre partos consecutivos de cada vaca, y su media.
+- **Tasa de parición anual:** vacas que han parido en el año ÷ reproductoras del año (a definir:
+  reproductoras al inicio, al final o media del año).
+- **Edad al primer parto.**
 
-Las columnas de tasas están **ocultas en la UI** (`SeccionActividadHistorica`) hasta que se
-implemente este cálculo. Los campos siguen presentes en `MetricasReproductivas` para no romper
-el contrato de tipos.
+**Comparativas:** entre años y por grupos de edad (p.ej. primer parto frente a adultas). Con pocas vacas,
+mostrar siempre el número de casos junto al porcentaje: con n pequeños, uno o dos casos mueven mucho la cifra.
 
-Cuando: al implementar el análisis reproductivo avanzado (tarea post-#24).
+Cuando: en el bloque de analítica (junto a "años naturales y comparación de periodos" y el historial de
+machorras).
 
 ---
 
@@ -284,7 +282,9 @@ Pendiente: interfaz para que el usuario pueda añadir, renombrar y desactivar ra
 La tabla `raza` ya existe con columna `activa`. La desactivación oculta la raza del selector sin borrarla (ON DELETE RESTRICT protege animales existentes).
 Cuando: al construir el módulo de configuración.
 
-## SERVER-SIDE SEARCH + DEBOUNCE
+## SERVER-SIDE SEARCH + DEBOUNCE — POSIBILIDAD REMOTA
+
+> Posibilidad remota (decisión del usuario, 2026-12-19): solo se valorará si surge una necesidad real.
 
 Pending: `useDebounce` for DataTable search once queries hit Supabase.
 When: implementing server-side filtering.
@@ -295,12 +295,16 @@ Generados con `supabase gen types typescript --local > types/supabase.ts` (1197 
 Conectados al cliente en `lib/supabase/server.ts` y `lib/supabase/client.ts` mediante `createServerClient<Database>` / `createBrowserClient<Database>`.
 A partir de ahora: regenerar con `supabase gen types typescript --local > types/supabase.ts` cada vez que se añada una migración que cambie el schema.
 
-## NEW WORLDS (equino, ovino…)
+## NEW WORLDS (equino, ovino…) — POSIBILIDAD REMOTA
+
+> Posibilidad remota (decisión del usuario, 2026-12-19): solo se valorará si surge una necesidad real.
 
 Pending: adding a world requires defining full business processes for that species.
 Not a data change — it is a product decision. Deferred indefinitely.
 
-## VIRTUALIZATION (react-window)
+## VIRTUALIZATION (react-window) — POSIBILIDAD REMOTA
+
+> Posibilidad remota (decisión del usuario, 2026-12-19): solo se valorará si surge una necesidad real.
 
 Cancelled: unnecessary with server-side pagination. Revisit only if a real 1000+ row
 unpaginated table appears.
@@ -483,25 +487,14 @@ Netlify corre en otro entorno que las funciones.
 
 Cuándo: al preparar el primer despliegue.
 
-## ORDEN DEL HISTORIAL EN LA HORA REPETIDA DEL CAMBIO DE HORARIO
+## ~~ORDEN DEL HISTORIAL EN LA HORA REPETIDA DEL CAMBIO DE HORARIO~~ ✅ RESUELTO (2026-12-19)
 
-`listarEventosDeAnimal.ts:178` y `animales/infrastructure/repository.ts:63` desempatan por
-`created_at` con `localeCompare` (comparación de texto). Desde la migration `20261106000000`,
-PostgREST devuelve `created_at` como `timestamptz` en hora de Madrid con su desfase
-(`…+01:00` / `…+02:00`).
+`listarEventosDeAnimal` y el último cambio de ubicación (`animales/infrastructure/repository.ts`)
+desempatan con `compararInstantes` (`lib/domain/instantes.ts`): segundos UTC + microsegundos, así que
+ordena bien en la hora repetida y conserva la precisión de menos de 1 ms entre el evento y el ciclo
+que crea la misma RPC (por eso no se usó `Date.parse`). Evals en `evals/historial-eventos.eval.ts`.
 
-Efecto: si dos eventos con la misma `fecha` se crean dentro de la hora que se repite al pasar a
-horario de invierno (último domingo de octubre, 02:00–03:00), el texto `02:15+01:00` se ordena
-antes que `02:30+02:00` aunque sea posterior. Se considera aceptable: requiere dos registros esa
-noche y en esa hora concreta.
-
-Por qué NO se cambió a `Date.parse`: trunca a milisegundos. El evento usa `now()` y el ciclo
-creado por el mismo RPC usa `clock_timestamp()`; pueden diferir en menos de 1 ms (medido: 6 ms en
-local). Al truncarse empatarían y el hito "Nuevo ciclo" podría quedar por debajo del evento que
-lo causa. `localeCompare` conserva los microsegundos.
-
-Cuándo: si se observa un orden incorrecto real. La solución sería comparar instantes con
-precisión de microsegundos (p.ej. ordenar en la query SQL en lugar de en TS).
+---
 
 ## ~~MOTOR DE TAREAS PENDIENTES (`PendingTask`)~~ ❌ DESCARTADO
 
@@ -592,19 +585,12 @@ Cuando: en la próxima iteración de UI de la ficha.
 
 ---
 
-## FICHA — HISTORIAL DE EVENTOS: PAGINACIÓN Y FILTRO POR TIPO
+## ~~FICHA — HISTORIAL DE EVENTOS: PAGINACIÓN Y FILTRO POR TIPO~~ ✅ RESUELTO (2026-12-19)
 
-Petición del usuario. El historial de eventos de la ficha (`EventosList.tsx`) acumula eventos
-durante toda la vida del animal y puede hacerse muy largo:
-- **Paginación**, con selector de registros por página (10, 20, …).
-- **Filtro por tipo de evento** (mostrar / ocultar categorías: ubicación, reproductivo, entrada,
-  salida, gestión…), preferible a ordenar. Las categorías ya existen como badge en `EventosList`
-  (`BADGE_LABEL`).
-
-A decidir al implementarlo: si la paginación y el filtro son de cliente (todos los eventos ya se
-cargan para la ficha) o de servidor, y si la preferencia de registros por página se recuerda.
-
-Cuando: en la próxima iteración de UI de la ficha.
+Paginación (10/20/50, mismo pie que DataTable) y chips de filtro por categoría (solo las presentes;
+sin selección = todas), ambos en cliente: la ficha ya carga todos los eventos. Reglas puras en
+`modules/ganadero/animales/domain/historialEventos.ts` (`evals/historial-eventos.eval.ts`); el badge y
+el filtro usan la misma categoría (`categoriaDeEvento`). La preferencia de filas no se recuerda.
 
 ---
 
@@ -673,7 +659,9 @@ Alcance:
 
 ---
 
-## MAPA VISUAL DEL PROYECTO — PLUGIN `floorplan` (haydenschmitty)
+## MAPA VISUAL DEL PROYECTO — PLUGIN `floorplan` (haydenschmitty) — POSIBILIDAD REMOTA
+
+> Posibilidad remota (decisión del usuario, 2026-12-19): solo se valorará si surge una necesidad real.
 
 Interés del usuario (2026-11-15): tener un mapa visual del proyecto, más amigable que el grafo
 de graphify (`graphify-out/`), para seguir de cerca su estructura. El plugin `floorplan`
@@ -694,7 +682,9 @@ copia o rama aparte (escribe `floorplan/`, una sección en `CLAUDE.local.md` y u
 
 ---
 
-## DISCARDED HOOKS
+## DISCARDED HOOKS — POSIBILIDAD REMOTA
+
+> Posibilidad remota (decisión del usuario, 2026-12-19): solo se valorará si surge una necesidad real.
 
 Not needed: `useLocalStorage`, `usePrevious`, `useAsync`, `useMediaQuery`.
 Reason: speculative, no concrete use case in this project.
