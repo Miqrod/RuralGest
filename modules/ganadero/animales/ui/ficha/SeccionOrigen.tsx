@@ -1,29 +1,14 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { FichaSection } from './FichaSection'
+import { format } from 'date-fns'
 import { formatFecha } from '@/lib/format'
+import { calcularEdad } from '@/modules/ganadero/animales/domain/rules'
 import type { AnimalDetail } from '@/modules/ganadero/animales/application/queries/getAnimalDetail'
 
 const ORIGEN_LABEL: Record<string, string> = {
   interno: 'Nacido en la explotación',
   compra:  'Compra externa',
-}
-
-function calcularEdad(fechaIso: string): string {
-  const nacimiento = new Date(fechaIso)
-  const hoy = new Date()
-  const dias = Math.floor((hoy.getTime() - nacimiento.getTime()) / (1000 * 60 * 60 * 24))
-
-  if (dias < 30) return `${dias} ${dias === 1 ? 'día' : 'días'}`
-
-  const meses = Math.floor(dias / 30.44)
-  if (meses < 12) return `${meses} ${meses === 1 ? 'mes' : 'meses'}`
-
-  const años = Math.floor(meses / 12)
-  const mesesRestantes = meses % 12
-  const parteAños = `${años} ${años === 1 ? 'año' : 'años'}`
-  if (mesesRestantes === 0) return parteAños
-  return `${parteAños} y ${mesesRestantes} ${mesesRestantes === 1 ? 'mes' : 'meses'}`
 }
 
 function FilaDato({ label, children }: { label: string; children: ReactNode }) {
@@ -50,6 +35,10 @@ function ProgenitorLink({ id, crotal }: { id: string; crotal: string | null }) {
 export function SeccionOrigen({ animal }: { animal: AnimalDetail }) {
   const fecha = animal.fecha_nacimiento ?? animal.fecha_nacimiento_estimada
   const esEstimada = !animal.fecha_nacimiento && !!animal.fecha_nacimiento_estimada
+  // Un animal vendido o muerto deja de cumplir años: su edad se calcula hasta la fecha de salida.
+  // format (no toISOString) para que "hoy" sea el día local y no el UTC.
+  const haSalido = animal.estado_vital !== 'vivo' && !!animal.fecha_salida
+  const hasta = haSalido ? animal.fecha_salida! : format(new Date(), 'yyyy-MM-dd')
 
   return (
     <FichaSection title="Origen">
@@ -60,7 +49,14 @@ export function SeccionOrigen({ animal }: { animal: AnimalDetail }) {
       {fecha && (
         <FilaDato label={esEstimada ? 'F. nac. estimada' : 'F. nac. real'}>
           {formatFecha(fecha)}
-          <span className="text-ink-muted ml-2">({calcularEdad(fecha)})</span>
+        </FilaDato>
+      )}
+
+      {/* Edad en su propia fila: con la coletilla "a la salida" no cabía junto a la fecha */}
+      {fecha && (
+        <FilaDato label="Edad">
+          {calcularEdad(fecha, hasta)}
+          {haSalido && <span className="text-ink-muted ml-1.5">(a la salida)</span>}
         </FilaDato>
       )}
 

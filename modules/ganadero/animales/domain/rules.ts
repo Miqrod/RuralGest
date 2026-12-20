@@ -197,3 +197,33 @@ export function validarFechaCompra(fechaCompra: string, fechaNacimiento: string 
     ? 'La fecha de compra no puede ser anterior a la fecha de nacimiento.'
     : null
 }
+
+// ─── Edad del animal ──────────────────────────────────────────────────────────
+//
+// Edad entre la fecha de nacimiento (real o estimada) y `hasta`: hoy si el animal sigue en la
+// explotación, o su fecha de salida si se vendió o murió (la edad deja de aumentar al salir).
+// Fechas de negocio 'YYYY-MM-DD'; se calculan en UTC para que la zona horaria no sume ni reste un día.
+// Formato: "N días" (< 1 mes de calendario), "N meses" (< 12 meses), "N años" o "N años y M meses".
+function diaUtc(fechaIso: string): number {
+  const [a, m, d] = fechaIso.slice(0, 10).split('-').map(Number)
+  return Date.UTC(a, m - 1, d)
+}
+
+export function calcularEdad(nacimientoIso: string, hastaIso: string): string {
+  const dias = Math.max(0, Math.floor((diaUtc(hastaIso) - diaUtc(nacimientoIso)) / 86_400_000))
+
+  // Meses de calendario cumplidos (no días / 30,44, que daba "1 año y 11 meses" al cumplir 2 años):
+  // diferencia de años y meses, menos uno si aún no se ha llegado al día del mes de nacimiento.
+  const [a1, m1, d1] = nacimientoIso.slice(0, 10).split('-').map(Number)
+  const [a2, m2, d2] = hastaIso.slice(0, 10).split('-').map(Number)
+  const meses = Math.max(0, (a2 - a1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0))
+  // Menos de un mes de calendario cumplido: en días (también con 30 días que no completan el mes)
+  if (meses === 0) return `${dias} ${dias === 1 ? 'día' : 'días'}`
+  if (meses < 12) return `${meses} ${meses === 1 ? 'mes' : 'meses'}`
+
+  const anios = Math.floor(meses / 12)
+  const mesesRestantes = meses % 12
+  const parteAnios = `${anios} ${anios === 1 ? 'año' : 'años'}`
+  if (mesesRestantes === 0) return parteAnios
+  return `${parteAnios} y ${mesesRestantes} ${mesesRestantes === 1 ? 'mes' : 'meses'}`
+}

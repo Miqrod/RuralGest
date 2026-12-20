@@ -179,6 +179,10 @@ export function AnimalHeader({ animal, fetchHistorial }: Props) {
                 estado={animal.estado_vital}
                 className="text-sm px-3 py-1 mt-1"
               />
+              {/* Fecha de la venta o la muerte, bajo la etiqueta que la explica */}
+              {animal.estado_vital !== 'vivo' && animal.fecha_salida && (
+                <p className="mt-1 text-xs text-ink-muted text-right">el {formatFecha(animal.fecha_salida)}</p>
+              )}
             </motion.div>
           </AnimatePresence>
         </div>

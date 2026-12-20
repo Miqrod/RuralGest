@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { cn } from '@/lib/utils'
@@ -307,6 +308,8 @@ export function HistorialCarousel({ ciclos, animalId, animalNombre, madreCrotal,
   const [criaSeleccionada, setCriaSeleccionada] = useState<CriaResumen | null>(null)
   const [machorraOpen, setMachorraOpen] = useState(false)
   const ciclo = ciclos[idx]
+  // Fundido al cambiar de ciclo; instantáneo si el sistema pide reducir el movimiento.
+  const reducirMovimiento = useReducedMotion()
 
   return (
     <div>
@@ -345,6 +348,16 @@ export function HistorialCarousel({ ciclos, animalId, animalNombre, madreCrotal,
         </button>
       </div>
 
+      {/* Contenido del ciclo con fundido al cambiar de ciclo: mode="wait" desvanece el ciclo actual
+          antes de mostrar el siguiente. La navegación de arriba queda fija. */}
+      <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={ciclo.id}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: reducirMovimiento ? 0 : 0.18, ease: 'easeInOut' }}
+      >
       {/* Cabecera del ciclo */}
       <div className="flex items-center justify-between py-2 border-b border-divider mb-1">
         <div>
@@ -443,6 +456,9 @@ export function HistorialCarousel({ ciclos, animalId, animalNombre, madreCrotal,
           </div>
         </div>
       )}
+
+      </motion.div>
+      </AnimatePresence>
 
       {/* Modal de confirmación de Machorra */}
       <ConfirmMachorraModal

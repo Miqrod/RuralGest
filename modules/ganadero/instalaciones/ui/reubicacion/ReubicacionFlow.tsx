@@ -132,7 +132,8 @@ export function ReubicacionFlow({
     modo === 'individual' ? new Set(animales.map((a) => a.id)) : new Set(),
   )
 
-  // Paso 2: destino y fecha (se resetean al volver al paso 1 y re-avanzar)
+  // Paso 2: destino y fecha. El destino se resetea al volver al paso 1 y re-avanzar; la fecha se
+  // conserva (si deja de ser válida, el aviso de fecha inválida lo explica y bloquea la confirmación).
   const [destinoId, setDestinoId]      = useState('')
   const [fecha, setFecha]              = useState<string | undefined>(undefined)
   const [serverError, setServerError]  = useState<string | null>(null)
@@ -240,10 +241,10 @@ export function ReubicacionFlow({
   }
 
   function irAlPaso2() {
-    // Reseteamos destino/fecha: la selección puede haber cambiado, lo que altera
-    // el conjunto efectivo y por tanto el minFecha válido.
+    // Reseteamos el destino: con otra selección puede dejar de tener sentido.
+    // La fecha se conserva: si la nueva selección sube la fecha mínima, el aviso de fecha inválida
+    // lo explica y bloquea la confirmación; vaciarla obligaba a elegirla de nuevo sin necesidad.
     setDestinoId('')
-    setFecha(undefined)
     setServerError(null)
     setPaso(2)
   }
@@ -256,9 +257,9 @@ export function ReubicacionFlow({
   function handleDestinoChange(val: string | null) {
     if (!val) return
     setDestinoId(val)
-    // Al cambiar destino cambia el conjunto no-op y por tanto el minFecha.
-    // Reseteamos la fecha para que el usuario la confirme con el nuevo mínimo.
-    setFecha(undefined)
+    // La fecha ya elegida se conserva. Cambiar el destino puede cambiar el conjunto no-op y, con
+    // él, la fecha mínima: si la fecha queda por debajo, el aviso de fecha inválida lo explica y
+    // bloquea la confirmación.
     setServerError(null)
   }
 

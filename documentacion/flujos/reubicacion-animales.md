@@ -62,7 +62,7 @@ La misma operación se ofrece desde cuatro pantallas, cada una con un modo de se
 
 - **Destino:** solo instalaciones activas que admiten animales. En modo `individual` no se ofrece la instalación en la que ya está el animal.
 - **Animales que ya están en el destino:** se omiten de la operación y el formulario lo avisa. Solo los demás generan un cambio de ubicación.
-- **Fecha:** entre la fecha mínima (§5) y hoy. Al cambiar la selección o el destino, la fecha se vacía para que el usuario la confirme con la nueva fecha mínima.
+- **Fecha:** entre la fecha mínima (§5) y hoy. Si se cambia el destino o la selección, la fecha elegida se conserva; si deja de ser válida porque sube la fecha mínima, el formulario lo avisa (indicando qué animal la impone y por qué) y no permite confirmar hasta corregirla.
 
 ---
 

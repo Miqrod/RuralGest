@@ -151,19 +151,23 @@ extensivo muchas cubriciones no se ven ni se registran. Se descartan. Las tasas 
 correlacionar cada inicio con su desenlace.
 
 **Indicadores acordados:**
-- **Tasa de partos sobre gestaciones** y **tasa de aborto**, tomando como punto de partida la
-  **gestación conocida**, no la cubrición. Cohorte: gestaciones de un periodo, seguidas hasta su desenlace
-  (parto, aborto o en curso) aunque ocurra fuera del periodo. Matiz a decidir al diseñar: la confirmación
-  de gestación también puede no registrarse (vaca que pare sin confirmación previa), así que la cohorte
-  debería ser "toda gestación con evidencia" (confirmación, parto o aborto), no solo las confirmaciones.
-  Las salidas (venta/muerte) durante la gestación son un tercer desenlace, no un aborto.
+- **Tasa de partos y tasa de aborto, medidas a partir de los propios desenlaces** (decisión del usuario,
+  2026-12-20): partos y abortos registrados, que son hechos firmes, en lugar de partir de la confirmación
+  de gestación, que puede no registrarse. Base: gestaciones con desenlace conocido en el periodo
+  (partos + abortos); las salidas (venta/muerte) durante la gestación son un desenlace aparte, no un
+  aborto. Por tanto, % de partos y % de abortos sobre esa base.
 - **Intervalo entre partos:** días entre partos consecutivos de cada vaca, y su media.
 - **Tasa de parición anual:** vacas que han parido en el año ÷ reproductoras del año (a definir:
   reproductoras al inicio, al final o media del año).
 - **Edad al primer parto.**
 
-**Comparativas:** entre años y por grupos de edad (p.ej. primer parto frente a adultas). Con pocas vacas,
-mostrar siempre el número de casos junto al porcentaje: con n pequeños, uno o dos casos mueven mucho la cifra.
+**Comparativas:** entre años y por grupos de edad. No solo primer parto frente a adultas: también tramos de
+edad más finos (p.ej. 2-3, 3-4, 4-5 años…; los tramos concretos se decidirán al implementar, si tienen
+sentido con los datos).
+
+**Tamaño del rebaño (dato del usuario):** unas 60 reproductoras y 4 sementales. Con tramos de edad finos,
+cada tramo puede tener solo unas pocas vacas: mostrar siempre el número de casos junto al porcentaje y
+valorar agrupar tramos con muy pocos casos.
 
 Cuando: en el bloque de analítica (junto a "años naturales y comparación de periodos" y el historial de
 machorras).
@@ -309,20 +313,24 @@ Not a data change — it is a product decision. Deferred indefinitely.
 Cancelled: unnecessary with server-side pagination. Revisit only if a real 1000+ row
 unpaginated table appears.
 
-## HOVER EN NUEVOS ELEMENTOS DE FORMULARIO
+## ~~HOVER EN NUEVOS ELEMENTOS DE FORMULARIO~~ ✅ RESUELTO
 
-Pendiente: cuando se implementen datepicker y radiobutton, añadir el mismo patrón de hover
-que input/select/textarea: `hover:border-stone-400 dark:hover:border-stone-500 transition-colors duration-200 ease-in`.
+Input, select, textarea, checkbox y date-picker ya tienen el hover. Solo le falta a `radio-group`, que no
+se usa en ninguna pantalla: añadirlo si se llega a usar.
+
+---
 
 ## LOGIN PAGE — LOGO Y NOMBRE
 Pendiente: mostrar el logo subido por el usuario y el nombre "Hermanos Rodríguez" con el
 mismo estilo tipográfico que en el sidebar (font-black tracking-tight text-brand).
 Cuando: cuando se implemente la subida de logo / configuración de marca.
 
-## USER MENU — POSICIÓN Y ANIMACIÓN
-Pendiente: ajustar el dropdown de usuario para que (1) no pise el header y aparezca
-claramente por debajo de él, y (2) tenga una animación de entrada suave (fade + slide-down).
-Cuando: al trabajar en la capa de UI/polish del header.
+## ~~USER MENU — POSICIÓN Y ANIMACIÓN~~ ✅ RESUELTO (2026-12-20)
+
+La posición se mantiene (al usuario le gusta como está). Se añadió animación de entrada y salida
+(fundido + leve desplazamiento y escala desde la esquina superior derecha, `AnimatePresence`).
+
+---
 
 ## ~~REFINAMIENTO — COMPORTAMIENTO DEL CICLO SEGÚN ESTADO AL CAMBIAR A NO-REPRODUCTORA~~ ✅ RESUELTO
 
@@ -400,17 +408,11 @@ Implementado: `modules/ganadero/animales/domain/availableActions.ts` con `getAva
 
 Implementado: `getCriasConVinculoActivo.ts` + `SeccionCriasDependientes.tsx` (server) + `CriasDependientesWidget.tsx` (client con DrawerIdentificacion). Se renderiza debajo del carrusel en col 1 de la ficha. Grid con `items-start` para que cols 2 y 3 no se estiren. Desaparece automáticamente cuando no hay vínculos activos.
 
-## PAGINACIÓN EN TABLA CUSTOM DE REUBICACIONES (paso 1)
+## ~~PAGINACIÓN EN TABLA CUSTOM DE REUBICACIONES (paso 1)~~ ❌ DESCARTADO (2026-12-19)
 
-La tabla custom del paso 1 de `ReubicacionFlow` no tiene paginación. Añadirla requiere ~20 líneas:
-estado `paso1PageIndex` + `paso1PageSize`, memo `animalesPaginados`, `useEffect` de reset al filtrar,
-y un footer idéntico al de DataTable (select Filas + botones de página).
+Decisión del usuario: no hace falta.
 
-No se convirtió a DataTable porque `seleccionados` (Set<UUID>) vive fuera de la tabla y lo necesita
-el paso 2. Convertirla requeriría añadir `onRowClick` a DataTable — abstracción especulativa
-sin un segundo caso de uso real que lo justifique.
-
-Cuando: cuando el usuario lo solicite.
+---
 
 ## FECHA SELECCIONABLE EN CAMBIO DE TIPO PRODUCTIVO
 
@@ -574,14 +576,10 @@ La fecha futura de la compra y la reubicación quedaron resueltas en la misma mi
 
 ---
 
-## FICHA — TRANSICIÓN AL CAMBIAR DE CICLO EN EL CARRUSEL REPRODUCTIVO
+## ~~FICHA — TRANSICIÓN AL CAMBIAR DE CICLO EN EL CARRUSEL REPRODUCTIVO~~ ✅ RESUELTO (2026-12-20)
 
-Petición del usuario: añadir un fundido (fade out del ciclo actual / fade in del siguiente) al
-cambiar de ciclo en `HistorialCarousel` (`modules/ganadero/reproductivo/ui/HistorialCarousel.tsx`).
-El proyecto ya usa Framer Motion; ver patterns.md («Badge con crossfade al cambiar de valor»,
-«Transición de página (fade-in)») y respetar `prefers-reduced-motion`.
-
-Cuando: en la próxima iteración de UI de la ficha.
+Fundido (`AnimatePresence mode="wait"`, clave = id del ciclo) del contenido del ciclo; la navegación queda fija.
+Instantáneo con `prefers-reduced-motion` (`useReducedMotion`).
 
 ---
 

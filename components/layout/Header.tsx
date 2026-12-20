@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Bell, CircleUser, LogOut, Menu, Moon, Search, Sun } from 'lucide-react'
 import { useTheme } from '@/hooks/useTheme'
 import { useSidebar } from '@/providers/SidebarProvider'
@@ -70,8 +71,17 @@ function UserMenu() {
         <CircleUser className="w-7 h-7" />
       </button>
 
+      {/* AnimatePresence permite animar también la salida (al cerrar, el menú se desvanece antes
+          de desmontarse). Entrada y salida: fundido + leve desplazamiento vertical y escala, con
+          origen en la esquina superior derecha, de donde sale el menú. */}
+      <AnimatePresence>
       {open && (
-        <div
+        <motion.div
+          initial={{ opacity: 0, y: -6, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -6, scale: 0.97 }}
+          transition={{ duration: 0.15, ease: 'easeOut' }}
+          style={{ transformOrigin: 'top right' }}
           className={cn(
             'absolute right-0 top-full mt-2 w-52 z-50',
             'bg-canvas rounded-xl border border-divider/30',
@@ -88,8 +98,9 @@ function UserMenu() {
               Cerrar sesión
             </button>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   )
 }
