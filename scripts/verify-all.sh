@@ -3,22 +3,15 @@
 #
 #   1. supabase db reset --local   (aplica todas las migraciones + seed desde cero)
 #   2. ejecuta los tests pgTAP de supabase/tests/ (supabase test db)
-#   3. ejecuta cada scripts/verify-*.sql contra la BD local (formato anterior a pgTAP)
-#   4. ejecuta las evals (npm run evals)
+#   3. ejecuta las evals (npm run evals)
 #
-# Falla (exit 1) si:
-#   · el reset no termina;
-#   · falla algún test pgTAP;
-#   · algún script devuelve una línea ❌;
-#   · algún script no llega a su informe final ("Resultados…", sin distinguir mayúsculas), p.ej.
-#     por un error de SQL;
-#   · fallan las evals.
-# Las líneas ⚠️ (caso omitido por falta de datos adecuados) se informan pero no hacen fallar.
+# Falla (exit 1) si el reset no termina, si falla algún test pgTAP o si fallan las evals.
+# (Los antiguos scripts/verify-*.sql se migraron a pgTAP y se eliminaron.)
 #
 # Uso: ./scripts/verify-all.sh              (con reset: BORRA los datos locales y recarga el seed)
 #      ./scripts/verify-all.sh --sin-reset  (sobre la BD local tal como está)
 #
-# Los verify-*.sql deshacen todo al terminar, así que no dejan datos modificados.
+# Los tests pgTAP corren en BEGIN … ROLLBACK: no dejan datos modificados.
 
 set -uo pipefail
 
@@ -50,26 +43,6 @@ if ls supabase/tests/*.sql >/dev/null 2>&1; then
   fi
   rm -f /tmp/verify-all-pgtap.$$
 fi
-
-for SCRIPT in scripts/verify-*.sql; do
-  echo ""
-  echo "▶ $SCRIPT"
-  # Los scripts terminan con RAISE EXCEPTION a propósito (para deshacer todo), así que el
-  # código de salida no sirve: se analiza el texto. sed convierte los \n literales en saltos.
-  SALIDA=$(supabase db query --local -f "$SCRIPT" 2>&1 | sed 's/\\n/\n/g')
-  LINEAS=$(echo "$SALIDA" | grep -E "✅|❌|⚠️" | sed 's/"}}$//')
-
-  if [[ -n "$LINEAS" ]]; then echo "$LINEAS" | sed 's/^/  /'; fi
-
-  if echo "$SALIDA" | grep -q "❌"; then
-    FALLOS=$((FALLOS + 1))
-  elif ! echo "$SALIDA" | grep -qiE "resultados|⚠️"; then   # informe final: "Resultados:" o "RESULTADOS"
-    # Ni informe ni aviso: el script se ha roto antes de llegar al final
-    echo "  ❌ El script no ha llegado a su informe final. Salida:"
-    echo "$SALIDA" | tail -5 | sed 's/^/     /'
-    FALLOS=$((FALLOS + 1))
-  fi
-done
 
 echo ""
 echo "▶ npm run evals"

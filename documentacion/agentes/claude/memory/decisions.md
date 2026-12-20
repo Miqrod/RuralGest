@@ -469,7 +469,7 @@ confirme; si después se vuelve a cubrir, esa Cubrición se registra con su fech
 
 Migraciones: `20261112000000_registrar_parto_cierre_sin_crias_vivas.sql` (Parto) y
 `20261212000000_coherencia_fechas_ciclo_cubricion_confirmacion_aborto.sql` (Cubrición, Confirmación,
-Aborto). Verificación contra BD: `scripts/verify-registrar-parto.sql`, `scripts/verify-fechas-ciclo.sql`.
+Aborto). Verificación contra BD: `supabase/tests/registrar_parto.test.sql`, `supabase/tests/coherencia_fechas_ciclo.test.sql`.
 
 ## Propuesta de macho en la Cubrición por instalación
 
@@ -548,7 +548,7 @@ el animal seguía en la explotación. Además, la salida cierra los ciclos abier
 `registrar_salida_animal` lo valida antes de escribir, con un mensaje por caso (fuente de verdad). El
 formulario limita el selector con `fechaMinimaSalida` (`animales/domain/rules.ts`) y lo explica.
 Migración: `20261213000001_registrar_salida_animal_coherencia_fechas.sql`. Verificación contra BD:
-`scripts/verify-salida-fechas.sql`. Eval: `evals/salida-animal.eval.ts`.
+`supabase/tests/salida_animal.test.sql`. Eval: `evals/salida-animal.eval.ts`.
 
 ## Claves del DESTETE implícito: `cierre_por_salida_madre` / `cierre_por_salida_cria`
 

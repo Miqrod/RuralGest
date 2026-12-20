@@ -246,7 +246,7 @@ Toda la operación es una única transacción.
 |---|---|
 | RPC (vigente) | `supabase/migrations/20261212000000_coherencia_fechas_ciclo_cubricion_confirmacion_aborto.sql` |
 | RPC (versión anterior) | `20260829000000_robustez_registrar_cubricion.sql` |
-| Verificación del RPC contra BD | `scripts/verify-fechas-ciclo.sql` (fecha anterior al inicio del ciclo y ciclo con resultado, también para Confirmación y Aborto). Ejecutar tras `supabase db reset --local` |
+| Verificación del RPC contra BD | `supabase/tests/coherencia_fechas_ciclo.test.sql` (pgTAP) (fecha anterior al inicio del ciclo y ciclo con resultado, también para Confirmación y Aborto). Ejecutar tras `supabase db reset --local` |
 | Use Case | `modules/ganadero/reproductivo/application/actions/registrarCubricion.ts` |
 | Reglas de dominio | `modules/ganadero/reproductivo/domain/rules.ts` (`TRANSICIONES`), `rules/ReproductiveEligibilityRules.ts`, `rules/ReproductiveCycleRules.ts`, `rules/ReproductiveProjection.ts` |
 | Machos disponibles | `modules/ganadero/animales/application/queries/getMachosDisponibles.ts` |

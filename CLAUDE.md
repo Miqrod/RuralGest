@@ -157,12 +157,12 @@ If there is a conflict, **stop and ask** before changing anything. Do not resolv
 either direction.
 
 **After the change**, run `./scripts/verify-all.sh` (resets the local DB, runs the pgTAP tests
-in `supabase/tests/`, every `scripts/verify-*.sql` and the evals; fails on any failure). It
-confirms that previously verified behaviour still holds.
+in `supabase/tests/` and the evals; fails on any failure). It confirms that previously verified
+behaviour still holds.
 
 When a new RPC rule is added, add or extend a **pgTAP test** in `supabase/tests/` (one file per RPC
 or flow, `BEGIN … ROLLBACK`, fixtures created with the real RPCs, not the seed), so the safety net
-grows with the project. `scripts/verify-*.sql` is the older format: do not add new ones.
+grows with the project. (The old `scripts/verify-*.sql` format was migrated to pgTAP and removed.)
 
 ---
 

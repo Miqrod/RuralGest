@@ -5,12 +5,14 @@
  *   181 — MACHORRA desde VACÍA (elegibilidad + transición + ciclo nuevo)
  *   182 — MACHORRA desde CUBIERTA (elegibilidad + transición + ciclo nuevo)
  *   183 — Rechazo de MACHORRA desde GESTANTE
- *   184 — Concurrencia y doble ejecución (dominio puro; RPC: it.todo)
+ *   184 — Concurrencia y doble ejecución (dominio puro)
  *   185 — Regresión: las demás operaciones reproductivas no se rompen
  *   186 — Edge cases / Mister Bean
  *
- * Los checks marcados con it.todo requieren tests de integración contra la DB
- * local de Supabase (setup pendiente: conexión real en vitest + seed por test).
+ * Aquí solo se prueba el dominio puro. Los escenarios contra la base de datos (RPC
+ * registrar_machorra y registrar_machorra_animales: eventos, cierre y ciclo nuevo, rechazos sin
+ * efectos, atomicidad) están en supabase/tests/machorra.test.sql (pgTAP), que sustituyó a los
+ * antiguos it.todo de este fichero.
  */
 
 import { describe, it, expect } from 'vitest'
@@ -106,11 +108,6 @@ describe('T181 — MACHORRA desde VACÍA', () => {
   })
 
   // Checks que requieren integración DB (RPC registrar_machorra real):
-  it.todo('DB: MACHORRA desde VACÍA, es_reproductora=true → evento MACHORRA creado, ciclo cerrado, nuevo ciclo vacía creado')
-  it.todo('DB: MACHORRA desde VACÍA, es_reproductora=false → evento MACHORRA creado, ciclo cerrado, NO nuevo ciclo')
-  it.todo('DB: un solo evento MACHORRA en la tabla eventos (idempotencia por transacción)')
-  it.todo('DB: un solo cierre (fecha_fin) en el ciclo, no duplicado')
-  it.todo('DB: un solo ciclo nuevo creado (no duplicado por race condition)')
 })
 
 // =============================================================================
@@ -144,9 +141,6 @@ describe('T182 — MACHORRA desde CUBIERTA', () => {
     expect(result.errors).toHaveLength(0)
   })
 
-  it.todo('DB: MACHORRA desde CUBIERTA, es_reproductora=true → evento, cierre, nuevo ciclo')
-  it.todo('DB: MACHORRA desde CUBIERTA, es_reproductora=false → evento, cierre, sin nuevo ciclo')
-  it.todo('DB: evento único, cierre único, ciclo único')
 })
 
 // =============================================================================
@@ -181,10 +175,6 @@ describe('T183 — Rechazo de MACHORRA desde GESTANTE', () => {
     expect(result.errors[0]).toContain('gestante')
   })
 
-  it.todo('DB: intentar registrar MACHORRA desde GESTANTE → excepción RPC con mensaje claro')
-  it.todo('DB: ningún evento MACHORRA creado tras el rechazo')
-  it.todo('DB: ciclo no modificado tras el rechazo')
-  it.todo('DB: ningún ciclo nuevo creado tras el rechazo')
 })
 
 // =============================================================================
@@ -234,9 +224,6 @@ describe('T184 — Concurrencia y doble ejecución', () => {
     expect(acciones.size).toBe(0)
   })
 
-  it.todo('DB: doble click simultáneo en botón → exactamente un evento MACHORRA creado')
-  it.todo('DB: dos requests concurrentes desde el mismo animal → solo uno tiene efecto, el otro lanza error')
-  it.todo('DB: acción repetida después de completarse → rechazo porque estado ya cambió')
 })
 
 // =============================================================================
@@ -330,11 +317,6 @@ describe('T185 — Regresión operaciones reproductivas', () => {
     ).toThrow('CUBRICION')
   })
 
-  it.todo('DB: Cubrición continúa funcionando en local Supabase')
-  it.todo('DB: Confirmación de gestación continúa funcionando')
-  it.todo('DB: Parto continúa funcionando')
-  it.todo('DB: Aborto continúa funcionando')
-  it.todo('DB: Destete continúa funcionando')
 })
 
 // =============================================================================
@@ -431,9 +413,4 @@ describe('T186 — Edge cases y Mister Bean', () => {
     })).toBe(true)
   })
 
-  it.todo('DB: MACHORRA con crías propias activas → vínculos madre-cría se mantienen intactos')
-  it.todo('DB: animal no REPRODUCTORA → RPC rechaza con error claro')
-  it.todo('DB: animal muerto → RPC rechaza con error claro')
-  it.todo('DB: fecha modificada manualmente fuera de reglas (anterior al último evento)')
-  it.todo('DB: MACHORRA desde GESTANTE → RPC rechaza, mensaje claro, sin efectos secundarios')
 })

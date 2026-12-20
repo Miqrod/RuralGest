@@ -256,7 +256,7 @@ Toda la operación es una única transacción.
 | UI | `modules/ganadero/reproductivo/ui/FormConfirmacionGestacion.tsx` |
 | Historial y carrusel | `modules/ganadero/animales/ui/ficha/EventosList.tsx`, `modules/ganadero/reproductivo/ui/HistorialCarousel.tsx` |
 | Evals | `evals/confirmacion-gestacion.eval.ts` (transiciones, elegibilidad, decisión de ciclo y proyección, con `TZ=Europe/Madrid`) |
-| Verificación del RPC contra BD | `scripts/verify-fechas-ciclo.sql` |
+| Verificación del RPC contra BD | `supabase/tests/coherencia_fechas_ciclo.test.sql` (pgTAP) |
 
 ---
 

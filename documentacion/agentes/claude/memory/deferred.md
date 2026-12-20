@@ -520,46 +520,25 @@ de cada tipo). Solo reconsiderar un motor si aparece una tarea que no se pueda d
 
 ---
 
-## TESTS CONTRA LA BASE DE DATOS: COBERTURA Y AUTOMATIZACIÓN
+## ~~TESTS CONTRA LA BASE DE DATOS: COBERTURA Y AUTOMATIZACIÓN~~ ✅ RESUELTO (2026-12-20)
 
-El plan de PRD010 (`tests/integration/` con Vitest contra Supabase local) no se implementó como tal,
-pero se ha ido cubriendo con scripts SQL de verificación que se ejecutan contra la BD local y deshacen
-todo al terminar:
+Toda la verificación contra la BD está en pgTAP (`supabase/tests/`, `supabase test db`), con datos
+creados con las RPC reales (no dependen del seed), y `scripts/verify-all.sh` la ejecuta (reset + pgTAP +
+evals) como parte del protocolo de revisión previa (CLAUDE.md §4b).
 
-| Script | RPC cubiertas |
+Los 5 scripts antiguos `scripts/verify-*.sql` se migraron y se eliminaron:
+
+| Script antiguo | Test pgTAP |
 |---|---|
-| `scripts/verify-cambiar-tipo.sql` | `cambiar_tipo_productivo`, `registrar_compra_animal` (tipo de entrada) |
-| `scripts/verify-registrar-parto.sql` | `registrar_parto` |
-| `scripts/verify-fechas-ciclo.sql` | `registrar_cubricion`, `registrar_confirmacion_gestacion`, `registrar_aborto` |
-| `scripts/verify-destete-implicito.sql` | `registrar_salida_animal` (destete implícito) |
-| `scripts/verify-salida-fechas.sql` | `registrar_salida_animal` (fechas) |
+| `verify-cambiar-tipo.sql` | `cambiar_tipo_productivo.test.sql` (26) |
+| `verify-registrar-parto.sql` | `registrar_parto.test.sql` (6) |
+| `verify-fechas-ciclo.sql` | `coherencia_fechas_ciclo.test.sql` (10) |
+| `verify-destete-implicito.sql` + `verify-salida-fechas.sql` | `salida_animal.test.sql` (13) |
 
-Huecos:
-- **Sin verificación contra BD:** `registrar_destete_crias` (atomicidad, `ciclo_id` histórico, cierre
-  del ciclo al final), `registrar_machorra` y `registrar_machorra_animales` (atomicidad de varias
-  hembras, ciclo nuevo), `registrar_reubicacion_animales`, y el resto de `registrar_compra_animal`
-  (ciclo inicial, ubicación).
-- **Sin automatizar:** los scripts se ejecutan a mano; nada impide que una migración nueva rompa un
-  caso ya verificado sin que nadie lo note.
-- `tests/machorra.test.ts` mantiene 27 `it.todo` de escenarios que necesitan la BD.
-
-**Automatización resuelta:** `scripts/verify-all.sh` reinicia la BD local, ejecuta los tests pgTAP,
-todos los `verify-*.sql` y las evals, y falla ante cualquier fallo. Forma parte del protocolo de
-revisión previa (CLAUDE.md §4b).
-
-**Huecos de cobertura resueltos con pgTAP** (`supabase/tests/`, `supabase test db`): 73 comprobaciones.
-
-| Test pgTAP | RPC cubiertas |
-|---|---|
-| `destete_crias.test.sql` (19) | `registrar_destete_crias`: atomicidad, `ciclo_id` histórico, cierre al final, Cría → Recría |
-| `machorra.test.sql` (19) | `registrar_machorra`, `registrar_machorra_animales`: VACÍA/CUBIERTA, rechazos, atomicidad, ciclo nuevo |
-| `reubicacion_animales.test.sql` (19) | `registrar_reubicacion_animales`: destino, lista, fechas, atomicidad, snapshot y evento |
-| `compra_animal.test.sql` (16) | `registrar_compra_animal`: ciclo inicial, ENTRADA, ubicación inicial, destino, fecha de nacimiento |
-
-Pendiente:
-- Migrar los 5 `scripts/verify-*.sql` a pgTAP (conviven sin problema; no añadir nuevos en ese formato).
-- `tests/machorra.test.ts` mantiene 27 `it.todo` de integración que ya cubre `machorra.test.sql`:
-  se pueden eliminar.
+Del script de destete implícito no se migró la comprobación del *backfill* (reproducía las sentencias de
+una migración ya aplicada, sin valor como test de regresión); sí que ningún evento lleve las claves
+antiguas. Se eliminaron también los 25 `it.todo` de `tests/machorra.test.ts`, cubiertos por
+`machorra.test.sql`.
 
 ---
 

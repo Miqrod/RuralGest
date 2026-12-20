@@ -89,7 +89,7 @@ for TERMINO in "$@"; do
 
   # ── 5. Evals, tests y verificación contra la BD ─────────────────────────────
   titulo "5. Evals, tests y scripts de verificación"
-  grep -rliF -- "$TERMINO" "$ROOT/evals" "$ROOT/tests" "$ROOT"/scripts/verify-*.sql 2>/dev/null \
+  grep -rliF -- "$TERMINO" "$ROOT/evals" "$ROOT/tests" "$ROOT/supabase/tests" 2>/dev/null \
     | sed "s#^$ROOT/#  #" | limitar
 
   # ── 6. Código de la aplicación ──────────────────────────────────────────────

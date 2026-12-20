@@ -325,7 +325,7 @@ Toda la operación es una única transacción.
 | Reglas de dominio (TS) | `modules/ganadero/animales/domain/rules.ts` → `validarTipoProductivoDestino`, `sexoRequeridoParaTipo`, `getMensajeCambioTipoProductivo` |
 | Regla del carrusel | `modules/ganadero/reproductivo/domain/rules.ts` → `tipoEntradaSinteticaCierre` |
 | Eval (dominio puro) | `evals/cambio-tipo-productivo.eval.ts` |
-| Verificación del RPC contra BD | `scripts/verify-cambiar-tipo.sql` (22 casos, deshace todo al terminar). Ejecutar tras `supabase db reset --local` |
+| Verificación del RPC contra BD | `supabase/tests/cambiar_tipo_productivo.test.sql` (pgTAP). Ejecutar tras `supabase db reset --local` |
 | Use Case | `modules/ganadero/animales/application/actions/cambiarTipoProductivo.ts` |
 | Server Action | `app/(main)/vacuno/animales/[id]/actions.ts` |
 | Query opciones | `modules/ganadero/animales/application/queries/listarTiposProductivos.ts` |
@@ -377,7 +377,7 @@ Las reglas del flujo quedan cubiertas en dos niveles.
   poder probarla, la regla se extrajo a `tipoEntradaSinteticaCierre` y el carrusel conserva el
   ordenado y la agrupación de destetes.
 
-**Verificación contra BD** (`scripts/verify-cambiar-tipo.sql`), para lo que solo existe en SQL:
+**Verificación contra BD** (`supabase/tests/cambiar_tipo_productivo.test.sql`, pgTAP), para lo que solo existe en SQL:
 - matriz estado reproductivo × familia de cambio (§3, §5): bloqueo en gestante, `cierre_manual` en
   vacía, ciclo nuevo en VACÍA al entrar en Reproductora, cambio neutro;
 - derivación de `es_reproductora`;

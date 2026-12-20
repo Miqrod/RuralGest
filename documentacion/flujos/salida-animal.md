@@ -229,7 +229,7 @@ Toda la operación es una única transacción.
 | Historial y carrusel | `modules/ganadero/animales/ui/ficha/EventosList.tsx`, `modules/ganadero/reproductivo/ui/HistorialCarousel.tsx` |
 | Analítica | `modules/ganadero/reproductivo/application/queries/getDesenlacesCriasPeriodo.ts` (clasifica los destetes implícitos) |
 | Evals | `evals/salida-animal.eval.ts` |
-| Verificación del RPC contra BD | `scripts/verify-destete-implicito.sql`, `scripts/verify-salida-fechas.sql` |
+| Verificación del RPC contra BD | `supabase/tests/salida_animal.test.sql` (pgTAP: fechas y destete implícito) |
 
 ---
 
