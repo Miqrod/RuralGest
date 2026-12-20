@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils'
 import type { AnimalListItem } from '@/modules/ganadero/animales/application/queries/listarAnimales'
 import type { EstadoVital, EstadoReproductivo, EstadoSanitario } from '@/modules/ganadero/shared/domain/types'
 import { EstadoVitalBadge, EstadoReproductivoBadge, EstadoSanitarioBadge } from '@/modules/ganadero/animales/ui/ficha/EstadosBadges'
+import { filtrarListadoAnimales } from '@/modules/ganadero/animales/domain/listado'
+import { calcularPeriodo } from '@/modules/ganadero/reproductivo/domain/periodo'
 
 // Configuración visual de cada botón de filtro — mismos tokens que EstadoVitalBadge
 const FILTROS: { estado: EstadoVital; label: string; activeClass: string }[] = [
@@ -83,6 +85,15 @@ const columns: ColumnDef<AnimalListItem, unknown>[] = [
     },
   },
   {
+    // Fecha de venta o muerte: con el filtro por periodo de salida, permite ver cuándo salió cada animal
+    accessorKey: 'fecha_salida',
+    header: 'F. Salida',
+    cell: ({ getValue }) => {
+      const val = getValue<string | null>()
+      return val ? formatFecha(val) : <span className="text-ink-muted">—</span>
+    },
+  },
+  {
     accessorKey: 'estado_vital',
     header: 'Estado vital',
     cell: ({ getValue }) => <EstadoVitalBadge estado={getValue<EstadoVital>()} />,
@@ -104,8 +115,12 @@ const columns: ColumnDef<AnimalListItem, unknown>[] = [
 ]
 
 export function AnimalesTable({ data }: { data: AnimalListItem[] }) {
-  // Por defecto solo vivos. El usuario activa/desactiva cada estado de forma independiente.
+  // Listado del día a día: por defecto solo vivos. Los chips de vendidos y muertos los añaden, pero
+  // solo los del último año contado desde hoy (periodo fijo, sin selector: el análisis por periodos
+  // corresponde a la futura vista de altas y bajas de la analítica).
   const [estadosActivos, setEstadosActivos] = useState<Set<EstadoVital>>(new Set(['vivo']))
+  const [periodoSalida] = useState(() => calcularPeriodo('ultimo_anio'))
+  const muestraAvisoPeriodo = estadosActivos.has('vendido') || estadosActivos.has('muerto')
 
   const toggleEstado = (estado: EstadoVital) => {
     setEstadosActivos(prev => {
@@ -116,7 +131,7 @@ export function AnimalesTable({ data }: { data: AnimalListItem[] }) {
     })
   }
 
-  const filteredData = data.filter(a => estadosActivos.has(a.estado_vital))
+  const filteredData = filtrarListadoAnimales(data, estadosActivos, periodoSalida)
 
   return (
     <motion.div
@@ -144,6 +159,13 @@ export function AnimalesTable({ data }: { data: AnimalListItem[] }) {
           {filteredData.length} {filteredData.length === 1 ? 'animal' : 'animales'}
         </span>
       </div>
+
+      {/* Aclara que vendidos y muertos se limitan al último año, para que no parezca que faltan */}
+      {muestraAvisoPeriodo && (
+        <p className="-mt-2 mb-4 text-xs text-ink-muted">
+          Vendidos y muertos del último año (salidas desde el {formatFecha(periodoSalida.desde)}).
+        </p>
+      )}
 
       <DataTable
         columns={columns}

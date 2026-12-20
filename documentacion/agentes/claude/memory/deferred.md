@@ -200,27 +200,32 @@ eliminando la consulta serial que había en `page.tsx` y las dos importaciones d
 
 ---
 
-## FILTRADO POR FECHA EN LISTADO DE ANIMALES + ANALÍTICA HISTÓRICA
+## ANALÍTICA HISTÓRICA — ALTAS Y BAJAS DEL REBAÑO Y CENSO EN UNA FECHA PASADA
 
-Dos necesidades distintas identificadas al implementar los filtros de estado vital (vivos/vendidos/muertos):
+**Filtro del listado: ✅ resuelto (2026-12-20).** Decisión del usuario: el listado es para el día a
+día. Solo vivos por defecto; los chips de vendidos y muertos los añaden, pero **solo los del último año
+contado desde hoy**, sin selector de periodo (el análisis por periodos va a la vista de altas y bajas).
+Columna "F. Salida". Regla pura `filtrarListadoAnimales` (`modules/ganadero/animales/domain/listado.ts`,
+`evals/listado-animales.eval.ts`).
 
-**1. Filtro operacional** (corto plazo) — añadir date-range picker al listado `/vacuno/animales`.
-Aplica solo cuando hay estados no-vivos activos (vendidos/muertos). Filtra por la fecha del
-evento de salida. Se puede implementar en cliente con los datos ya cargados, o como parámetro
-de query. No requiere cambios de schema.
+**Pendiente — vista "Altas y bajas del rebaño"** (propuesta del usuario, 2026-12-20): en un periodo
+elegido, entradas (nacidos, por fecha de nacimiento; comprados, por fecha de compra) y salidas (vendidos y
+muertos, por fecha de salida). Resumen arriba (p.ej. "Nacidos 38 · Comprados 2 · Vendidos 31 · Muertos 3
+· Saldo +6") y lista con pocas columnas: fecha, tipo de movimiento, crotal, nombre, sexo, tipo productivo
+y madre en los nacidos (sin estado sanitario ni reproductivo). Construida a partir de los eventos (PARTO,
+ENTRADA por compra, SALIDA), para poder excluir eventos anulados en el futuro. Los animales de la carga
+inicial no tendrán evento de nacimiento ni de compra: tercer tipo de entrada "alta inicial" (ver "CARGA
+INICIAL DE DATOS REALES"). Esfuerzo M. Va junto al censo histórico.
 
-**2. Analítica histórica / censo temporal** (módulo separado futuro) — responde preguntas como
-"¿cuántos vivos había el 01/01/2016?" o "¿cuántos se vendieron en 2024?". Requiere reconstruir
-el estado del sistema en un instante pasado recorriendo `eventos`. No es un filtro sobre
-`animal`; es una query analítica que produce series temporales.
+**Pendiente — analítica histórica / censo temporal** (módulo separado futuro): responder preguntas como
+"¿cuántos vivos había el 01/01/2016?" o "¿cuántos se vendieron en 2024?". Requiere reconstruir el
+estado en un instante pasado recorriendo `eventos` (entradas, nacimientos y salidas): no es un filtro
+sobre `animal`, sino una consulta analítica que produce series temporales (censos en fecha, evolución
+del rebaño, ventas por periodo).
 
-**Diseño propuesto:**
-- Listado (`/vacuno/animales`): date-range simple sobre fecha de evento de salida
-- Módulo analítica (futuro `/vacuno/historico` o dashboard ampliado): censos en fecha,
-  evolución del rebaño, ventas por periodo — todo contra la tabla `eventos`
+Cuando: al diseñar el área de informes/estadísticas.
 
-Cuando: el filtro operacional, cuando el usuario lo solicite. El módulo analítico, al diseñar
-el área de informes/estadísticas.
+---
 
 ## ~~TRANSACCIONALIDAD EN OPERACIONES DE ESCRITURA MULTI-TABLA~~ ✅ RESUELTO EN PRD006
 

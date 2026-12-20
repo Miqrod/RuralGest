@@ -16,6 +16,8 @@ export interface AnimalListItem {
   fecha_nacimiento: ISODate | null
   fecha_nacimiento_estimada: ISODate | null
   estado_vital: EstadoVital
+  // Fecha de venta o muerte: el listado filtra vendidos y muertos por periodo de salida
+  fecha_salida: ISODate | null
   estado_reproductivo: EstadoReproductivo | null
   estado_sanitario: EstadoSanitario
 }
@@ -34,6 +36,7 @@ export async function listarAnimales(): Promise<AnimalListItem[]> {
     fecha_nacimiento:          a.fecha_nacimiento,
     fecha_nacimiento_estimada: a.fecha_nacimiento_estimada,
     estado_vital:              a.estado_vital,
+    fecha_salida:              a.fecha_salida,
     estado_reproductivo:       a.estado_reproductivo,
     estado_sanitario:          a.estado_sanitario,
   }))
