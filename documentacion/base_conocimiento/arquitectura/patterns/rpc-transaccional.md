@@ -172,6 +172,15 @@ GRANT EXECUTE ON FUNCTION registrar_X(...) TO authenticated;
 - Las auxiliares `_resolve_*` no se conceden a nadie: las RPC las ejecutan con los permisos de su propietario.
 - `supabase/tests/permisos_catalogo.test.sql` comprueba todo lo anterior sobre el catálogo completo, incluidas las funciones y tablas futuras.
 
+### Preparación para la anulación
+
+Toda RPC nueva debe nacer preparada para poder anularse en el futuro (`documentacion/base_conocimiento/modelo/anulacion_y_correcciones.md`):
+
+- **Guardar en el evento el estado anterior** de lo que cambia (`metadata_json`), lo necesario para restaurarlo: estado reproductivo, tipo productivo, ubicación, ciclo afectado…
+- **Documentar su nivel de anulabilidad** (simple, compuesta o no anulable) en su flujo y en el catálogo del documento de anulación.
+- **Un evento por animal** en las operaciones masivas, para poder anular cada animal por separado.
+- **Nunca modificar ni borrar eventos:** la aplicación solo puede leerlos. Las correcciones de datos siguen el protocolo de correcciones administrativas.
+
 ---
 
 ## Helpers SQL privados

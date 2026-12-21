@@ -26,6 +26,31 @@ explícito, lo que anularía el DEFAULT si se llegara a usar.
 
 ---
 
+## ANULACIÓN DE OPERACIONES — IMPLEMENTACIÓN
+
+Diseño decidido y preparación aplicada (2026-12-21): `documentacion/base_conocimiento/modelo/anulacion_y_correcciones.md`.
+Pendiente de implementar (§8 del documento): tipo de evento y RPC de anulación por operación
+(empezando por las simples), exclusión de los eventos anulados en las 16 lecturas de eventos, forma de
+marcar un evento anulado, entidad `operacion` para las masivas e interfaz ("Anular", "Deshacer",
+evento anulado en el historial). Las RPC actuales se adaptan una a una (guardar el estado anterior)
+cuando se implemente su anulación.
+
+Cuando: después del módulo financiero y del porcino, o antes si los errores lo hacen necesario
+(decisión del usuario: no bloquear lo funcional por esto).
+
+---
+
+## CORRECCIONES DE ADMINISTRADOR DENTRO DE LA APP (con el PRD de usuarios y permisos)
+
+Vía C de las correcciones administrativas (`anulacion_y_correcciones.md` §6.3): que un usuario con rol de
+administrador pueda corregir desde la interfaz, bajo su responsabilidad, con motivo obligatorio y registro
+de quién y por qué. Requiere roles funcionales. Mientras tanto: editor SQL (vía A) o migración de
+corrección (vía B), con el protocolo del §6.4.
+
+Cuando: con el PRD de usuarios y permisos.
+
+---
+
 ## PROYECTO CLOUD: CREAR UNO NUEVO AL DESPLEGAR (fallo de supautils en la imagen vieja)
 
 En la imagen de Postgres de Supabase `17.6.1.104`, llamar a una función sin permiso de EXECUTE con

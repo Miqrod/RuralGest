@@ -143,6 +143,19 @@ Describe:
 
 ---
 
+## ↩️ Anulación de operaciones y correcciones
+
+Describe:
+- edición de datos, anulación, acción correctora y corrección administrativa
+- cuándo se puede anular una operación (sin hechos posteriores que dependan de ella)
+- catálogo de operaciones por nivel de anulabilidad
+- protocolo y registro de las correcciones administrativas
+- alternativas descartadas
+
+📄 Ver: `anulacion_y_correcciones.md`
+
+---
+
 ## 💰 Modelo financiero
 
 Describe:

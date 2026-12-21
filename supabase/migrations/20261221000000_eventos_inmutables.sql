@@ -1,0 +1,24 @@
+-- =============================================================================
+-- Eventos inmutables también en la base de datos
+--
+-- Regla del modelo (eventos.md › Inmutabilidad): un evento no se edita ni se elimina. Hasta ahora
+-- solo lo garantizaba la aplicación: authenticated conservaba INSERT, UPDATE y DELETE sobre las
+-- tablas de eventos, así que cualquiera con sesión podía alterar el historial llamando directamente
+-- a la API.
+--
+-- A partir de aquí, authenticated solo puede LEER los eventos. Los crean exclusivamente las RPC
+-- (SECURITY DEFINER: se ejecutan como propietario y no se ven afectadas). La aplicación no escribe
+-- en estas tablas directamente (comprobado; registrarEvento.ts no se usa).
+--
+-- NO afecta al administrador: el rol postgres (editor SQL de Supabase, psql, supabase db query) y
+-- service_role conservan todos los permisos. Es la vía para las correcciones administrativas
+-- (documentacion/base_conocimiento/modelo/anulacion_y_correcciones.md, §6).
+--
+-- Preparación para las anulaciones (decisions.md › "Anulación de operaciones y correcciones"): una
+-- operación se anulará registrando un evento nuevo que apunte al original (evento_referencia_id),
+-- nunca modificando ni borrando el original.
+--
+-- No cambia la lógica de ninguna RPC.
+-- =============================================================================
+
+REVOKE INSERT, UPDATE, DELETE ON eventos, evento_animales, evento_parto, evento_lotes FROM authenticated;

@@ -976,3 +976,30 @@ Migración `20261219000001_endurecer_permisos_rpc_y_tablas.sql`; test
   sin modificar ninguna RPC, se aplica también a las futuras y a las inserciones directas, y no se
   puede olvidar. Dentro de `SECURITY DEFINER`, `auth.uid()` sigue siendo el usuario que llama. Sin
   sesión (seed, tests como administrador) queda NULL.
+
+---
+
+## Anulación de operaciones y correcciones (2026-12-21)
+
+Diseño completo en `documentacion/base_conocimiento/modelo/anulacion_y_correcciones.md`. Anulaciones aún
+no implementadas; preparación aplicada.
+
+- **Cuatro mecanismos:** edición de datos (con historial), anulación, acción correctora y corrección
+  administrativa (excepcional, fuera de la app).
+- **Criterio de anulación (decisión del usuario):** una operación se puede anular mientras no haya hechos
+  posteriores que dependan de ella, sobre ese animal o los relacionados. **Sin plazo:** si se puede, se
+  puede aunque hayan pasado días; si no, acción correctora.
+- **Mecanismo:** evento nuevo de anulación con `evento_referencia_id` al original; el original nunca se
+  borra ni se modifica; lo anulado no cuenta en estados, listados, analítica ni validaciones.
+- **Descartadas** (no volver a plantearlas): acciones provisionales, plazo máximo, corregir con la
+  operación inversa (p.ej. salida para corregir una entrada), mecanismo genérico, borrar/modificar
+  eventos desde la app, dar escritura sobre eventos a `authenticated`.
+- **Preparado:** eventos inmutables en BD (`20261221000000_eventos_inmutables.sql`: `authenticated` solo
+  lee `eventos`, `evento_animales`, `evento_parto`, `evento_lotes`); reglas para RPC nuevas (estado
+  anterior en `metadata_json`, nivel de anulabilidad documentado, un evento por animal) en CLAUDE.md
+  §11b y `rpc-transaccional.md`.
+- **Correcciones administrativas:** el administrador (`postgres`, `service_role`) conserva todos los
+  permisos. Vías: A) editor SQL para lo puntual y urgente; B) migración de corrección para lo sistemático
+  o derivado de un fallo de RPC; C) correcciones de administrador en la app, con el PRD de usuarios.
+  Protocolo y registro en el documento de diseño (§6). `eventos.md` corregido: su ejemplo de "salida
+  compensatoria para una entrada errónea" contradecía este diseño.

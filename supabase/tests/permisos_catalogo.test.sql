@@ -10,6 +10,7 @@
 --   · authenticated no tiene TRUNCATE, REFERENCES ni TRIGGER sobre ninguna tabla.
 --   · toda tabla tiene RLS; toda función SECURITY DEFINER tiene search_path fijo.
 --   · toda columna created_by tiene DEFAULT auth.uid().
+--   · los eventos son inmutables: authenticated solo los lee (los crean las RPC).
 --   · los objetos nuevos no heredan permisos para anon (privilegios por defecto).
 --   · la aplicación sigue funcionando: una RPC llamada como usuario autenticado registra la
 --     operación (incluidas las auxiliares internas) y deja created_by = usuario.
@@ -20,7 +21,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(20);
+SELECT plan(22);
 
 -- Funciones del esquema public que anon puede ejecutar a propósito.
 CREATE TEMP TABLE publicas_anon (firma TEXT PRIMARY KEY);
@@ -87,6 +88,17 @@ SELECT is(
    WHERE has_table_privilege('authenticated', oid, 'TRUNCATE,REFERENCES,TRIGGER')),
   NULL,
   'authenticated no tiene TRUNCATE, REFERENCES ni TRIGGER sobre ninguna tabla');
+
+-- Eventos inmutables: authenticated solo puede leerlos; los crean exclusivamente las RPC.
+-- El administrador (postgres) conserva todos los permisos para las correcciones administrativas.
+SELECT is(
+  (SELECT array_agg(relname ORDER BY relname) FROM tablas
+   WHERE relname IN ('eventos', 'evento_animales', 'evento_parto', 'evento_lotes')
+     AND has_table_privilege('authenticated', oid, 'INSERT,UPDATE,DELETE')),
+  NULL,
+  'authenticated no puede crear, modificar ni borrar eventos directamente');
+SELECT ok(has_table_privilege('authenticated', 'public.eventos', 'SELECT'),
+  'authenticated sigue pudiendo leer los eventos');
 
 SELECT is(
   (SELECT array_agg(table_name::TEXT ORDER BY table_name) FROM information_schema.columns

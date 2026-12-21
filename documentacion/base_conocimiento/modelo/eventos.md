@@ -94,18 +94,22 @@ Un evento NO se elimina.
 
 ## Correcciones
 
-Las correcciones se realizan mediante:
+Un error en una operación se corrige con un **hecho nuevo**, nunca editando ni borrando el evento original:
 
 ```txt
-eventos compensatorios
+Operación errónea sin hechos posteriores que dependan de ella
+→ evento de anulación que apunta al original (evento_referencia_id)
+  y restaura el estado anterior
+
+Operación ya consolidada (con hechos posteriores o consecuencias externas)
+→ acción correctora específica
 ```
 
-Ejemplo:
+No se corrige con la operación inversa: una entrada errónea no se corrige con una salida, porque inventaría una venta o una muerte que no ocurrieron.
 
-```txt
-Entrada incorrecta
-→ crear salida compensatoria
-```
+La inmutabilidad está protegida también en la base de datos: la aplicación solo puede leer los eventos; los crean exclusivamente las RPC.
+
+El diseño completo, el catálogo de operaciones y el protocolo de correcciones administrativas están en `anulacion_y_correcciones.md`.
 
 ---
 
