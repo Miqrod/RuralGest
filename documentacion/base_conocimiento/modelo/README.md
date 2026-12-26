@@ -146,9 +146,11 @@ Describe:
 ## ↩️ Anulación de operaciones y correcciones
 
 Describe:
-- edición de datos, anulación, acción correctora y corrección administrativa
-- cuándo se puede anular una operación (sin hechos posteriores que dependan de ella)
-- catálogo de operaciones por nivel de anulabilidad
+- prevención, anulación y corrección (revisiones y acciones correctoras); corrección administrativa como último recurso
+- la regla del último hecho: qué se puede corregir o anular por la vía ordinaria
+- revisiones inmutables, anulación como registro y lectura de los eventos vigentes
+- modelo de datos de los eventos y ejemplo de referencia del parto
+- catálogo de operaciones y plan por pasos
 - protocolo y registro de las correcciones administrativas
 - alternativas descartadas
 

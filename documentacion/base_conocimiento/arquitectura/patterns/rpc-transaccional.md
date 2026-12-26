@@ -174,11 +174,12 @@ GRANT EXECUTE ON FUNCTION registrar_X(...) TO authenticated;
 
 ### Preparación para la anulación
 
-Toda RPC nueva debe nacer preparada para poder anularse en el futuro (`documentacion/base_conocimiento/modelo/anulacion_y_correcciones.md`):
+Toda RPC nueva debe nacer preparada para poder anularse y corregirse en el futuro (`documentacion/base_conocimiento/modelo/anulacion_y_correcciones.md` §7):
 
-- **Guardar en el evento el estado anterior** de lo que cambia (`metadata_json`), lo necesario para restaurarlo: estado reproductivo, tipo productivo, ubicación, ciclo afectado…
-- **Documentar su nivel de anulabilidad** (simple, compuesta o no anulable) en su flujo y en el catálogo del documento de anulación.
-- **Un evento por animal** en las operaciones masivas, para poder anular cada animal por separado.
+- **Guardar en el evento el estado anterior** de lo que cambia, en la clave `estado_anterior` de `metadata_json`, separado de los parámetros de la operación: lo necesario para restaurarlo (estado reproductivo, tipo productivo, ubicación, ciclo afectado…). Un test pgTAP comprueba que lo guarda.
+- **Documentar en su flujo** si se puede anular, qué habría que restaurar, qué parámetros se pueden corregir y qué acciones correctoras podría necesitar, y añadirla al catálogo del documento de anulación.
+- **Un evento por animal** en las operaciones masivas, para poder anular o corregir cada animal por separado.
+- **Ubicar cada parámetro según la regla del modelo de datos:** en columna o tabla específica si es una FK, se usa en validaciones o analítica o tiene invariantes; si es descriptivo, en `metadata_json` con sus claves documentadas.
 - **Nunca modificar ni borrar eventos:** la aplicación solo puede leerlos. Las correcciones de datos siguen el protocolo de correcciones administrativas.
 
 ---

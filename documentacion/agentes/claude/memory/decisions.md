@@ -979,25 +979,57 @@ Migración `20261219000001_endurecer_permisos_rpc_y_tablas.sql`; test
 
 ---
 
-## Anulación de operaciones y correcciones (2026-12-21)
+## Anulación de operaciones y correcciones (2026-12-21, revisada 2026-12-26)
 
-Diseño completo en `documentacion/base_conocimiento/modelo/anulacion_y_correcciones.md`. Anulaciones aún
-no implementadas; preparación aplicada.
+Diseño completo en `documentacion/base_conocimiento/modelo/anulacion_y_correcciones.md`. Anulaciones y
+correcciones aún no implementadas; preparación aplicada.
 
-- **Cuatro mecanismos:** edición de datos (con historial), anulación, acción correctora y corrección
-  administrativa (excepcional, fuera de la app).
-- **Criterio de anulación (decisión del usuario):** una operación se puede anular mientras no haya hechos
-  posteriores que dependan de ella, sobre ese animal o los relacionados. **Sin plazo:** si se puede, se
-  puede aunque hayan pasado días; si no, acción correctora.
-- **Mecanismo:** evento nuevo de anulación con `evento_referencia_id` al original; el original nunca se
-  borra ni se modifica; lo anulado no cuenta en estados, listados, analítica ni validaciones.
+**Revisión del 2026-12-26** (tras varias rondas de discusión, por decisión del usuario): el diseño se
+acotó para evitar la sobreingeniería. Sustituye a lo decidido el 2026-12-21 en el mecanismo de
+anulación y en el criterio de anulabilidad.
+
+- **Filosofía:** ni todo por la vía administrativa ni un motor que lo corrija todo. El usuario corrige
+  los **errores próximos** con operaciones simples que no repercuten en otros eventos; el resto,
+  corrección administrativa quirúrgica. Base común y después **cada caso a medida**, uno a uno.
+- **Tres pilares:** prevención (flujos claros, resumen de confirmación, "Deshacer" inmediato),
+  anulación (el hecho no ocurrió) y corrección (el hecho ocurrió: revisión de datos o acción
+  correctora). La corrección administrativa es el último recurso.
+- **Regla del último hecho:** solo se anula o corrige un evento si es el último hecho vigente de todo lo
+  que tocó (animales, ciclo, lote y lo que creó). **Estricta al principio**; excepciones declaradas una a
+  una (candidata: un cambio de ubicación posterior no bloquea el parto). Sin plazo.
+- **Inmutabilidad precisada:** lo registrado no se sobrescribe ni se elimina; la identidad y naturaleza
+  del evento no cambian; las correcciones se añaden. Única excepción: al anular un evento que creó
+  animales (parto, compra), se **eliminan** esos animales y sus participaciones, con su foto en el
+  registro de anulación (marcarlos como "anulado" obligaría a filtrarlos en todas las consultas de
+  animales).
+- **Anulación = registro, no evento:** `evento_anulacion` (PK `evento_id`, motivo, datos, autor).
+  Definitiva: no hay anulaciones de anulaciones ni reactivación; si fue un error, se registra un evento
+  nuevo. `evento_referencia_id` queda sin uso para esto.
+- **Corrección de datos = revisiones inmutables** (alternativa B): la fila original es la revisión 1;
+  `evento_revision` guarda las siguientes como foto completa de los parámetros corregibles; vigente = la
+  de mayor número. Lista **explícita** de parámetros corregibles por tipo (no crea/elimina/reasigna
+  entidades, efecto calculable, coherente, atómico).
+- **Parto en vacuno:** madre equivocada → anular; faltan crías → acción correctora que las añade; sobran
+  → acción correctora que elimina las concretas elegidas. No anular y registrar de nuevo (perdería lo
+  asignado a las crías correctas). Porcino: ajuste de cantidad de lote.
+- **Modelo de datos de los eventos:** hecho (`eventos`), participantes (`evento_animales`/`evento_lotes`),
+  parámetros (tabla específica si es FK, se valida/agrega o tiene invariantes; si no, `metadata_json`
+  documentado) y consecuencias (proyecciones). `evento_parto` es la fuente canónica del parto.
+- **Lectura:** vista `eventos_vigentes` (sin anulados, con la última revisión) para todas las reglas;
+  el historial lee las tablas originales; test que detecta lecturas directas. Pendiente de prueba
+  técnica con PostgREST.
+- **Sin triggers:** permisos, escrituras solo por RPC y test del catálogo que detecta `UPDATE`/`DELETE`
+  sobre eventos, revisiones y anulaciones.
+- **Plan:** base → prueba PostgREST → infraestructura común → primer caso (cubrición) → caso a caso.
 - **Descartadas** (no volver a plantearlas): acciones provisionales, plazo máximo, corregir con la
-  operación inversa (p.ej. salida para corregir una entrada), mecanismo genérico, borrar/modificar
-  eventos desde la app, dar escritura sobre eventos a `authenticated`.
+  operación inversa (p.ej. salida para corregir una entrada), mecanismo o motor genérico, todo por vía
+  administrativa, anulación como evento, anulaciones de anulaciones, sustitución, evento rectificativo
+  para todo, editar la fila con tabla de auditoría, llevar todos los parámetros a revisiones, columna
+  "vigente", marcar animales como anulados, triggers, dar escritura sobre eventos a `authenticated`.
 - **Preparado:** eventos inmutables en BD (`20261221000000_eventos_inmutables.sql`: `authenticated` solo
-  lee `eventos`, `evento_animales`, `evento_parto`, `evento_lotes`); reglas para RPC nuevas (estado
-  anterior en `metadata_json`, nivel de anulabilidad documentado, un evento por animal) en CLAUDE.md
-  §11b y `rpc-transaccional.md`.
+  lee `eventos`, `evento_animales`, `evento_parto`, `evento_lotes`); reglas para RPC nuevas
+  (`estado_anterior` en `metadata_json`, anulabilidad y parámetros corregibles documentados, un evento
+  por animal, regla del modelo de datos) en CLAUDE.md §11b y `rpc-transaccional.md`.
 - **Correcciones administrativas:** el administrador (`postgres`, `service_role`) conserva todos los
   permisos. Vías: A) editor SQL para lo puntual y urgente; B) migración de corrección para lo sistemático
   o derivado de un fallo de RPC; C) correcciones de administrador en la app, con el PRD de usuarios.

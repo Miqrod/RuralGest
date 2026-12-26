@@ -375,11 +375,13 @@ to verify that it applies cleanly and that previously verified behaviour still h
   The 14 RPCs hardened in `20261219000001` got it via `ALTER FUNCTION`, so their latest
   `CREATE OR REPLACE` migration does not show it.
 - Never write `created_by` by hand: it has `DEFAULT auth.uid()`.
-- **Prepare every new RPC for future annulment** (`documentacion/base_conocimiento/modelo/anulacion_y_correcciones.md` §7):
-  store in its event's `metadata_json` the previous state of what it changes; document its annulment
-  level (simple / compound / not annullable) in its flow and in the catalogue (§5); in bulk
-  operations, one event per animal. Events are never updated or deleted (`authenticated` can only
-  read them); data fixes follow the administrative protocol (§6).
+- **Prepare every new RPC for future annulment and correction** (`documentacion/base_conocimiento/modelo/anulacion_y_correcciones.md` §7):
+  store in its event's `metadata_json`, under the key `estado_anterior`, the previous state of what it
+  changes; document in its flow whether it can be annulled, what must be restored, which parameters are
+  correctable and which corrective actions it may need, and add it to the catalogue (§12); in bulk
+  operations, one event per animal; place each parameter by the event data-model rule (§9). Events are
+  never updated or deleted (`authenticated` can only read them); data fixes follow the administrative
+  protocol (§6).
 - `supabase/tests/permisos_catalogo.test.sql` enforces all of this. See
   `documentacion/base_conocimiento/arquitectura/patterns/rpc-transaccional.md`.
 

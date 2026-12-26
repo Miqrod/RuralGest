@@ -26,17 +26,47 @@ explícito, lo que anularía el DEFAULT si se llegara a usar.
 
 ---
 
-## ANULACIÓN DE OPERACIONES — IMPLEMENTACIÓN
+## ANULACIÓN Y CORRECCIÓN DE EVENTOS — IMPLEMENTACIÓN
 
-Diseño decidido y preparación aplicada (2026-12-21): `documentacion/base_conocimiento/modelo/anulacion_y_correcciones.md`.
-Pendiente de implementar (§8 del documento): tipo de evento y RPC de anulación por operación
-(empezando por las simples), exclusión de los eventos anulados en las 16 lecturas de eventos, forma de
-marcar un evento anulado, entidad `operacion` para las masivas e interfaz ("Anular", "Deshacer",
-evento anulado en el historial). Las RPC actuales se adaptan una a una (guardar el estado anterior)
-cuando se implemente su anulación.
+Base decidida (2026-12-21, revisada 2026-12-26): `documentacion/base_conocimiento/modelo/anulacion_y_correcciones.md`.
+Plan por pasos (§13 del documento):
+1. ~~Sentar la base~~ ✅ (documento de diseño).
+2. Prueba técnica de PostgREST con la vista `eventos_vigentes` (relaciones incrustadas con sugerencia de
+   FK, filtros, orden, paginación y permisos), sin migración.
+3. Infraestructura común: `evento_anulacion`, `evento_revision`, vista, migración de las ~20 lecturas
+   de eventos (app y RPC) y tests (lecturas directas, permisos, sin `UPDATE`/`DELETE`).
+4. Primer caso: cubrición (anulación, correcciones de datos y "Deshacer" inmediato).
+5. Cada caso siguiente uno a uno, guiado por los errores del registro administrativo.
+
+Pendiente de decidir al llegar a cada caso: excepciones a la regla del último hecho, entidad
+`operacion` para agrupar los eventos de una operación, interfaz ("Anular", "Corregir", "Deshacer",
+marcas en el historial). Las RPC actuales se adaptan una a una (guardar `estado_anterior`) cuando se
+implemente su caso.
 
 Cuando: después del módulo financiero y del porcino, o antes si los errores lo hacen necesario
 (decisión del usuario: no bloquear lo funcional por esto).
+
+---
+
+## PREVENCIÓN DE ERRORES EN LOS FLUJOS
+
+Primer pilar del diseño de correcciones (`anulacion_y_correcciones.md` §2.1): resumen de confirmación
+antes de guardar las operaciones con más consecuencias (parto, salida, destete…), con qué se va a
+registrar y qué va a cambiar. El "Deshacer" inmediato llega con la anulación (§4.6).
+
+Cuando: a decidir; independiente de la implementación de las anulaciones.
+
+---
+
+## LIMPIEZAS DEL MODELO DE DATOS DE LOS EVENTOS
+
+Detectadas al aplicar la regla del modelo de datos (`anulacion_y_correcciones.md` §9):
+- Los datos del parto están duplicados en `evento_parto` (fuente canónica) y en
+  `eventos.metadata_json`. Eliminar la copia y pasar sus lectores a `evento_parto`.
+- `macho_id` (cubrición) y `padre_id` (confirmación) son FK guardadas en JSON: deberían ser
+  participantes (`evento_animales` con un rol para el macho, que hoy no existe).
+
+Cuando: al implementar la corrección del parto y de la cubrición/confirmación, respectivamente.
 
 ---
 

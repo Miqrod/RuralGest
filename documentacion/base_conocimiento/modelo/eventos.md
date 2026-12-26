@@ -86,24 +86,37 @@ erDiagram
 ## Regla crítica
 
 ```txt
-Un evento NO se edita.
+Lo registrado de un evento NO se sobrescribe.
 Un evento NO se elimina.
+La identidad y la naturaleza de un evento NO cambian.
 ```
+
+Los errores se corrigen **añadiendo** información, nunca sobrescribiendo lo registrado. Lo vigente de un evento es su registro original más su última revisión, siempre que no esté anulado.
 
 ---
 
 ## Correcciones
 
-Un error en una operación se corrige con un **hecho nuevo**, nunca editando ni borrando el evento original:
+Solo se corrige o anula, por la vía ordinaria, **el último hecho** de todo lo que tocó el evento (sus animales, su ciclo, su lote y lo que creó). Si hay hechos posteriores, la corrección pasa a ser administrativa.
 
 ```txt
-Operación errónea sin hechos posteriores que dependan de ella
-→ evento de anulación que apunta al original (evento_referencia_id)
-  y restaura el estado anterior
+El hecho ocurrió; un parámetro es erróneo
+→ revisión inmutable del mismo evento (evento_revision)
 
-Operación ya consolidada (con hechos posteriores o consecuencias externas)
-→ acción correctora específica
+El hecho no ocurrió
+→ registro de anulación vinculado al evento (evento_anulacion), definitivo,
+  que restaura el estado anterior
+
+El hecho ocurrió; corregirlo tiene consecuencias propias
+→ acción correctora específica de ese caso
+
+Ningún mecanismo ordinario es seguro
+→ corrección administrativa
 ```
+
+Ni las revisiones ni las anulaciones son eventos ganaderos: no aparecen como operaciones en el historial ni cuentan en las estadísticas.
+
+**Única excepción a "un evento no se elimina":** al anular un evento que creó animales (un parto, una compra), se eliminan esos animales y sus participaciones en los eventos, con constancia en el registro de anulación.
 
 No se corrige con la operación inversa: una entrada errónea no se corrige con una salida, porque inventaría una venta o una muerte que no ocurrieron.
 
