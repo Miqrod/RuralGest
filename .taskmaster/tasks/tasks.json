@@ -1575,8 +1575,9 @@
           "301",
           "302"
         ],
-        "status": "pending",
-        "subtasks": []
+        "status": "done",
+        "subtasks": [],
+        "updatedAt": "2026-12-27T20:19:06.708Z"
       },
       {
         "id": "304",
@@ -1666,9 +1667,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-12-27T10:51:27.424Z",
+      "lastModified": "2026-12-27T20:19:06.708Z",
       "taskCount": 123,
-      "completedCount": 73,
+      "completedCount": 74,
       "tags": [
         "master"
       ]
