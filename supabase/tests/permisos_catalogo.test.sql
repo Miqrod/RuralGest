@@ -12,6 +12,8 @@
 --   · toda columna created_by tiene DEFAULT auth.uid().
 --   · los eventos son inmutables: authenticated solo los lee (los crean las RPC).
 --   · el histórico de modificaciones del animal (PRD016) también: solo lo escribe la RPC.
+--   · animal solo se escribe mediante RPC: authenticated solo lo lee, y toda función que escribe
+--     en animal es SECURITY DEFINER (si no, fallaría en la app aunque pase aquí como postgres).
 --   · los objetos nuevos no heredan permisos para anon (privilegios por defecto).
 --   · la aplicación sigue funcionando: una RPC llamada como usuario autenticado registra la
 --     operación (incluidas las auxiliares internas) y deja created_by = usuario.
@@ -22,7 +24,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(24);
+SELECT plan(27);
 
 -- Funciones del esquema public que anon puede ejecutar a propósito.
 CREATE TEMP TABLE publicas_anon (firma TEXT PRIMARY KEY);
@@ -112,6 +114,23 @@ SELECT is(
 SELECT ok(has_table_privilege('authenticated', 'public.animal_modificacion', 'SELECT')
       AND has_table_privilege('authenticated', 'public.animal_modificacion_campo', 'SELECT'),
   'authenticated puede leer el histórico de modificaciones del animal');
+
+-- animal: solo lectura para authenticated; escriben las RPC (PRD016 §7.5).
+SELECT ok(NOT has_table_privilege('authenticated', 'public.animal', 'INSERT')
+      AND NOT has_table_privilege('authenticated', 'public.animal', 'UPDATE')
+      AND NOT has_table_privilege('authenticated', 'public.animal', 'DELETE'),
+  'authenticated no puede crear, modificar ni borrar animales directamente');
+SELECT ok(has_table_privilege('authenticated', 'public.animal', 'SELECT'),
+  'authenticated sigue pudiendo leer los animales');
+-- Una función SECURITY INVOKER que escribiera en animal pasaría los tests (se ejecutan como
+-- postgres) pero fallaría en la aplicación por falta de permisos.
+SELECT is(
+  (SELECT array_agg(p.proname::TEXT ORDER BY p.proname)
+   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public' AND NOT p.prosecdef
+     AND p.prosrc ~* '(insert\s+into|update|delete\s+from)\s+(public\.)?animal\M'),
+  NULL,
+  'toda función que escribe en animal es SECURITY DEFINER');
 
 SELECT is(
   (SELECT array_agg(table_name::TEXT ORDER BY table_name) FROM information_schema.columns
