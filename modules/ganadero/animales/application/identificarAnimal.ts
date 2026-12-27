@@ -1,5 +1,6 @@
 import { getAnimalById } from '../infrastructure/repository'
 import { buildIdentificationStatus, isValidCrotalFormat, normalizeCrotal } from '../domain/IdentificationRules'
+import { construirEdicion, proponerMotivo, type DatosEditables } from '../domain/EdicionDatosRules'
 import type { AnimalIdentificationStatus } from '../domain/IdentificationRules'
 import { createServerClient } from '../../../shared/db'
 import type { UUID } from '../../../shared/types'
@@ -14,10 +15,6 @@ export interface IdentificarAnimalInput {
   // fecha_nacimiento NO se expone: la establece el sistema al registrar el parto
   // y no debe modificarse manualmente para evitar inconsistencias con el evento origen
 }
-
-// Motivo con el que la identificación queda en el histórico de modificaciones.
-// (La tarea 300 lo sustituirá por la propuesta determinista común a la edición de datos.)
-const MOTIVO_IDENTIFICACION = 'Identificación del animal'
 
 // Actualiza los datos de identificación de una cría y recalcula su estado.
 // Solo aplica a animales nacidos de un parto registrado (estado_identificacion !== null).
@@ -43,6 +40,23 @@ export async function identificarAnimal(
     throw new Error('Formato de crotal inválido. Usa 2 letras de país + 12 dígitos (ej. ES123456789012)')
   }
 
+  // Motivo del histórico: la misma propuesta determinista que la edición de datos.
+  // Completar un crotal o sexo vacíos → "Identificación del animal"; cambiar uno ya
+  // informado → corrección. DrawerIdentificacion no tiene campo de motivo.
+  const actual: DatosEditables = {
+    nombre: animal.nombre, num_hierro: animal.num_hierro, crotal: animal.crotal,
+    raza_id: animal.raza_id, sexo: animal.sexo,
+    fecha_nacimiento: animal.fecha_nacimiento ?? animal.fecha_nacimiento_estimada,
+    fecha_es_estimada: animal.fecha_nacimiento === null,
+  }
+  const { cambios } = construirEdicion(actual, {
+    ...actual,
+    ...(input.crotal     !== undefined && { crotal:     input.crotal }),
+    ...(input.sexo       !== undefined && { sexo:       input.sexo }),
+    ...(input.num_hierro !== undefined && { num_hierro: input.num_hierro }),
+    ...(input.nombre     !== undefined && { nombre:     input.nombre }),
+  })
+
   const supabase = await createServerClient()
   const { data: estado, error } = await supabase.rpc('editar_datos_animal', {
     p_animal_id:  input.animal_id,
@@ -50,7 +64,7 @@ export async function identificarAnimal(
     p_sexo:       input.sexo,
     p_num_hierro: input.num_hierro,
     p_nombre:     input.nombre,
-    p_motivo:     MOTIVO_IDENTIFICACION,
+    p_motivo:     proponerMotivo(cambios) ?? undefined,
   })
   // La RPC devuelve mensajes ya comprensibles (formato 22023, crotal duplicado 23505,
   // bloqueo por dependencia P0001): se propagan tal cual.

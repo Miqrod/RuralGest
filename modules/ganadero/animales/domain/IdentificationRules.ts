@@ -20,10 +20,12 @@ type AnimalIdentificationInput = Pick<Animal, 'crotal' | 'sexo'>
 // Ejemplo España: ES001234561001. Coincide con el estándar SITRAN y el placeholder del formulario.
 export const CROTAL_REGEX = /^[A-Z]{2}\d{12}$/
 
-// Normaliza el crotal antes de validar: elimina espacios y convierte a mayúsculas.
+// Normaliza el crotal antes de validar: elimina todos los espacios (también los intermedios,
+// p. ej. "ES 0012 3456 7890") y convierte a mayúsculas. Es la misma normalización que aplica la
+// RPC editar_datos_animal, para que la interfaz valide lo mismo que se guardará.
 // Usar en el onChange del input para que el usuario no deba escribir en mayúsculas.
 export function normalizeCrotal(value: string): string {
-  return value.trim().toUpperCase()
+  return value.replace(/\s/g, '').toUpperCase()
 }
 
 // Devuelve true si el crotal tiene el formato correcto. El campo es opcional:
