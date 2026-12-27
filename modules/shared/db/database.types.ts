@@ -1330,6 +1330,20 @@ export type Database = {
         Args: { p_animal_id: string; p_nuevo_tipo_productivo_id: string }
         Returns: undefined
       }
+      editar_datos_animal: {
+        Args: {
+          p_animal_id: string
+          p_crotal?: string
+          p_fecha_nacimiento?: string
+          p_fecha_nacimiento_es_estimada?: boolean
+          p_motivo?: string
+          p_nombre?: string
+          p_num_hierro?: string
+          p_raza_id?: string
+          p_sexo?: Database['public']['Enums']['sexo_enum']
+        }
+        Returns: Database['public']['Enums']['estado_identificacion_enum']
+      }
       nombre_explotacion: { Args: Record<PropertyKey, never>; Returns: string }
       registrar_aborto: {
         Args: { p_animal_id: string; p_fecha: string; p_observaciones?: string }

@@ -1487,8 +1487,9 @@
         "dependencies": [
           "296"
         ],
-        "status": "pending",
-        "subtasks": []
+        "status": "done",
+        "subtasks": [],
+        "updatedAt": "2026-12-27T09:40:04.110Z"
       },
       {
         "id": "298",
@@ -1660,9 +1661,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-12-27T09:11:13.188Z",
+      "lastModified": "2026-12-27T09:40:04.111Z",
       "taskCount": 123,
-      "completedCount": 67,
+      "completedCount": 68,
       "tags": [
         "master"
       ]
