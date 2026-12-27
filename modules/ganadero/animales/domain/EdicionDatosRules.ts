@@ -147,6 +147,24 @@ export interface DatosEditables {
   fecha_es_estimada:       boolean
 }
 
+// Datos editables a partir del animal guardado: la fecha de nacimiento es un único valor con su
+// tipo (real o estimada), aunque en la base de datos ocupe una de dos columnas.
+export function datosEditablesDe(animal: {
+  nombre: string | null; num_hierro: string | null; crotal: string | null
+  raza_id: string | null; sexo: Sexo
+  fecha_nacimiento: string | null; fecha_nacimiento_estimada: string | null
+}): DatosEditables {
+  return {
+    nombre:            animal.nombre,
+    num_hierro:        animal.num_hierro,
+    crotal:            animal.crotal,
+    raza_id:           animal.raza_id,
+    sexo:              animal.sexo,
+    fecha_nacimiento:  animal.fecha_nacimiento ?? animal.fecha_nacimiento_estimada,
+    fecha_es_estimada: animal.fecha_nacimiento === null && animal.fecha_nacimiento_estimada !== null,
+  }
+}
+
 export interface ParametrosEdicion {
   p_nombre?:                       string
   p_num_hierro?:                   string

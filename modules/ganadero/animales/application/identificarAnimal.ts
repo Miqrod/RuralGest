@@ -1,6 +1,6 @@
 import { getAnimalById } from '../infrastructure/repository'
 import { buildIdentificationStatus, isValidCrotalFormat, normalizeCrotal } from '../domain/IdentificationRules'
-import { construirEdicion, proponerMotivo, type DatosEditables } from '../domain/EdicionDatosRules'
+import { construirEdicion, datosEditablesDe, proponerMotivo } from '../domain/EdicionDatosRules'
 import type { AnimalIdentificationStatus } from '../domain/IdentificationRules'
 import { createServerClient } from '../../../shared/db'
 import type { UUID } from '../../../shared/types'
@@ -43,12 +43,7 @@ export async function identificarAnimal(
   // Motivo del histórico: la misma propuesta determinista que la edición de datos.
   // Completar un crotal o sexo vacíos → "Identificación del animal"; cambiar uno ya
   // informado → corrección. DrawerIdentificacion no tiene campo de motivo.
-  const actual: DatosEditables = {
-    nombre: animal.nombre, num_hierro: animal.num_hierro, crotal: animal.crotal,
-    raza_id: animal.raza_id, sexo: animal.sexo,
-    fecha_nacimiento: animal.fecha_nacimiento ?? animal.fecha_nacimiento_estimada,
-    fecha_es_estimada: animal.fecha_nacimiento === null,
-  }
+  const actual = datosEditablesDe(animal)
   const { cambios } = construirEdicion(actual, {
     ...actual,
     ...(input.crotal     !== undefined && { crotal:     input.crotal }),

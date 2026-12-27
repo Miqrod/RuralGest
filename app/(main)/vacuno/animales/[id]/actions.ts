@@ -6,6 +6,8 @@ import { registrarMuerteAnimal } from '@/modules/ganadero/animales/application/a
 import { registrarCubricion } from '@/modules/ganadero/reproductivo/application/actions/registrarCubricion'
 import { confirmarGestacion } from '@/modules/ganadero/reproductivo/application/actions/confirmarGestacion'
 import { identificarAnimal } from '@/modules/ganadero/animales/application/identificarAnimal'
+import { editarDatosAnimal, ErrorEdicionDatos, type EditarDatosAnimalResult, type TipoErrorEdicion } from '@/modules/ganadero/animales/application/actions/editarDatosAnimal'
+import type { DatosEditables } from '@/modules/ganadero/animales/domain/EdicionDatosRules'
 import { registrarParto } from '@/modules/ganadero/reproductivo/application/actions/registrarParto'
 import { registrarDesteteCrias } from '@/modules/ganadero/reproductivo/application/actions/registrarDestete'
 import { registrarAborto } from '@/modules/ganadero/reproductivo/application/actions/registrarAborto'
@@ -87,6 +89,26 @@ export async function submitIdentificarAnimal(
   } catch (err) {
     console.error('[submitIdentificarAnimal]', err)
     return { error: extractMessage(err, 'Error al identificar el animal') }
+  }
+}
+
+// Edición de datos generales (PRD016). Devuelve el tipo de error para que el formulario
+// distinga formato, crotal duplicado y bloqueo por dependencia.
+export async function submitEditarDatosAnimal(
+  animalId: string,
+  formulario: DatosEditables,
+  motivo: string | null,
+): Promise<{ result: EditarDatosAnimalResult } | { error: string; tipo: TipoErrorEdicion | null }> {
+  try {
+    const result = await editarDatosAnimal({ animal_id: animalId, formulario, motivo })
+    revalidatePath(`/vacuno/animales/${animalId}`)
+    return { result }
+  } catch (err) {
+    console.error('[submitEditarDatosAnimal]', err)
+    return {
+      error: extractMessage(err, 'Error al guardar los datos del animal'),
+      tipo:  err instanceof ErrorEdicionDatos ? err.tipo : null,
+    }
   }
 }
 
