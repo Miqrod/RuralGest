@@ -6,6 +6,7 @@ import type { UUID } from '../../../../shared/types'
 export interface ContextoEdicionAnimal {
   contexto: ContextoEdicion   // para evaluarEdicionDatos: qué se puede editar y por qué no
   datos:    DatosEditables    // valores actuales con los que se rellena el formulario
+  razaActual: { id: UUID; nombre: string } | null   // puede estar desactivada: se muestra igual
 }
 
 // Carga lo que necesita el formulario de edición de datos (PRD016): los valores actuales y las
@@ -49,5 +50,6 @@ export async function getContextoEdicion(animalId: UUID): Promise<ContextoEdicio
       confirmacionesComoPadre: confirmaciones.count ?? 0,
     },
     datos: datosEditablesDe(animal),
+    razaActual: animal.raza_id && animal.raza_nombre ? { id: animal.raza_id, nombre: animal.raza_nombre } : null,
   }
 }
