@@ -9,6 +9,7 @@ import {
 } from '@/modules/ganadero/animales/domain/EdicionDatosRules'
 import { normalizeCrotal, isValidCrotalFormat } from '@/modules/ganadero/animales/domain/IdentificationRules'
 import { datosMinimosFaltantes } from '@/modules/ganadero/animales/domain/rules'
+import { presentarModificaciones, razasReferenciadas } from '@/modules/ganadero/animales/domain/historicoModificaciones'
 
 // =============================================================================
 // EVAL: Edición de los datos generales del animal (PRD016)
@@ -19,6 +20,7 @@ import { datosMinimosFaltantes } from '@/modules/ganadero/animales/domain/rules'
 //   3. Propuesta de motivo determinista.
 //   4. Normalización del crotal (la misma que la RPC).
 //   5. Datos mínimos por tipo productivo consolidado (vacuno).
+//   6. Presentación del histórico de modificaciones.
 // =============================================================================
 
 // Animal sin ninguna dependencia: el caso base.
@@ -207,5 +209,42 @@ describe('EVAL: Datos mínimos por tipo productivo (vacuno)', () => {
 
   it('porcino: sin exigencias de crotal ni raza (pendiente de definir)', () => {
     expect(datosMinimosFaltantes({ ...animal, especie: 'porcino' }, 'Reproductora')).toEqual([])
+  })
+})
+
+describe('EVAL: Histórico de modificaciones — presentación', () => {
+  const razas = new Map([['r1', 'Morucha'], ['r2', 'Cruzada']])
+  const mod = (campos: Array<[string, string | null, string | null]>) => ({
+    id: 'm1', created_at: '2026-12-27T10:00:00+00:00', motivo: 'Corrección de datos del animal',
+    campos: campos.map(([campo, valor_anterior, valor_nuevo]) => ({ campo, valor_anterior, valor_nuevo })),
+  })
+
+  it('una edición de varios campos es una sola modificación con todos sus cambios', () => {
+    const [m] = presentarModificaciones([mod([['sexo', 'macho', 'hembra'], ['raza_id', 'r1', 'r2'], ['crotal', null, 'ES000000000001']])], razas)
+    expect(m.motivo).toBe('Corrección de datos del animal')
+    expect(m.cambios).toEqual([
+      { etiqueta: 'Crotal', anterior: null, nuevo: 'ES000000000001' },
+      { etiqueta: 'Sexo',   anterior: 'Macho', nuevo: 'Hembra' },
+      { etiqueta: 'Raza',   anterior: 'Morucha', nuevo: 'Cruzada' },
+    ])
+  })
+
+  it('fecha estimada → real (dos filas) se muestra como un único cambio', () => {
+    const [m] = presentarModificaciones([mod([
+      ['fecha_nacimiento_estimada', '2024-03-01', null],
+      ['fecha_nacimiento', null, '2024-03-01'],
+    ])], razas)
+    expect(m.cambios).toEqual([
+      { etiqueta: 'Fecha de nacimiento', anterior: '01/03/2024 (estimada)', nuevo: '01/03/2024 (real)' },
+    ])
+  })
+
+  it('una raza que ya no existe en el catálogo no rompe la presentación', () => {
+    const [m] = presentarModificaciones([mod([['raza_id', null, 'r9']])], razas)
+    expect(m.cambios[0].nuevo).toBe('Raza desconocida')
+  })
+
+  it('razasReferenciadas recoge las razas anteriores y nuevas, sin repetir', () => {
+    expect(razasReferenciadas([mod([['raza_id', 'r1', 'r2']]), mod([['raza_id', 'r2', 'r1']])]).sort()).toEqual(['r1', 'r2'])
   })
 })
