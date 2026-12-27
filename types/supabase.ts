@@ -229,6 +229,69 @@ export type Database = {
           },
         ]
       }
+      animal_modificacion: {
+        Row: {
+          animal_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          motivo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          animal_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          motivo?: string | null
+        }
+        Update: {
+          animal_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          motivo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'animal_modificacion_animal_id_fkey'
+            columns: ['animal_id']
+            isOneToOne: false
+            referencedRelation: 'animal'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      animal_modificacion_campo: {
+        Row: {
+          campo: string
+          modificacion_id: string
+          valor_anterior: string | null
+          valor_nuevo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campo: string
+          modificacion_id: string
+          valor_anterior?: string | null
+          valor_nuevo?: string | null
+        }
+        Update: {
+          campo?: string
+          modificacion_id?: string
+          valor_anterior?: string | null
+          valor_nuevo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'animal_modificacion_campo_modificacion_id_fkey'
+            columns: ['modificacion_id']
+            isOneToOne: false
+            referencedRelation: 'animal_modificacion'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       categoria_financiera: {
         Row: {
           activo: boolean

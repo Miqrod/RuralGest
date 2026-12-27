@@ -1466,148 +1466,149 @@
         "subtasks": []
       },
       {
-        "id": 296,
+        "id": "296",
         "title": "Crear tablas del histórico de modificaciones de animales",
         "description": "Implementar las tablas `animal_modificacion` y `animal_modificacion_campo` para registrar el histórico de cambios en los datos de los animales, con estructura de cabecera y detalle.",
         "details": "Crear migración SQL que defina:\n1. Tabla `animal_modificacion` con columnas: id (UUID), animal_id (FK), motivo (TEXT nullable), created_at (DEFAULT now()), created_by (DEFAULT auth.uid())\n2. Tabla `animal_modificacion_campo` con columnas: modificacion_id (FK), campo (VARCHAR con CHECK sobre lista permitida), valor_anterior (TEXT), valor_nuevo (TEXT), UNIQUE(modificacion_id, campo)\n3. Índice en animal_modificacion por (animal_id, created_at DESC)\n4. RLS habilitado: authenticated solo lectura, nadie puede modificar ni borrar\n5. Validar que el campo está en la lista permitida: nombre, num_hierro, crotal, raza_id, sexo, fecha_nacimiento, fecha_nacimiento_estimada",
         "testStrategy": "pgTAP: verificar estructura de tablas, tipos de datos, constraints, índices y RLS. Comprobar que se pueden insertar registros desde la RPC y que authenticated solo puede leer. Verificar que intentos de UPDATE o DELETE son rechazados.",
         "priority": "high",
         "dependencies": [],
-        "status": "pending",
-        "subtasks": []
+        "status": "done",
+        "subtasks": [],
+        "updatedAt": "2026-12-27T09:11:13.188Z"
       },
       {
-        "id": 297,
+        "id": "297",
         "title": "Implementar RPC `editar_datos_animal` con validaciones de dominio",
         "description": "Crear la RPC principal que permite editar datos generales del animal (nombre, hierro, crotal, raza, sexo, fecha de nacimiento) con validaciones de dependencias reproductivas y registro automático en el histórico.",
         "details": "Implementar RPC `editar_datos_animal(p_animal_id UUID, p_nombre TEXT, p_num_hierro TEXT, p_crotal TEXT, p_raza_id UUID, p_sexo sexo_enum, p_fecha_nacimiento DATE, p_fecha_nacimiento_es_estimada BOOLEAN, p_motivo TEXT)` con:\n1. SECURITY DEFINER, SET search_path, REVOKE ALL FROM PUBLIC/anon, GRANT EXECUTE TO authenticated\n2. Bloqueo del animal con FOR UPDATE\n3. Validaciones por campo:\n   - Convención: NULL = no tocar el campo; en nombre/hierro/crotal, '' o solo espacios = vaciar (→ NULL)\n   - Crotal: normalizar (mayúsculas, sin espacios), validar formato CROTAL_REGEX (2 letras + 12 dígitos), verificar unicidad\n   - Raza: del catálogo, activa, de la especie del animal, no se puede vaciar. Desconocida → valor siempre permitido (también en madres y padres); cambio de una raza ya informada bloqueado si el animal tiene descendencia (madre_id/padre_id de algún animal)\n   - Sexo: el nuevo valor (también desde desconocido) debe ser compatible con ciclos (hembra), madre (hembra), padre (macho), metadata_json->>'macho_id' de CUBRICION (macho), metadata_json->>'padre_id' de CONFIRMACION_GESTACION (macho) y tipo productivo (Reproductora hembra, Semental/Verraco macho). No se puede vaciar\n   - Crotal: vaciarlo solo si el tipo productivo actual no lo exige (vacuno: Engorde, Reproductora y Semental lo exigen)\n   - Fecha nacimiento: solo animales comprados (origen='compra'), no futura, no posterior a fecha entrada, mutuamente excluyente con fecha_estimada\n4. Atomicidad: si falla un campo, rechazar toda la operación\n5. Recalcular estado_identificacion si procede\n6. Crear cabecera en animal_modificacion solo si hay cambios reales\n7. Crear filas en animal_modificacion_campo solo para campos que cambian\n8. Devolver estado_identificacion resultante\n9. Errores distinguibles: formato, duplicado (23505) y bloqueo por dependencia (indicando cuál)\n10. No es un evento: no inserta en eventos\nVer PRD016 §5 y §7.1.",
         "testStrategy": "pgTAP: pruebas de cada campo (asignación, cambio, vaciado, formato inválido, duplicado). Pruebas de bloqueos por dependencia (sexo incompatible con ciclos/madre/padre/tipo productivo, raza con descendencia). Pruebas de atomicidad (fallo en un campo no afecta otros). Verificar NULL no toca, '' vacía, valores iguales no generan fila, edición sin cambios no genera cabecera. Comprobar created_by es el usuario autenticado.",
         "priority": "high",
         "dependencies": [
-          296
+          "296"
         ],
         "status": "pending",
         "subtasks": []
       },
       {
-        "id": 298,
+        "id": "298",
         "title": "Retirar permisos de escritura directa en `animal` y actualizar RLS",
         "description": "Remover los permisos INSERT, UPDATE y DELETE sobre la tabla `animal` del rol `authenticated`, asegurando que todas las escrituras pasen por las RPC correspondientes.",
         "details": "1. Verificar que la aplicación no hace ninguna escritura directa sobre `animal` (buscar en TypeScript: .insert(), .update(), .delete() sobre tabla animal)\n2. Ejecutar REVOKE UPDATE, INSERT, DELETE ON animal FROM authenticated\n3. Mantener SELECT permitido\n4. Verificar que las RPC existentes (cambiar_tipo_productivo, registrar_compra_animal, registrar_salida_animal, etc.) funcionan con SECURITY DEFINER\n5. Actualizar permisos en animal_modificacion y animal_modificacion_campo: authenticated solo SELECT\n6. Documentar en CLAUDE.md §11b los cambios de permisos\nDebe hacerse después de migrar identificarAnimal.ts (tarea 299): si no, la identificación de crías deja de funcionar.",
         "testStrategy": "pgTAP en permisos_catalogo.test.sql: intentar INSERT, UPDATE, DELETE sobre animal como authenticated debe fallar. Verificar que las RPC existentes siguen funcionando. Comprobar que SELECT sobre animal sigue permitido.",
         "priority": "high",
         "dependencies": [
-          297,
-          299
+          "297",
+          "299"
         ],
         "status": "pending",
         "subtasks": []
       },
       {
-        "id": 299,
+        "id": "299",
         "title": "Migrar `identificarAnimal.ts` a usar RPC `editar_datos_animal`",
         "description": "Actualizar la acción de servidor `identificarAnimal.ts` para llamar a la RPC `editar_datos_animal` en lugar de hacer UPDATE directo sobre la tabla `animal`.",
         "details": "1. Localizar identificarAnimal.ts y su lógica actual de .update() directo\n2. Reemplazar la llamada directa por invocación a editar_datos_animal con parámetros: p_crotal (normalizado), p_sexo, p_nombre (si aplica)\n3. Generar motivo automático: 'Identificación del animal'\n4. Mantener la interfaz igual: DrawerIdentificacion sigue funcionando sin cambios\n5. Manejar errores de la RPC (formato, duplicado, bloqueo) y devolverlos al cliente\n6. Devolver estado_identificacion para que el drawer pueda actualizar su estado",
         "testStrategy": "Pruebas de integración: verificar que identificarAnimal sigue funcionando con los mismos parámetros. Comprobar que los cambios aparecen en el histórico. Verificar que los errores se propagan correctamente. Probar las tres vías de acceso al drawer de identificación.",
         "priority": "high",
         "dependencies": [
-          297
+          "297"
         ],
         "status": "pending",
         "subtasks": []
       },
       {
-        "id": 300,
+        "id": "300",
         "title": "Implementar reglas de dominio para editabilidad de campos",
         "description": "Crear funciones TypeScript que evalúen qué campos pueden editarse, cuáles están bloqueados y por qué, y generar la propuesta automática de motivo según los campos cambiados.",
         "details": "Crear módulo de reglas de dominio con:\n1. Función `obtenerCamposEditables(animal, usuario)` que devuelva para cada campo: {editable: boolean, motivo?: string}\n   - Nombre, hierro: siempre editables\n   - Crotal: editable siempre, pero vaciable solo si tipo productivo no lo exige\n   - Raza: desconocida → valor siempre; cambio de raza ya informada bloqueado si tiene descendencia; no se puede vaciar\n   - Sexo: valores permitidos según dependencias (ciclos/madre → hembra; padre/macho de cubrición/padre de confirmación → macho; tipo productivo); si las dependencias fijan el sexo, se muestra bloqueado con la dependencia concreta; no se puede vaciar\n   - Fecha nacimiento: solo si origen='compra'\n2. Función `generarMotivoPropuesto(camposAnteriores, camposNuevos)` que devuelva texto según §5.7\n3. Función `validarCamposMinimos(animal, tipoProductivoDestino, especie)` para verificar sexo, raza, crotal según tipo (solo vacuno; la usan las tareas 307 y 308)\n4. Función `normalizarCrotal(crotal)` que devuelva mayúsculas, sin espacios, vacío → null\n5. Exportar para uso en acciones de servidor y evals\n6. Evals en evals/ (reglas de editabilidad, normalización, construcción de la llamada NULL/'', propuesta de motivo, datos mínimos).",
         "testStrategy": "Tests unitarios: verificar cada regla de editabilidad con diferentes estados de animal. Comprobar propuestas de motivo para todas las combinaciones de campos. Validar normalización de crotal. Verificar reglas de datos mínimos por tipo productivo.",
         "priority": "high",
         "dependencies": [
-          297
+          "297"
         ],
         "status": "pending",
         "subtasks": []
       },
       {
-        "id": 301,
+        "id": "301",
         "title": "Crear acción de servidor para edición de datos del animal",
         "description": "Implementar la acción de servidor que construye la llamada a `editar_datos_animal` desde el formulario, manejando la convención de NULL (no tocar) y '' (vaciar).",
         "details": "Crear acción de servidor `editarDatosAnimal` que:\n1. Reciba objeto con campos opcionales: {nombre?, num_hierro?, crotal?, raza_id?, sexo?, fecha_nacimiento?, fecha_nacimiento_es_estimada?, motivo?}\n2. Construya parámetros para la RPC:\n   - Campo no presente en el objeto → NULL (no tocar)\n   - Campo presente pero vacío/espacios → '' (vaciar en la RPC)\n   - Campo presente con valor → ese valor\n3. Normalice crotal antes de enviar (mayúsculas, sin espacios)\n4. Genere motivo si no se proporciona, usando función de dominio\n5. Llame a editar_datos_animal con SECURITY DEFINER\n6. Maneje errores específicos: formato (22P02), duplicado (23505), bloqueo por dependencia (con mensaje claro)\n7. Devuelva resultado con estado_identificacion y confirmación de cambios\n8. Documente la convención en comentarios",
         "testStrategy": "Tests de integración: verificar que NULL no toca el campo, '' vacía, valores se envían correctamente. Comprobar que la normalización de crotal funciona. Verificar manejo de errores con mensajes claros. Probar con varios campos a la vez.",
         "priority": "high",
         "dependencies": [
-          300
+          "300"
         ],
         "status": "pending",
         "subtasks": []
       },
       {
-        "id": 302,
+        "id": "302",
         "title": "Implementar consulta del histórico de modificaciones",
         "description": "Crear función TypeScript para consultar el histórico de cambios de un animal, formateando los datos para presentación en la interfaz.",
         "details": "Crear función `obtenerHistoricoModificaciones(animal_id)` que:\n1. Consulte animal_modificacion ordenado por created_at DESC\n2. Para cada modificación, obtenga las filas de animal_modificacion_campo\n3. Formatee cada cambio:\n   - Raza: traduzca raza_id a nombre de raza\n   - Sexo: traduzca valores a etiquetas legibles\n   - Fechas: formatee a formato legible\n   - Otros campos: texto tal cual\n4. Devuelva estructura: [{fecha, hora, motivo, cambios: [{campo, valor_anterior, valor_nuevo}]}]\n5. Maneje el caso de sin cambios registrados\n6. Implemente RLS: solo lectura para authenticated",
         "testStrategy": "Tests de integración: verificar que se devuelven todas las modificaciones en orden correcto. Comprobar formateo de raza, sexo y fechas. Verificar que un animal sin modificaciones devuelve lista vacía. Probar con múltiples cambios en una operación.",
         "priority": "medium",
         "dependencies": [
-          296,
-          297
+          "296",
+          "297"
         ],
         "status": "pending",
         "subtasks": []
       },
       {
-        "id": 303,
+        "id": "303",
         "title": "Crear interfaz del drawer de edición e histórico con dos pestañas",
         "description": "Implementar el componente drawer que permite editar datos del animal e ver su histórico de cambios en dos pestañas separadas.",
         "details": "Crear componente `DrawerEdicionAnimal` que:\n1. Tenga dos pestañas: 'Editar datos' e 'Histórico de cambios'\n2. Pestaña 'Editar datos':\n   - Campos: nombre, num_hierro, crotal, raza (select), sexo (select), fecha_nacimiento (con toggle real/estimada)\n   - Campos bloqueados deshabilitados con tooltip explicativo del motivo\n   - Campo motivo con propuesta editable y borrable\n   - Botón guardar y cancelar\n   - Validación en cliente (formato crotal, fechas)\n   - Manejo de errores con mensajes diferenciados (formato, duplicado, bloqueo)\n   - Refresco de ficha al guardar\n3. Pestaña 'Histórico de cambios':\n   - Lista de modificaciones de más reciente a más antigua\n   - Cada entrada: fecha/hora, motivo, cambios (campo: anterior → nuevo)\n   - Raza y sexo con nombres legibles\n   - Mensaje 'Sin cambios registrados' si está vacío\n4. Patrón similar a DrawerIdentificacion\n5. Usar crotalZodField para validación de crotal",
         "testStrategy": "Tests de componente: verificar que ambas pestañas se renderizan. Comprobar que campos bloqueados muestran motivo. Verificar que el formulario se envía correctamente. Comprobar que el histórico se carga y formatea. Probar con animales sin cambios. Verificar refresco de ficha.",
         "priority": "high",
         "dependencies": [
-          300,
-          301,
-          302
+          "300",
+          "301",
+          "302"
         ],
         "status": "pending",
         "subtasks": []
       },
       {
-        "id": 304,
+        "id": "304",
         "title": "Añadir acciones 'Editar datos' e 'Histórico de cambios' en la ficha del animal",
         "description": "Integrar las dos acciones en la ficha del animal que abren el drawer en la pestaña correspondiente, sin añadir sección fija.",
         "details": "1. Localizar componente de ficha del animal (AnimalFicha o similar)\n2. Añadir dos botones/acciones en la sección de acciones:\n   - 'Editar datos': abre DrawerEdicionAnimal en pestaña 'Editar datos'\n   - 'Histórico de cambios': abre DrawerEdicionAnimal en pestaña 'Histórico de cambios'\n3. No añadir sección fija de histórico en la ficha\n4. Las modificaciones están totalmente separadas del historial de eventos\n5. Usar iconos consistentes (lápiz para editar, reloj para histórico)\n6. Pasar animal_id al drawer\n7. Manejar permisos: solo usuarios autenticados pueden ver estas acciones",
         "testStrategy": "Tests de integración: verificar que los botones aparecen en la ficha. Comprobar que abren el drawer en la pestaña correcta. Verificar que el drawer se cierra correctamente. Probar con diferentes tipos de animales.",
         "priority": "high",
         "dependencies": [
-          303
+          "303"
         ],
         "status": "pending",
         "subtasks": []
       },
       {
-        "id": 305,
+        "id": "305",
         "title": "Implementar validaciones de dependencias reproductivas en RPC (entrega C)",
         "description": "Actualizar las RPC `registrar_cubricion`, `registrar_confirmacion_gestacion` y `registrar_parto` para validar y bloquear el macho o padre, y calcular la raza de la cría en la RPC.",
         "details": "Para cada RPC:\n1. `registrar_cubricion(p_macho_id)`: si se proporciona, bloquear con FOR SHARE, validar que existe, es de la misma especie y es macho\n2. `registrar_confirmacion_gestacion(p_padre_id)`: igual con padre\n3. `registrar_parto(p_padre_id)`: igual con padre, además calcular raza de la cría:\n   - Misma raza de ambos progenitores → esa raza\n   - Raza distinta → 'Cruzada'\n   - Falta alguna → NULL\n   - Retirar parámetro p_raza_cria_id\n   - Nueva firma requiere DROP FUNCTION de la anterior\n4. Orden de bloqueo consistente: hembra/madre (FOR UPDATE) → ciclo → macho/padre (FOR SHARE)\n5. Mensajes de error claros: animal inexistente, de otra especie, sexo incorrecto\n6. Mantener SECURITY DEFINER y permisos existentes\n7. Retirar calcularRazaCria de registrarParto.ts",
         "testStrategy": "pgTAP: pruebas de macho/padre inexistente, de otra especie, hembra. Verificar que se bloquean correctamente. Comprobar cálculo de raza de cría en todos los casos (misma, distinta, falta una, faltan ambas). Verificar que la firma cambio no rompe las RPC existentes. La concurrencia real no se prueba en pgTAP (una sola sesión): se comprueba que el macho/padre se bloquea y se valida. Eval de la regla de raza de la cría. Antes de redefinir, ./scripts/check-rpc.sh de cada función (partir de la migración más reciente) y repetir SET search_path y permisos.",
         "priority": "high",
         "dependencies": [
-          298,
-          304
+          "298",
+          "304"
         ],
         "status": "pending",
         "subtasks": []
       },
       {
-        "id": 306,
+        "id": "306",
         "title": "Implementar datos mínimos por tipo productivo y restricciones en base de datos (entrega B, backend)",
         "description": "Añadir validaciones de datos mínimos (sexo, raza, crotal) para tipos productivos consolidados, y restricciones de formato en base de datos.",
         "details": "1. Comprobar datos existentes que no cumplan las nuevas restricciones:\n   - Crotales de vacuno sin formato CROTAL_REGEX\n   - Animales con dos fechas de nacimiento\n   - Tratarlos según protocolo administrativo si es necesario\n2. Añadir restricción CHECK en animal:\n   - Crotal (vacuno): CHECK (especie <> 'vacuno' OR crotal IS NULL OR crotal ~ '^[A-Z]{2}[0-9]{12}$')\n   - Fecha nacimiento: CHECK (num_nonnulls(fecha_nacimiento, fecha_nacimiento_estimada) = 1)\n3. Actualizar `cambiar_tipo_productivo` para vacuno:\n   - Engorde, Reproductora, Semental: exigir sexo (y valor correcto), raza, crotal\n   - Rechazar si faltan datos con mensaje claro\n4. Actualizar `registrar_compra_animal`:\n   - Mismas exigencias según tipo de entrada\n   - Normalizar crotal (mayúsculas, sin espacios, vacío → NULL)\n5. Verificar que `registrar_destete_crias` no exige datos mínimos (solo cambia Cría → Recría)",
         "testStrategy": "pgTAP: verificar que restricciones CHECK funcionan. Comprobar que cambiar_tipo_productivo rechaza sin datos mínimos. Verificar que registrar_compra_animal normaliza crotal. Comprobar que destete no exige datos. Probar con animales que ya están en tipo consolidado sin datos (no se modifican).",
         "priority": "high",
         "dependencies": [
-          300,
-          305
+          "300",
+          "305"
         ],
         "status": "pending",
         "subtasks": []
@@ -1616,51 +1617,55 @@
         "status": "pending",
         "priority": "high",
         "subtasks": [],
-        "id": 307,
+        "id": "307",
         "title": "Interfaz de datos mínimos en cambio de tipo productivo y compra (entrega B, interfaz)",
         "description": "Anticipar en la interfaz las exigencias de sexo, raza y crotal para Engorde, Reproductora y Semental (vacuno) y ofrecer \"Completar datos\".",
         "details": "1. Drawer de cambio de tipo productivo: si faltan datos mínimos para el tipo destino (validarCamposMinimos), indicar cuáles y ofrecer 'Completar datos', que abre DrawerEdicionAnimal en la pestaña 'Editar datos'\n2. Formulario de compra (FormEntradaCompra): exigir crotal y raza al elegir Engorde, Reproductora o Semental en vacuno; Recría sin exigencias\n3. Acciones de servidor cambiarTipoProductivo y registrarCompraAnimal: mismas reglas como primera línea de defensa (la autoridad es la RPC)\n4. Mensajes sin detalles técnicos\nVer PRD016 §5.3 y §8.",
         "testStrategy": "Evals de validarCamposMinimos por tipo destino y especie (porcino sin exigencias de crotal y raza). Comprobación manual del drawer de cambio de tipo y del formulario de compra.",
         "dependencies": [
-          303,
-          306
+          "303",
+          "306"
         ]
       },
       {
         "status": "pending",
         "priority": "high",
         "subtasks": [],
-        "id": 308,
+        "id": "308",
         "title": "Requisitos de venta y recordatorios en venta y muerte (entrega D)",
         "description": "Exigir crotal y sexo en la venta de vacuno y mostrar en venta y muerte un aviso no bloqueante de datos incompletos con \"Completar datos\".",
         "details": "1. Migración de registrar_salida_animal (./scripts/check-rpc.sh; partir de la migración más reciente, repetir SET search_path): motivo 'venta' en vacuno exige crotal y sexo; 'muerte' no exige nada\n2. Espejo en TypeScript (registrarVentaAnimal.ts / reglas de dominio)\n3. Drawers de venta y muerte: aviso no bloqueante si falta sexo, raza o crotal, con botón 'Completar datos' que abre DrawerEdicionAnimal. En la venta, la falta de crotal o sexo impide registrarla; la raza es solo recordatorio. En la muerte, el texto del crotal no presupone que existiera: 'Si el animal tenía crotal, conviene informarlo'\n4. El formulario de salida NO incluye campos de sexo, raza o crotal: los datos solo se escriben con editar_datos_animal\nVer PRD016 §5.6 y §7.4.",
         "testStrategy": "pgTAP (salida_animal.test.sql): venta rechazada sin crotal o sin sexo; venta aceptada sin raza; muerte aceptada sin ningún dato. Evals de requisitos por motivo de salida y de los recordatorios.",
         "dependencies": [
-          303,
-          307
+          "303",
+          "307"
         ]
       },
       {
         "status": "pending",
         "priority": "high",
         "subtasks": [],
-        "id": 309,
+        "id": "309",
         "title": "Documentación de cierre del PRD016",
         "description": "Actualizar la documentación permanente y la memoria del proyecto con las reglas y decisiones del PRD016.",
         "details": "1. modelo_ganadero.md: datos editables, datos mínimos por tipo productivo, fecha de nacimiento única\n2. Flujos: cubricion.md, confirmacion_gestacion.md, parto.md (raza de la cría en la RPC, validación del macho/padre), cambio_tipo_productivo.md, destete.md, salida-animal.md\n3. anulacion_y_correcciones.md §2.4 (edición de datos del animal)\n4. decisions.md: decisiones del PRD016 (convención NULL/'' , cabecera + detalle, reglas de sexo y raza, datos mínimos, venta y muerte, protocolo FOR SHARE)\n5. deferred.md: cerrar updated_by; anotar el crotal en porcino\n6. graphify update . y actualización semántica de los documentos cambiados\nTodo en español.",
         "testStrategy": "Revisión: ningún documento contradice el comportamiento implementado; check-context.sh de los términos principales muestra las nuevas entradas.",
         "dependencies": [
-          304,
-          305,
-          307,
-          308
+          "304",
+          "305",
+          "307",
+          "308"
         ]
       }
     ],
     "metadata": {
-      "created": "2026-12-27T08:54:04.370Z",
-      "updated": "2026-12-27T08:54:04.370Z",
-      "description": "Tasks for master context"
+      "version": "1.0.0",
+      "lastModified": "2026-12-27T09:11:13.188Z",
+      "taskCount": 123,
+      "completedCount": 67,
+      "tags": [
+        "master"
+      ]
     }
   }
 }

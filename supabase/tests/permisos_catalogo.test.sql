@@ -11,6 +11,7 @@
 --   · toda tabla tiene RLS; toda función SECURITY DEFINER tiene search_path fijo.
 --   · toda columna created_by tiene DEFAULT auth.uid().
 --   · los eventos son inmutables: authenticated solo los lee (los crean las RPC).
+--   · el histórico de modificaciones del animal (PRD016) también: solo lo escribe la RPC.
 --   · los objetos nuevos no heredan permisos para anon (privilegios por defecto).
 --   · la aplicación sigue funcionando: una RPC llamada como usuario autenticado registra la
 --     operación (incluidas las auxiliares internas) y deja created_by = usuario.
@@ -21,7 +22,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(22);
+SELECT plan(24);
 
 -- Funciones del esquema public que anon puede ejecutar a propósito.
 CREATE TEMP TABLE publicas_anon (firma TEXT PRIMARY KEY);
@@ -99,6 +100,18 @@ SELECT is(
   'authenticated no puede crear, modificar ni borrar eventos directamente');
 SELECT ok(has_table_privilege('authenticated', 'public.eventos', 'SELECT'),
   'authenticated sigue pudiendo leer los eventos');
+
+-- Histórico de modificaciones del animal: igual que los eventos, solo lo escribe la RPC
+-- editar_datos_animal y authenticated solo lo lee (PRD016 §6.1).
+SELECT is(
+  (SELECT array_agg(relname ORDER BY relname) FROM tablas
+   WHERE relname IN ('animal_modificacion', 'animal_modificacion_campo')
+     AND has_table_privilege('authenticated', oid, 'INSERT,UPDATE,DELETE')),
+  NULL,
+  'authenticated no puede crear, modificar ni borrar el histórico de modificaciones del animal');
+SELECT ok(has_table_privilege('authenticated', 'public.animal_modificacion', 'SELECT')
+      AND has_table_privilege('authenticated', 'public.animal_modificacion_campo', 'SELECT'),
+  'authenticated puede leer el histórico de modificaciones del animal');
 
 SELECT is(
   (SELECT array_agg(table_name::TEXT ORDER BY table_name) FROM information_schema.columns
