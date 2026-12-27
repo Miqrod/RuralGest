@@ -1,0 +1,23 @@
+# Ficheros que graphify no debe incluir en el grafo.
+#
+# El grafo debe ser una foto del estado actual consolidado: el código y la documentación
+# (documentacion/, AI_docs/). Se excluye lo que no es fuente de verdad:
+#   · las transcripciones de chats: dan muchas vueltas y no todo lo que dicen es válido ni preciso;
+#     lo que se decidió ya está trasladado a la documentación o al código;
+#   · artefactos generados, bocetos e imágenes.
+
+# Transcripciones de chats y notas de trabajo
+CHAT*
+notas.txt
+00 - Temas Pendientes.txt
+context.md
+context.generated.md
+
+# Artefactos generados
+coverage/
+graphify-out/
+.next/
+
+# Bocetos e imágenes
+bocetos/
+media/
