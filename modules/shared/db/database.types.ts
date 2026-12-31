@@ -1315,6 +1315,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _bloquear_macho: {
+        Args: {
+          p_especie: Database['public']['Enums']['especie_enum']
+          p_macho_id: string
+          p_papel: string
+        }
+        Returns: string
+      }
       _resolve_animal_especie: {
         Args: { p_animal_id: string }
         Returns: Database['public']['Enums']['especie_enum']
@@ -1405,8 +1413,6 @@ export type Database = {
           p_numero_nacidos: number
           p_numero_vivos: number
           p_observaciones?: string
-          p_padre_id?: string
-          p_raza_cria_id?: string
           p_tipo_parto: Database['public']['Enums']['tipo_parto_enum']
         }
         Returns: Json

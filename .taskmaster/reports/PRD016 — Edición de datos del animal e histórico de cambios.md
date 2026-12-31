@@ -252,13 +252,14 @@ Las RPC que hacen que un animal desempeñe un papel ligado al sexo deben coordin
 |---|---|
 | `registrar_cubricion` | Si hay `p_macho_id`: lo bloquea con `FOR SHARE` y valida que existe, es de la misma especie y es macho |
 | `registrar_confirmacion_gestacion` | Igual con `p_padre_id` |
-| `registrar_parto` | Igual con `p_padre_id`. Además, **calcula la raza de la cría** con las razas de la madre (ya bloqueada) y del padre (bloqueado), con la misma regla de §5.2; se retira `p_raza_cria_id` y `calcularRazaCria` sale de TypeScript |
+| `registrar_parto` | **Deduce el padre** de los eventos del ciclo (macho de la última cubrición o, si no hay, padre de la confirmación) y lo valida igual; **calcula la raza de la cría** con las razas de la madre (ya bloqueada) y del padre (bloqueado), con la misma regla de §5.2 ("Cruzada" de la especie de la madre). Se retiran `p_padre_id` y `p_raza_cria_id`; `getPadreIdFromCiclo` y `calcularRazaCria` salen de TypeScript |
 
 * **Orden de bloqueo**, siempre el mismo: hembra o madre (como ya hacen) → ciclo → macho o padre.
-* La edición bloquea con `FOR UPDATE` solo su propio animal y no bloquea ningún otro: no puede formarse un ciclo de espera con estas RPC.
+* La validación vive en una única función interna, `_bloquear_macho`. Solo impide lo imposible (que no exista, sea de otra especie o no sea macho): no exige que esté vivo ni que sea Semental, porque eso ya lo filtra el selector de la aplicación. Un padre fuera del selector (semental ya vendido, macho de engorde) se registra, si hace falta, por la vía administrativa.
+* La edición bloquea con `FOR UPDATE` solo su propio animal. `registrar_reubicacion_animales` bloquea varios animales en orden de id: si coincidiera en el mismo instante con un parto de esa madre y ese padre, PostgreSQL detecta la espera cruzada y cancela una de las dos operaciones con un error (basta con repetirla; no se corrompe ningún dato). Es muy improbable y se acepta.
 * `FOR SHARE` es compatible consigo mismo: varias operaciones pueden usar el mismo semental a la vez sin esperarse; solo esperan a una edición en curso de ese animal (y la edición a ellas).
 * `cambiar_tipo_productivo` y las RPC de destete y salida ya bloquean con `FOR UPDATE` el animal que modifican: quedan coordinadas con la edición sin cambios.
-* **Riesgo:** retirar `p_raza_cria_id` cambia la firma de `registrar_parto`. Requiere `DROP FUNCTION` de la firma anterior, `CREATE` de la nueva y repetir `SET search_path` y permisos (§11, §11b). Se parte de su migración más reciente (`check-rpc.sh`).
+* **Riesgo:** retirar `p_padre_id` y `p_raza_cria_id` cambia la firma de `registrar_parto`. Requiere `DROP FUNCTION` de la firma anterior, `CREATE` de la nueva y repetir `SET search_path` y permisos (§11, §11b). Se parte de su migración más reciente (`check-rpc.sh`).
 
 ## 7.3 Datos mínimos (entrega B)
 

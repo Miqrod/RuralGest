@@ -59,7 +59,7 @@ CREATE FUNCTION pg_temp.fx(p TEXT) RETURNS UUID LANGUAGE sql AS $$ SELECT id FRO
 SELECT registrar_cubricion(pg_temp.fx('madre'), CURRENT_DATE - 380, pg_temp.ciclo(pg_temp.fx('madre')),
                            'cubierta', NULL, 'natural', pg_temp.fx('semental'));
 SELECT registrar_parto(pg_temp.fx('madre'), CURRENT_DATE - 100, pg_temp.ciclo(pg_temp.fx('madre')),
-                       1, 1, 0, 'natural', p_padre_id := pg_temp.fx('semental'));
+                       1, 1, 0, 'natural');   -- padre: el macho de la cubrición
 INSERT INTO fx SELECT 'cria', id FROM animal WHERE madre_id = pg_temp.fx('madre');
 
 SELECT registrar_cubricion(pg_temp.fx('ex_repro'), CURRENT_DATE - 380, pg_temp.ciclo(pg_temp.fx('ex_repro')),
