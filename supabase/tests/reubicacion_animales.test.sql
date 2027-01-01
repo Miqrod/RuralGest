@@ -36,7 +36,7 @@ END $$;
 
 -- Macho de engorde comprado hace 50 días y ubicado en i1 (la compra genera su CAMBIO_UBICACION)
 CREATE FUNCTION pg_temp.ternero(p_crotal TEXT) RETURNS UUID LANGUAGE sql AS $$
-  SELECT registrar_compra_animal(
+  SELECT registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'),
     p_especie            := 'vacuno',
     p_sexo               := 'macho',
     p_tipo_productivo_id := (SELECT id FROM tipo_productivo WHERE nombre = 'Engorde' AND especie = 'vacuno'),
@@ -46,17 +46,17 @@ CREATE FUNCTION pg_temp.ternero(p_crotal TEXT) RETURNS UUID LANGUAGE sql AS $$
     p_ubicacion_id       := (SELECT id FROM fx WHERE clave = 'i1'))
 $$;
 
-INSERT INTO fx VALUES ('m1', pg_temp.ternero('TEST-REUB-M1'));
-INSERT INTO fx VALUES ('m2', pg_temp.ternero('TEST-REUB-M2'));
-INSERT INTO fx VALUES ('muerto', pg_temp.ternero('TEST-REUB-MUERTO'));
+INSERT INTO fx VALUES ('m1', pg_temp.ternero('ES991100000001'));
+INSERT INTO fx VALUES ('m2', pg_temp.ternero('ES991100000002'));
+INSERT INTO fx VALUES ('muerto', pg_temp.ternero('ES991100000003'));
 SELECT registrar_salida_animal((SELECT id FROM fx WHERE clave = 'muerto'), 'muerte', CURRENT_DATE - 20);
 
 -- Animal comprado hace 50 días SIN ubicación (nacido hace 300): no tiene ningún CAMBIO_UBICACION,
 -- así que solo el nacimiento y la entrada limitan la fecha de su primera ubicación.
-INSERT INTO fx VALUES ('sin_ubicacion', registrar_compra_animal(
+INSERT INTO fx VALUES ('sin_ubicacion', registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'),
   p_especie := 'vacuno', p_sexo := 'macho',
   p_tipo_productivo_id := (SELECT id FROM tipo_productivo WHERE nombre = 'Engorde' AND especie = 'vacuno'),
-  p_fecha_compra := CURRENT_DATE - 50, p_crotal := 'TEST-REUB-SINUBIC', p_fecha_nacimiento := CURRENT_DATE - 300,
+  p_fecha_compra := CURRENT_DATE - 50, p_crotal := 'ES991100000004', p_fecha_nacimiento := CURRENT_DATE - 300,
   p_nombre := 'Moreno'));
 
 CREATE FUNCTION pg_temp.fx(p TEXT) RETURNS UUID LANGUAGE sql AS $$ SELECT id FROM fx WHERE clave = p $$;
@@ -84,7 +84,7 @@ SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('m1'), gen_random_uuid()], 
 SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('m1')], pg_temp.fx('i2'), CURRENT_DATE + 1),
   '%no puede ser futura%', 'Fecha futura: se rechaza');
 SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('muerto')], pg_temp.fx('i2'), CURRENT_DATE),
-  'El animal TEST-REUB-MUERTO no está vivo%', 'Animal no vivo: se rechaza; sin nombre, el mensaje lo identifica por su crotal');
+  'El animal ES991100000003 no está vivo%', 'Animal no vivo: se rechaza; sin nombre, el mensaje lo identifica por su crotal');
 SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('m1')], pg_temp.fx('i1'), CURRENT_DATE),
   '%ya se encuentra en la instalación destino%', 'Animal ya en el destino: se rechaza');
 SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('m1')], pg_temp.fx('i2'), CURRENT_DATE - 60),
@@ -94,7 +94,7 @@ SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('m1')], pg_temp.fx('i2'), C
 SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('sin_ubicacion')], pg_temp.fx('i2'), CURRENT_DATE - 400),
   '%anterior a la fecha de nacimiento%', 'Sin ubicación previa: fecha anterior al nacimiento se rechaza');
 SELECT throws_like(pg_temp.reubicar(ARRAY[pg_temp.fx('sin_ubicacion')], pg_temp.fx('i2'), CURRENT_DATE - 100),
-  '%anterior a la fecha de entrada del animal Moreno (TEST-REUB-SINUBIC)%',
+  '%anterior a la fecha de entrada del animal Moreno (ES991100000004)%',
   'Sin ubicación previa: fecha anterior a la entrada se rechaza y el mensaje lo identifica por nombre y crotal');
 SELECT lives_ok(pg_temp.reubicar(ARRAY[pg_temp.fx('sin_ubicacion')], pg_temp.fx('i2'), CURRENT_DATE - 50),
   'Sin ubicación previa: el mismo día de la entrada se acepta');

@@ -180,12 +180,12 @@ SELECT pg_temp.como('authenticated', '22222222-2222-2222-2222-222222222222');
 -- registrar_compra_animal usa las auxiliares _resolve_motivo_id y _resolve_tipo_evento_id, que
 -- authenticated no puede ejecutar directamente: dentro de la RPC se ejecutan como su propietario.
 SELECT lives_ok($$
-  INSERT INTO fx SELECT 'compra', registrar_compra_animal(
+  INSERT INTO fx SELECT 'compra', registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'),
     p_especie            := 'vacuno',
     p_sexo               := 'hembra',
     p_tipo_productivo_id := (SELECT id FROM fx WHERE clave = 'reproductora'),
     p_fecha_compra       := CURRENT_DATE - 30,
-    p_crotal             := 'TEST-PERMISOS-1',
+    p_crotal             := 'ES990900000001',
     p_fecha_nacimiento   := CURRENT_DATE - 1000)
 $$, 'authenticated puede registrar una compra (RPC que usa las auxiliares internas)');
 
@@ -199,7 +199,7 @@ SELECT is(
   (SELECT created_by FROM ciclo_reproductivo WHERE animal_id = (SELECT id FROM fx WHERE clave = 'compra')),
   '22222222-2222-2222-2222-222222222222'::UUID, 'ciclo_reproductivo.created_by = usuario (ciclo 1 de la reproductora)');
 
-SELECT is((SELECT count(*)::INT FROM animal WHERE crotal = 'TEST-PERMISOS-1'), 1,
+SELECT is((SELECT count(*)::INT FROM animal WHERE crotal = 'ES990900000001'), 1,
   'authenticated sigue pudiendo leer las tablas directamente');
 SELECT throws_ok($$TRUNCATE animal$$, '42501', NULL, 'authenticated no puede vaciar una tabla (TRUNCATE)');
 SELECT throws_ok($$SELECT _resolve_tipo_evento_id('ENTRADA')$$, '42501', NULL,
@@ -207,10 +207,10 @@ SELECT throws_ok($$SELECT _resolve_tipo_evento_id('ENTRADA')$$, '42501', NULL,
 
 SELECT pg_temp.como('anon');
 SELECT throws_ok($$
-  SELECT registrar_compra_animal(
+  SELECT registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'),
     p_especie := 'vacuno', p_sexo := 'hembra',
     p_tipo_productivo_id := (SELECT id FROM fx WHERE clave = 'reproductora'),
-    p_fecha_compra := CURRENT_DATE - 30, p_crotal := 'TEST-PERMISOS-ANON',
+    p_fecha_compra := CURRENT_DATE - 30, p_crotal := 'ES990900000002',
     p_fecha_nacimiento := CURRENT_DATE - 1000)
 $$, '42501', NULL, 'anon no puede ejecutar las RPC (error de permiso)');
 SELECT throws_ok($$TRUNCATE animal$$, '42501', NULL, 'anon no puede vaciar una tabla (TRUNCATE)');

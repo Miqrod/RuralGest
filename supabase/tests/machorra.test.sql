@@ -19,7 +19,7 @@ SELECT plan(19);
 -- ── Fixtures ──────────────────────────────────────────────────────────────────
 -- Hembra comprada hace 300 días con el tipo indicado; con Reproductora nace su ciclo 1 en VACÍA.
 CREATE FUNCTION pg_temp.hembra(p_crotal TEXT, p_tipo TEXT) RETURNS UUID LANGUAGE sql AS $$
-  SELECT registrar_compra_animal(
+  SELECT registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'),
     p_especie            := 'vacuno',
     p_sexo               := 'hembra',
     p_tipo_productivo_id := (SELECT id FROM tipo_productivo WHERE nombre = p_tipo AND especie = 'vacuno'),
@@ -40,19 +40,19 @@ DO $$
 DECLARE v UUID;
 BEGIN
   -- VACÍA
-  INSERT INTO fx VALUES ('v1', pg_temp.hembra('TEST-MACH-V1', 'Reproductora'));
-  INSERT INTO fx VALUES ('v2', pg_temp.hembra('TEST-MACH-V2', 'Reproductora'));
-  INSERT INTO fx VALUES ('v3', pg_temp.hembra('TEST-MACH-V3', 'Reproductora'));
+  INSERT INTO fx VALUES ('v1', pg_temp.hembra('ES990800000004', 'Reproductora'));
+  INSERT INTO fx VALUES ('v2', pg_temp.hembra('ES990800000005', 'Reproductora'));
+  INSERT INTO fx VALUES ('v3', pg_temp.hembra('ES990800000006', 'Reproductora'));
   -- CUBIERTA (con fecha prevista de parto calculada)
-  v := pg_temp.hembra('TEST-MACH-C1', 'Reproductora');
+  v := pg_temp.hembra('ES990800000001', 'Reproductora');
   PERFORM registrar_cubricion(v, CURRENT_DATE - 200, pg_temp.ciclo_actual(v), 'cubierta', CURRENT_DATE + 83, 'natural');
   INSERT INTO fx VALUES ('c1', v);
   -- GESTANTE
-  v := pg_temp.hembra('TEST-MACH-G1', 'Reproductora');
+  v := pg_temp.hembra('ES990800000003', 'Reproductora');
   PERFORM registrar_confirmacion_gestacion(v, CURRENT_DATE - 100, pg_temp.ciclo_actual(v), CURRENT_DATE + 90);
   INSERT INTO fx VALUES ('g1', v);
   -- Hembra no reproductora
-  INSERT INTO fx VALUES ('e1', pg_temp.hembra('TEST-MACH-E1', 'Engorde'));
+  INSERT INTO fx VALUES ('e1', pg_temp.hembra('ES990800000002', 'Engorde'));
   -- Ciclo 1 de v1, para comprobarlo después de la Machorra
   INSERT INTO fx VALUES ('ciclo_v1', pg_temp.ciclo_actual((SELECT id FROM fx WHERE clave = 'v1')));
 END $$;

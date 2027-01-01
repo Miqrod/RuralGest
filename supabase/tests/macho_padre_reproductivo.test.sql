@@ -23,6 +23,8 @@ CREATE FUNCTION pg_temp.tp(p_nombre TEXT, p_especie especie_enum DEFAULT 'vacuno
   SELECT id FROM tipo_productivo WHERE nombre = p_nombre AND especie = p_especie
 $$;
 CREATE FUNCTION pg_temp.raza(p TEXT) RETURNS UUID LANGUAGE sql AS $$ SELECT id FROM raza WHERE nombre = p $$;
+-- Crotal válido y único para cada compra (los tipos consolidados de vacuno lo exigen).
+CREATE TEMP SEQUENCE crotal_prueba;
 CREATE FUNCTION pg_temp.compra(p_tipo TEXT, p_sexo sexo_enum, p_raza TEXT DEFAULT NULL,
                                p_especie especie_enum DEFAULT 'vacuno')
 RETURNS UUID LANGUAGE sql AS $$
@@ -31,6 +33,7 @@ RETURNS UUID LANGUAGE sql AS $$
     p_sexo               := p_sexo,
     p_tipo_productivo_id := pg_temp.tp(p_tipo, p_especie),
     p_fecha_compra       := CURRENT_DATE - 400,
+    p_crotal             := 'ES98' || lpad(nextval('crotal_prueba')::TEXT, 10, '0'),
     p_raza_id            := pg_temp.raza(p_raza),
     p_fecha_nacimiento   := CURRENT_DATE - 1500)
 $$;
@@ -50,12 +53,15 @@ INSERT INTO fx VALUES
   ('h_conf',        pg_temp.compra('Reproductora', 'hembra', 'Morucha')),
   ('madre_misma',   pg_temp.compra('Reproductora', 'hembra', 'Morucha')),
   ('madre_cruce',   pg_temp.compra('Reproductora', 'hembra', 'Morucha')),
-  ('madre_sinraza', pg_temp.compra('Reproductora', 'hembra')),
+  ('madre_sinraza', pg_temp.compra('Reproductora', 'hembra', 'Morucha')),
   ('madre_ia',      pg_temp.compra('Reproductora', 'hembra', 'Morucha')),
   ('madre_conf',    pg_temp.compra('Reproductora', 'hembra', 'Morucha')),
   ('madre_recub',   pg_temp.compra('Reproductora', 'hembra', 'Morucha')),
   ('madre_legado',  pg_temp.compra('Reproductora', 'hembra', 'Morucha'));
 CREATE FUNCTION pg_temp.fx(p TEXT) RETURNS UUID LANGUAGE sql AS $$ SELECT id FROM fx WHERE clave = p $$;
+-- Simula un dato anterior a la regla de datos mínimos (PRD016 §5.3): una Reproductora sin raza.
+-- La compra ya no lo permite; se deja así como administrador.
+UPDATE animal SET raza_id = NULL WHERE id = pg_temp.fx('madre_sinraza');
 
 -- Cubrición natural con macho, o inseminación (sin macho).
 CREATE FUNCTION pg_temp.cubrir(p_hembra TEXT, p_macho TEXT, p_dias INT DEFAULT 380) RETURNS UUID LANGUAGE sql AS $$

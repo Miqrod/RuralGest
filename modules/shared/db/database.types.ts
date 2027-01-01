@@ -1323,6 +1323,16 @@ export type Database = {
         }
         Returns: string
       }
+      _datos_minimos_faltantes: {
+        Args: {
+          p_crotal: string
+          p_especie: Database['public']['Enums']['especie_enum']
+          p_raza_id: string
+          p_sexo: Database['public']['Enums']['sexo_enum']
+          p_tipo: string
+        }
+        Returns: string
+      }
       _resolve_animal_especie: {
         Args: { p_animal_id: string }
         Returns: Database['public']['Enums']['especie_enum']

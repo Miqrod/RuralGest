@@ -6,7 +6,8 @@
 --   · Cría solo se asigna al nacer y una Cría solo cambia de tipo mediante el destete.
 --   · Recría es la fase posterior al destete: no se elige en un cambio de tipo.
 --   · No se asigna un tipo desactivado ni uno inexistente.
---   · Sin sexo no se puede pasar a un tipo ligado al sexo (sí a uno neutro).
+--   · Sin sexo no se puede pasar a un tipo ligado al sexo, ni a Engorde (vacuno: PRD016 §5.3,
+--     los tipos consolidados exigen sexo, raza y crotal; lo prueba a fondo datos_minimos_tipo_productivo).
 --   · Una hembra gestante no cambia de tipo.
 --   · Ningún rechazo deja eventos.
 --   · Reproductora → otro tipo: cierra el ciclo abierto con cierre_manual y saca de reproducción.
@@ -28,7 +29,7 @@ $$;
 
 -- Animal comprado hace 400 días (nacido hace 1500) del tipo y sexo indicados
 CREATE FUNCTION pg_temp.comprado(p_crotal TEXT, p_tipo TEXT, p_sexo sexo_enum) RETURNS UUID LANGUAGE sql AS $$
-  SELECT registrar_compra_animal(
+  SELECT registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'),
     p_especie            := 'vacuno',
     p_sexo               := p_sexo,
     p_tipo_productivo_id := pg_temp.tipo(p_tipo),
@@ -43,22 +44,22 @@ DO $$
 DECLARE v_gestante UUID; v_madre UUID; v_ciclo UUID; v_parto JSONB;
 BEGIN
   INSERT INTO fx VALUES
-    ('macho',        pg_temp.comprado('TEST-CTP-MACHO',    'Semental',     'macho')),
-    ('hembra',       pg_temp.comprado('TEST-CTP-HEMBRA',   'Engorde',      'hembra')),
-    ('hembra_vacia', pg_temp.comprado('TEST-CTP-VACIA',    'Reproductora', 'hembra')),
-    ('vacia_2',      pg_temp.comprado('TEST-CTP-VACIA-2',  'Reproductora', 'hembra')),
-    ('sin_sexo',     pg_temp.comprado('TEST-CTP-SIN-SEXO', 'Recría',       'hembra')),
-    ('a_repro',      pg_temp.comprado('TEST-CTP-A-REPRO',  'Recría',       'hembra'));
+    ('macho',        pg_temp.comprado('ES990100000004',    'Semental',     'macho')),
+    ('hembra',       pg_temp.comprado('ES990100000003',   'Engorde',      'hembra')),
+    ('hembra_vacia', pg_temp.comprado('ES990100000007',    'Reproductora', 'hembra')),
+    ('vacia_2',      pg_temp.comprado('ES990100000008',  'Reproductora', 'hembra')),
+    ('sin_sexo',     pg_temp.comprado('ES990100000006', 'Recría',       'hembra')),
+    ('a_repro',      pg_temp.comprado('ES990100000001',  'Recría',       'hembra'));
 
   -- Gestante: reproductora cubierta y con gestación confirmada
-  v_gestante := pg_temp.comprado('TEST-CTP-GESTANTE', 'Reproductora', 'hembra');
+  v_gestante := pg_temp.comprado('ES990100000002', 'Reproductora', 'hembra');
   SELECT id INTO v_ciclo FROM ciclo_reproductivo WHERE animal_id = v_gestante;
   PERFORM registrar_cubricion(v_gestante, CURRENT_DATE - 380, v_ciclo, 'cubierta', NULL, 'natural');
   PERFORM registrar_confirmacion_gestacion(v_gestante, CURRENT_DATE - 300, v_ciclo);
   INSERT INTO fx VALUES ('gestante', v_gestante);
 
   -- Cría: nacida de un parto registrado con la RPC real
-  v_madre := pg_temp.comprado('TEST-CTP-MADRE', 'Reproductora', 'hembra');
+  v_madre := pg_temp.comprado('ES990100000005', 'Reproductora', 'hembra');
   SELECT id INTO v_ciclo FROM ciclo_reproductivo WHERE animal_id = v_madre;
   PERFORM registrar_cubricion(v_madre, CURRENT_DATE - 380, v_ciclo, 'cubierta', NULL, 'natural');
   v_parto := registrar_parto(v_madre, CURRENT_DATE - 100, v_ciclo, 1, 1, 0, 'natural');
@@ -118,8 +119,10 @@ SELECT is((SELECT count(*) FROM eventos), (SELECT eventos FROM conteo),
 -- =============================================================================
 -- Cambios válidos
 -- =============================================================================
-SELECT lives_ok(pg_temp.cambio('sin_sexo', pg_temp.tipo('Engorde')),
-  'sexo desconocido → Engorde (tipo no ligado al sexo): aceptado');
+-- Antes se aceptaba (Engorde no está ligado al sexo). Desde PRD016 §5.3 el sexo es obligatorio
+-- para cualquier tipo consolidado de vacuno.
+SELECT throws_like(pg_temp.cambio('sin_sexo', pg_temp.tipo('Engorde')),
+  '%a Engorde falta: sexo%', 'sexo desconocido → Engorde: rechazado (dato mínimo)');
 SELECT lives_ok(pg_temp.cambio('macho', pg_temp.tipo('Engorde')),
   'macho Semental → Engorde: aceptado');
 
@@ -148,7 +151,7 @@ SELECT is(
 -- Compra: mismas reglas de tipo
 -- =============================================================================
 CREATE FUNCTION pg_temp.compra(p_sexo sexo_enum, p_tipo UUID) RETURNS TEXT LANGUAGE sql AS $$
-  SELECT format($f$SELECT registrar_compra_animal(p_especie := 'vacuno', p_sexo := %L,
+  SELECT format($f$SELECT registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'), p_especie := 'vacuno', p_sexo := %L,
     p_tipo_productivo_id := %L, p_fecha_compra := CURRENT_DATE, p_fecha_nacimiento := CURRENT_DATE - 365)$f$,
     p_sexo, p_tipo)
 $$;

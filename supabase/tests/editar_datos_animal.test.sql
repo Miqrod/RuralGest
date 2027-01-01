@@ -45,14 +45,18 @@ $$;
 CREATE TEMP TABLE fx (clave TEXT PRIMARY KEY, id UUID);
 INSERT INTO fx VALUES
   ('recria',    pg_temp.compra('Recría',       NULL,     'ES999999990001')),
-  ('madre',     pg_temp.compra('Reproductora', 'hembra', 'ES999999990002')),
+  ('madre',     pg_temp.compra('Reproductora', 'hembra', 'ES999999990002', 'Morucha')),
   ('semental',  pg_temp.compra('Semental',     'macho',  'ES999999990003', 'Morucha')),
   ('macho_cub', pg_temp.compra('Engorde',      'macho',  'ES999999990004', 'Morucha')),
-  ('macho_conf',pg_temp.compra('Engorde',      'macho',  'ES999999990005')),
-  ('repro_conf',pg_temp.compra('Reproductora', 'hembra', 'ES999999990006')),
-  ('ex_repro',  pg_temp.compra('Reproductora', 'hembra', 'ES999999990007')),
-  ('vendido',   pg_temp.compra('Engorde',      'hembra', 'ES999999990008'));
+  ('macho_conf',pg_temp.compra('Engorde',      'macho',  'ES999999990005', 'Morucha')),
+  ('repro_conf',pg_temp.compra('Reproductora', 'hembra', 'ES999999990006', 'Morucha')),
+  ('ex_repro',  pg_temp.compra('Reproductora', 'hembra', 'ES999999990007', 'Morucha')),
+  ('vendido',   pg_temp.compra('Engorde',      'hembra', 'ES999999990008', 'Morucha'));
 CREATE FUNCTION pg_temp.fx(p TEXT) RETURNS UUID LANGUAGE sql AS $$ SELECT id FROM fx WHERE clave = p $$;
+-- Simula un dato anterior a la regla de datos mínimos (PRD016 §5.3): una madre sin raza, para
+-- probar que una raza desconocida se puede completar aunque tenga crías. La compra ya no lo
+-- permite; se deja así como administrador.
+UPDATE animal SET raza_id = NULL WHERE id = pg_temp.fx('madre');
 
 -- madre: cubierta por el semental (que también es padre de la cría) y parida → una cría.
 -- macho_cub: macho de una cubrición de ex_repro, sin descendencia.
