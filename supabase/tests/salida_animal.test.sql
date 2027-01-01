@@ -24,7 +24,7 @@ SELECT plan(13);
 -- ── Fixtures ──────────────────────────────────────────────────────────────────
 -- Animal comprado hace 500 días (nacido hace 1000), del tipo indicado.
 CREATE FUNCTION pg_temp.comprado(p_crotal TEXT, p_tipo TEXT, p_sexo sexo_enum) RETURNS UUID LANGUAGE sql AS $$
-  SELECT registrar_compra_animal(
+  SELECT registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'),
     p_especie            := 'vacuno',
     p_sexo               := p_sexo,
     p_tipo_productivo_id := (SELECT id FROM tipo_productivo WHERE nombre = p_tipo AND especie = 'vacuno'),
@@ -50,16 +50,16 @@ DO $$
 DECLARE v_inst UUID; v_animal UUID; a JSONB; b JSONB;
 BEGIN
   -- Instalación de prueba para registrar un hecho posterior a la entrada (reubicación hace 100 días)
-  INSERT INTO instalacion (nombre, tipo) VALUES ('TEST-SALIDA-CORRAL', 'corral') RETURNING id INTO v_inst;
+  INSERT INTO instalacion (nombre, tipo) VALUES ('ES991200000002', 'corral') RETURNING id INTO v_inst;
 
-  v_animal := pg_temp.comprado('TEST-SALIDA-FECHAS', 'Engorde', 'macho');
+  v_animal := pg_temp.comprado('ES991200000003', 'Engorde', 'macho');
   PERFORM registrar_reubicacion_animales(ARRAY[v_animal], v_inst, CURRENT_DATE - 100);
   INSERT INTO fx VALUES ('fechas', v_animal);
 
-  INSERT INTO fx VALUES ('ciclo', pg_temp.comprado('TEST-SALIDA-CICLO', 'Reproductora', 'hembra'));
+  INSERT INTO fx VALUES ('ciclo', pg_temp.comprado('ES991200000001', 'Reproductora', 'hembra'));
 
-  a := pg_temp.madre_con_crias('TEST-SALIDA-MADRE-A', 1);  -- sale la cría
-  b := pg_temp.madre_con_crias('TEST-SALIDA-MADRE-B', 2);  -- sale la madre
+  a := pg_temp.madre_con_crias('ES991200000004', 1);  -- sale la cría
+  b := pg_temp.madre_con_crias('ES991200000005', 2);  -- sale la madre
   INSERT INTO fx VALUES
     ('cria_a',  (a->'crias'->>0)::UUID),
     ('madre_b', (b->>'madre')::UUID),

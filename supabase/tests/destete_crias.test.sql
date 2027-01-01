@@ -28,7 +28,7 @@ DECLARE
   v_parto JSONB;
 BEGIN
   -- chk_fecha_nacimiento exige fecha de nacimiento (real o estimada) en un animal comprado
-  v_madre := registrar_compra_animal(
+  v_madre := registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'),
     p_especie            := 'vacuno',
     p_sexo               := 'hembra',
     p_tipo_productivo_id := (SELECT id FROM tipo_productivo WHERE nombre = 'Reproductora' AND especie = 'vacuno'),
@@ -47,8 +47,8 @@ CREATE TEMP TABLE fx (clave TEXT PRIMARY KEY, id UUID);
 DO $$
 DECLARE a JSONB; b JSONB;
 BEGIN
-  a := pg_temp.madre_con_crias('TEST-DESTETE-A', 2);
-  b := pg_temp.madre_con_crias('TEST-DESTETE-B', 2);
+  a := pg_temp.madre_con_crias('ES990400000001', 2);
+  b := pg_temp.madre_con_crias('ES990400000002', 2);
   INSERT INTO fx VALUES
     ('madre_a', (a->>'madre')::UUID), ('ciclo_a', (a->>'ciclo')::UUID),
     ('a1', (a->'crias'->>0)::UUID),   ('a2', (a->'crias'->>1)::UUID),

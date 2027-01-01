@@ -1,24 +1,9 @@
 import { getAnimalById } from '../../../animales/infrastructure/repository'
-import { getCicloAbierto, getPadreIdFromCiclo } from '../../infrastructure/repository'
+import { getCicloAbierto } from '../../infrastructure/repository'
 import { checkEligibility } from '../../domain/rules/ReproductiveEligibilityRules'
 import { evalCycleRules } from '../../domain/rules/ReproductiveCycleRules'
 import { createServerClient } from '../../../../shared/db'
 import type { RegistrarPartoInput, RegistrarPartoResult, ReproductiveContext } from '../../domain/types'
-import type { UUID } from '../../../../shared/types'
-
-// Calcula la raza de las crías a partir de las razas de madre y padre.
-//   misma raza en ambos → esa raza
-//   razas distintas     → 'Cruzada' (cruzadaRazaId, resuelto desde BD por el caller)
-//   algún progenitor sin raza → null (se asignará durante la identificación)
-function calcularRazaCria(
-  madreRazaId: UUID | null,
-  padreRazaId: UUID | null,
-  cruzadaRazaId: UUID | null,
-): UUID | null {
-  if (!madreRazaId || !padreRazaId) return null
-  if (madreRazaId === padreRazaId) return madreRazaId
-  return cruzadaRazaId
-}
 
 // Registra un parto siguiendo el pipeline CRP:
 //   Contexto → EligibilityRules → CycleRules → Projection → RPC transaccional
@@ -31,9 +16,10 @@ function calcularRazaCria(
 // Si no nace ninguna cría viva, el RPC lo cierra en el propio Parto
 // (ver shouldClosePartoCycleAtBirth).
 //
-// Inferencia de padre: getPadreIdFromCiclo busca primero en el evento CUBRICION
-// (metadata_json.macho_id) y, como fallback, en CONFIRMACION_GESTACION
-// (metadata_json.padre_id). Ver decisions.md § "Inferencia del padre en el parto".
+// Padre y raza de las crías: los decide la RPC (PRD016, entrega C). Deduce el padre de los
+// eventos del ciclo (macho de la cubrición o, si no hay, padre de la confirmación; decisions.md
+// › "Inferencia del padre en el parto"), lo valida y calcula la raza de las crías con madre y
+// padre bloqueados. La aplicación ya no los calcula ni los envía.
 export async function registrarParto(input: RegistrarPartoInput): Promise<RegistrarPartoResult> {
   // 1. Cargar datos necesarios para el contexto
   const madre = await getAnimalById(input.animal_id)
@@ -64,26 +50,10 @@ export async function registrarParto(input: RegistrarPartoInput): Promise<Regist
   // evalCycleRules lanza si no hay ciclo abierto.
   const decision = evalCycleRules(ctx)
 
-  // 5. Inferencia de padre y raza de las crías
-  // El RPC gestiona internamente el estado reproductivo resultante y el nuevo ciclo VACÍA.
   const supabase = await createServerClient()
-  const machoId = await getPadreIdFromCiclo(decision.cicloId)
 
-  // Buscamos 'Cruzada' por nombre — única clave estable disponible en el esquema actual
-  const { data: razaCruzadaRow } = await supabase
-    .from('raza')
-    .select('id')
-    .eq('nombre', 'Cruzada')
-    .maybeSingle()
-  const cruzadaRazaId: UUID | null = razaCruzadaRow?.id ?? null
-
-  let razaCriaId: UUID | null = null
-  if (machoId) {
-    const padre = await getAnimalById(machoId)
-    razaCriaId = calcularRazaCria(madre.raza_id, padre?.raza_id ?? null, cruzadaRazaId)
-  }
-
-  // 6. Persistir: RPC gestiona evento + evento_parto + snapshot madre + crías en una transacción
+  // 5. Persistir: RPC gestiona evento + evento_parto + snapshot madre + crías (padre y raza
+  //    incluidos) en una transacción
   const { data, error } = await supabase.rpc('registrar_parto', {
     p_animal_id:      input.animal_id,
     p_fecha:          input.fecha_parto,
@@ -92,8 +62,6 @@ export async function registrarParto(input: RegistrarPartoInput): Promise<Regist
     p_numero_vivos:   input.numero_vivos,
     p_numero_muertos: input.numero_muertos,
     p_tipo_parto:     input.tipo_parto,
-    p_padre_id:       machoId    ?? undefined,
-    p_raza_cria_id:   razaCriaId ?? undefined,
     p_observaciones:  input.observaciones ?? undefined,
   })
   if (error) throw error

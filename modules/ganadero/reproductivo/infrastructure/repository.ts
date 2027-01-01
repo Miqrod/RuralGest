@@ -35,53 +35,8 @@ export async function getCicloAbierto(animalId: UUID): Promise<CicloReproductivo
   return mapCicloRow(data)
 }
 
-// Resuelve el UUID del padre para el ciclo dado, necesario en el momento del parto.
-//
-// Dos fuentes posibles, consultadas en orden de prioridad:
-//
-//   1. CUBRICION → metadata_json.macho_id
-//      El macho que cubrió físicamente a la hembra. Fuente más fiable porque
-//      corresponde a un hecho biológico registrado en el momento en que ocurrió.
-//
-//   2. CONFIRMACION_GESTACION → metadata_json.padre_id
-//      El padre declarado por el ganadero cuando no existe cubrición registrada.
-//      Registrado retrospectivamente al confirmar la gestación desde estado vacia.
-//      Solo presente cuando el usuario lo informó explícitamente en ese formulario.
-//
-// Las claves son distintas porque representan contextos distintos:
-//   CUBRICION usa "macho_id" (el macho en el acto de cubrición).
-//   CONFIRMACION_GESTACION usa "padre_id" (el padre identificado a posteriori).
-// Ver decisions.md § "Inferencia del padre en el parto: macho_id vs padre_id".
-//
-// Devuelve null cuando ninguna de las dos fuentes contiene el dato.
-export async function getPadreIdFromCiclo(cicloId: UUID): Promise<UUID | null> {
-  const supabase = await createServerClient()
-
-  // Prioridad 1: cubrición natural con macho registrado
-  const { data: cubricion, error: errCub } = await supabase
-    .from('eventos')
-    .select('metadata_json, tipo_evento!inner(codigo)')
-    .eq('ciclo_id', cicloId)
-    .eq('tipo_evento.codigo', 'CUBRICION')
-    .order('fecha', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  if (errCub) throw errCub
-  const machoId = (cubricion?.metadata_json as Record<string, string> | null)?.macho_id ?? null
-  if (machoId) return machoId
-
-  // Prioridad 2: padre declarado en confirmación gestación directa (sin cubrición previa)
-  const { data: confirmacion, error: errConf } = await supabase
-    .from('eventos')
-    .select('metadata_json, tipo_evento!inner(codigo)')
-    .eq('ciclo_id', cicloId)
-    .eq('tipo_evento.codigo', 'CONFIRMACION_GESTACION')
-    .order('fecha', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  if (errConf) throw errConf
-  return (confirmacion?.metadata_json as Record<string, string> | null)?.padre_id ?? null
-}
+// El padre de las crías ya no se resuelve aquí: lo deduce la RPC registrar_parto de los eventos
+// del ciclo (PRD016, entrega C; decisions.md › "Inferencia del padre en el parto").
 
 // Devuelve la fecha del evento más reciente del ciclo, para limitar el DatePicker en frontend.
 // Null si el ciclo todavía no tiene eventos (recién iniciado).

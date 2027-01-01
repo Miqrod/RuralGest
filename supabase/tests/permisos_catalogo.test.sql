@@ -11,6 +11,9 @@
 --   · toda tabla tiene RLS; toda función SECURITY DEFINER tiene search_path fijo.
 --   · toda columna created_by tiene DEFAULT auth.uid().
 --   · los eventos son inmutables: authenticated solo los lee (los crean las RPC).
+--   · el histórico de modificaciones del animal (PRD016) también: solo lo escribe la RPC.
+--   · animal solo se escribe mediante RPC: authenticated solo lo lee, y toda función que escribe
+--     en animal es SECURITY DEFINER (si no, fallaría en la app aunque pase aquí como postgres).
 --   · los objetos nuevos no heredan permisos para anon (privilegios por defecto).
 --   · la aplicación sigue funcionando: una RPC llamada como usuario autenticado registra la
 --     operación (incluidas las auxiliares internas) y deja created_by = usuario.
@@ -21,7 +24,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(22);
+SELECT plan(27);
 
 -- Funciones del esquema public que anon puede ejecutar a propósito.
 CREATE TEMP TABLE publicas_anon (firma TEXT PRIMARY KEY);
@@ -100,6 +103,35 @@ SELECT is(
 SELECT ok(has_table_privilege('authenticated', 'public.eventos', 'SELECT'),
   'authenticated sigue pudiendo leer los eventos');
 
+-- Histórico de modificaciones del animal: igual que los eventos, solo lo escribe la RPC
+-- editar_datos_animal y authenticated solo lo lee (PRD016 §6.1).
+SELECT is(
+  (SELECT array_agg(relname ORDER BY relname) FROM tablas
+   WHERE relname IN ('animal_modificacion', 'animal_modificacion_campo')
+     AND has_table_privilege('authenticated', oid, 'INSERT,UPDATE,DELETE')),
+  NULL,
+  'authenticated no puede crear, modificar ni borrar el histórico de modificaciones del animal');
+SELECT ok(has_table_privilege('authenticated', 'public.animal_modificacion', 'SELECT')
+      AND has_table_privilege('authenticated', 'public.animal_modificacion_campo', 'SELECT'),
+  'authenticated puede leer el histórico de modificaciones del animal');
+
+-- animal: solo lectura para authenticated; escriben las RPC (PRD016 §7.5).
+SELECT ok(NOT has_table_privilege('authenticated', 'public.animal', 'INSERT')
+      AND NOT has_table_privilege('authenticated', 'public.animal', 'UPDATE')
+      AND NOT has_table_privilege('authenticated', 'public.animal', 'DELETE'),
+  'authenticated no puede crear, modificar ni borrar animales directamente');
+SELECT ok(has_table_privilege('authenticated', 'public.animal', 'SELECT'),
+  'authenticated sigue pudiendo leer los animales');
+-- Una función SECURITY INVOKER que escribiera en animal pasaría los tests (se ejecutan como
+-- postgres) pero fallaría en la aplicación por falta de permisos.
+SELECT is(
+  (SELECT array_agg(p.proname::TEXT ORDER BY p.proname)
+   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public' AND NOT p.prosecdef
+     AND p.prosrc ~* '(insert\s+into|update|delete\s+from)\s+(public\.)?animal\M'),
+  NULL,
+  'toda función que escribe en animal es SECURITY DEFINER');
+
 SELECT is(
   (SELECT array_agg(table_name::TEXT ORDER BY table_name) FROM information_schema.columns
    WHERE table_schema = 'public' AND column_name = 'created_by'
@@ -148,12 +180,12 @@ SELECT pg_temp.como('authenticated', '22222222-2222-2222-2222-222222222222');
 -- registrar_compra_animal usa las auxiliares _resolve_motivo_id y _resolve_tipo_evento_id, que
 -- authenticated no puede ejecutar directamente: dentro de la RPC se ejecutan como su propietario.
 SELECT lives_ok($$
-  INSERT INTO fx SELECT 'compra', registrar_compra_animal(
+  INSERT INTO fx SELECT 'compra', registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'),
     p_especie            := 'vacuno',
     p_sexo               := 'hembra',
     p_tipo_productivo_id := (SELECT id FROM fx WHERE clave = 'reproductora'),
     p_fecha_compra       := CURRENT_DATE - 30,
-    p_crotal             := 'TEST-PERMISOS-1',
+    p_crotal             := 'ES990900000001',
     p_fecha_nacimiento   := CURRENT_DATE - 1000)
 $$, 'authenticated puede registrar una compra (RPC que usa las auxiliares internas)');
 
@@ -167,7 +199,7 @@ SELECT is(
   (SELECT created_by FROM ciclo_reproductivo WHERE animal_id = (SELECT id FROM fx WHERE clave = 'compra')),
   '22222222-2222-2222-2222-222222222222'::UUID, 'ciclo_reproductivo.created_by = usuario (ciclo 1 de la reproductora)');
 
-SELECT is((SELECT count(*)::INT FROM animal WHERE crotal = 'TEST-PERMISOS-1'), 1,
+SELECT is((SELECT count(*)::INT FROM animal WHERE crotal = 'ES990900000001'), 1,
   'authenticated sigue pudiendo leer las tablas directamente');
 SELECT throws_ok($$TRUNCATE animal$$, '42501', NULL, 'authenticated no puede vaciar una tabla (TRUNCATE)');
 SELECT throws_ok($$SELECT _resolve_tipo_evento_id('ENTRADA')$$, '42501', NULL,
@@ -175,10 +207,10 @@ SELECT throws_ok($$SELECT _resolve_tipo_evento_id('ENTRADA')$$, '42501', NULL,
 
 SELECT pg_temp.como('anon');
 SELECT throws_ok($$
-  SELECT registrar_compra_animal(
+  SELECT registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'),
     p_especie := 'vacuno', p_sexo := 'hembra',
     p_tipo_productivo_id := (SELECT id FROM fx WHERE clave = 'reproductora'),
-    p_fecha_compra := CURRENT_DATE - 30, p_crotal := 'TEST-PERMISOS-ANON',
+    p_fecha_compra := CURRENT_DATE - 30, p_crotal := 'ES990900000002',
     p_fecha_nacimiento := CURRENT_DATE - 1000)
 $$, '42501', NULL, 'anon no puede ejecutar las RPC (error de permiso)');
 SELECT throws_ok($$TRUNCATE animal$$, '42501', NULL, 'anon no puede vaciar una tabla (TRUNCATE)');

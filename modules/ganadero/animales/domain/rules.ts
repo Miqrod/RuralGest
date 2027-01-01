@@ -1,5 +1,5 @@
 import type { Animal, CrearAnimalInput } from './types'
-import type { EstadoReproductivo, Sexo } from '../../shared/domain/types'
+import type { Especie, EstadoReproductivo, Sexo } from '../../shared/domain/types'
 
 // ─── Reglas del tipo productivo ───────────────────────────────────────────────
 //
@@ -76,6 +76,37 @@ export function validarTipoProductivoEntrada(sexo: Sexo, tipoNombre: string): st
     return 'El tipo Cría solo se asigna al nacer; un animal comprado no puede entrar como Cría.'
   }
   return validarSexoParaTipo(sexo, tipoNombre, 'asignarle el tipo productivo')
+}
+
+// Datos mínimos para un tipo productivo consolidado (PRD016 §5.3). Solo vacuno: Engorde,
+// Reproductora y Semental exigen sexo, raza y crotal; Cría y Recría no exigen nada, para que el
+// destete nunca se bloquee por datos pendientes. En porcino solo rige la regla de sexo existente
+// (validarSexoParaTipo); crotal y raza quedan pendientes de definir.
+// Devuelve los datos que faltan (vacío si el animal puede pasar al tipo). Que el sexo sea el
+// correcto para el tipo lo comprueba validarTipoProductivoDestino / validarTipoProductivoEntrada.
+// La aplican también las RPC cambiar_tipo_productivo y registrar_compra_animal (PRD016, entrega B).
+export type DatoMinimo = 'sexo' | 'raza' | 'crotal'
+
+export function datosMinimosFaltantes(
+  animal: { especie: Especie; sexo: Sexo; raza_id: string | null; crotal: string | null },
+  tipoNombre: string,
+): DatoMinimo[] {
+  if (animal.especie !== 'vacuno' || !['Engorde', 'Reproductora', 'Semental'].includes(tipoNombre)) {
+    return []
+  }
+  const faltan: DatoMinimo[] = []
+  if (animal.sexo === null) faltan.push('sexo')
+  if (!animal.raza_id) faltan.push('raza')
+  if (!animal.crotal) faltan.push('crotal')
+  return faltan
+}
+
+// Lista de datos que faltan en lenguaje natural: ['raza', 'crotal'] → "raza y crotal".
+// Mismo texto que _datos_minimos_faltantes en la base de datos, para que el aviso de la interfaz
+// y el mensaje de la RPC digan exactamente lo mismo.
+export function formatearDatosFaltantes(faltan: DatoMinimo[]): string {
+  if (faltan.length <= 1) return faltan.join('')
+  return `${faltan.slice(0, -1).join(', ')} y ${faltan[faltan.length - 1]}`
 }
 
 export function assertFechaNacimientoPresente(

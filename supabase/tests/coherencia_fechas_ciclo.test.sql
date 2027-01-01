@@ -19,7 +19,7 @@ SELECT plan(10);
 -- ── Fixtures ──────────────────────────────────────────────────────────────────
 -- Reproductora comprada hace 400 días: ciclo 1 en VACÍA desde la fecha de compra.
 CREATE FUNCTION pg_temp.vacia(p_crotal TEXT) RETURNS UUID LANGUAGE sql AS $$
-  SELECT registrar_compra_animal(
+  SELECT registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'),
     p_especie            := 'vacuno',
     p_sexo               := 'hembra',
     p_tipo_productivo_id := (SELECT id FROM tipo_productivo WHERE nombre = 'Reproductora' AND especie = 'vacuno'),
@@ -44,13 +44,13 @@ END $$;
 
 CREATE TEMP TABLE fx (clave TEXT PRIMARY KEY, id UUID);
 INSERT INTO fx VALUES
-  ('cub_ok',    pg_temp.vacia('TEST-FC-CUB-OK')),
-  ('cub_fecha', pg_temp.vacia('TEST-FC-CUB-FECHA')),
-  ('conf_ok',   pg_temp.vacia('TEST-FC-CONF-OK')),
-  ('conf_fecha', pg_temp.vacia('TEST-FC-CONF-FECHA')),
-  ('abo_ok',    pg_temp.vacia('TEST-FC-ABO-OK')),
-  ('abo_fecha', pg_temp.vacia('TEST-FC-ABO-FECHA')),
-  ('madre',     pg_temp.madre_con_cria('TEST-FC-MADRE'));
+  ('cub_ok',    pg_temp.vacia('ES990200000006')),
+  ('cub_fecha', pg_temp.vacia('ES990200000005')),
+  ('conf_ok',   pg_temp.vacia('ES990200000004')),
+  ('conf_fecha', pg_temp.vacia('ES990200000003')),
+  ('abo_ok',    pg_temp.vacia('ES990200000002')),
+  ('abo_fecha', pg_temp.vacia('ES990200000001')),
+  ('madre',     pg_temp.madre_con_cria('ES990200000007'));
 CREATE FUNCTION pg_temp.fx(p TEXT) RETURNS UUID LANGUAGE sql AS $$ SELECT id FROM fx WHERE clave = p $$;
 
 -- Para los casos "anterior al inicio del ciclo" se adelanta el inicio del ciclo a hace 10 días y se

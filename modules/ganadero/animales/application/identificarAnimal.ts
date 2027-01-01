@@ -1,5 +1,6 @@
 import { getAnimalById } from '../infrastructure/repository'
-import { evaluarIdentificacion, buildIdentificationStatus, isValidCrotalFormat } from '../domain/IdentificationRules'
+import { buildIdentificationStatus, isValidCrotalFormat, normalizeCrotal } from '../domain/IdentificationRules'
+import { construirEdicion, datosEditablesDe, proponerMotivo } from '../domain/EdicionDatosRules'
 import type { AnimalIdentificationStatus } from '../domain/IdentificationRules'
 import { createServerClient } from '../../../shared/db'
 import type { UUID } from '../../../shared/types'
@@ -17,7 +18,11 @@ export interface IdentificarAnimalInput {
 
 // Actualiza los datos de identificación de una cría y recalcula su estado.
 // Solo aplica a animales nacidos de un parto registrado (estado_identificacion !== null).
-// El nuevo estado_identificacion lo determina el dominio — nunca el cliente.
+//
+// Escribe mediante la RPC editar_datos_animal (PRD016): valida en backend, recalcula
+// estado_identificacion y deja el cambio en el histórico, todo en una transacción. La aplicación
+// ya no escribe directamente en la tabla animal. Los campos no enviados (undefined) llegan a la
+// RPC como NULL y no se tocan.
 export async function identificarAnimal(
   input: IdentificarAnimalInput,
 ): Promise<AnimalIdentificationStatus> {
@@ -29,36 +34,43 @@ export async function identificarAnimal(
     throw new Error('Este animal no está sujeto al workflow de identificación')
   }
 
-  // El crotal es opcional, pero si se proporciona debe tener el formato correcto.
+  // Primera línea de defensa (la RPC vuelve a validarlo): si se proporciona crotal,
+  // debe tener el formato correcto.
   if (input.crotal && !isValidCrotalFormat(input.crotal)) {
     throw new Error('Formato de crotal inválido. Usa 2 letras de país + 12 dígitos (ej. ES123456789012)')
   }
 
-  // Calcular el nuevo estado aplicando los valores entrantes sobre el snapshot actual
-  const datosActualizados = {
-    crotal: input.crotal ?? animal.crotal,
-    sexo:   input.sexo   ?? animal.sexo,
-  }
-  const result = evaluarIdentificacion(datosActualizados)
-  const nuevoEstado = result.completa ? 'completa' : 'pendiente'
+  // Motivo del histórico: la misma propuesta determinista que la edición de datos.
+  // Completar un crotal o sexo vacíos → "Identificación del animal"; cambiar uno ya
+  // informado → corrección. DrawerIdentificacion no tiene campo de motivo.
+  const actual = datosEditablesDe(animal)
+  const { cambios } = construirEdicion(actual, {
+    ...actual,
+    ...(input.crotal     !== undefined && { crotal:     input.crotal }),
+    ...(input.sexo       !== undefined && { sexo:       input.sexo }),
+    ...(input.num_hierro !== undefined && { num_hierro: input.num_hierro }),
+    ...(input.nombre     !== undefined && { nombre:     input.nombre }),
+  })
 
   const supabase = await createServerClient()
-  const { error } = await supabase
-    .from('animal')
-    .update({
-      estado_identificacion: nuevoEstado,
-      ...(input.crotal     !== undefined && { crotal:     input.crotal }),
-      ...(input.sexo       !== undefined && { sexo:       input.sexo }),
-      ...(input.num_hierro !== undefined && { num_hierro: input.num_hierro }),
-      ...(input.nombre     !== undefined && { nombre:     input.nombre }),
-    })
-    .eq('id', input.animal_id)
-  if (error) {
-    if ((error as { code?: string }).code === '23505') {
-      throw new Error(`El crotal '${input.crotal}' ya está registrado en otro animal. Los crotales deben ser únicos.`)
-    }
-    throw error
-  }
+  const { data: estado, error } = await supabase.rpc('editar_datos_animal', {
+    p_animal_id:  input.animal_id,
+    p_crotal:     input.crotal,
+    p_sexo:       input.sexo,
+    p_num_hierro: input.num_hierro,
+    p_nombre:     input.nombre,
+    p_motivo:     proponerMotivo(cambios) ?? undefined,
+  })
+  // La RPC devuelve mensajes ya comprensibles (formato 22023, crotal duplicado 23505,
+  // bloqueo por dependencia P0001): se propagan tal cual.
+  if (error) throw new Error(error.message)
 
-  return buildIdentificationStatus(datosActualizados)
+  // El estado lo decide la RPC; los criterios faltantes se derivan de los datos resultantes
+  // con las mismas reglas del dominio, para que el drawer muestre qué falta.
+  const datosActualizados = {
+    crotal: input.crotal ? normalizeCrotal(input.crotal) : animal.crotal,
+    sexo:   input.sexo ?? animal.sexo,
+  }
+  const status = buildIdentificationStatus(datosActualizados)
+  return { ...status, estado: estado ?? status.estado }
 }

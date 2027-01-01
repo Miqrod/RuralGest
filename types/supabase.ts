@@ -229,6 +229,69 @@ export type Database = {
           },
         ]
       }
+      animal_modificacion: {
+        Row: {
+          animal_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          motivo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          animal_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          motivo?: string | null
+        }
+        Update: {
+          animal_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          motivo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'animal_modificacion_animal_id_fkey'
+            columns: ['animal_id']
+            isOneToOne: false
+            referencedRelation: 'animal'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      animal_modificacion_campo: {
+        Row: {
+          campo: string
+          modificacion_id: string
+          valor_anterior: string | null
+          valor_nuevo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campo: string
+          modificacion_id: string
+          valor_anterior?: string | null
+          valor_nuevo?: string | null
+        }
+        Update: {
+          campo?: string
+          modificacion_id?: string
+          valor_anterior?: string | null
+          valor_nuevo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'animal_modificacion_campo_modificacion_id_fkey'
+            columns: ['modificacion_id']
+            isOneToOne: false
+            referencedRelation: 'animal_modificacion'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       categoria_financiera: {
         Row: {
           activo: boolean
@@ -1252,6 +1315,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _bloquear_macho: {
+        Args: {
+          p_especie: Database['public']['Enums']['especie_enum']
+          p_macho_id: string
+          p_papel: string
+        }
+        Returns: string
+      }
+      _datos_minimos_faltantes: {
+        Args: {
+          p_crotal: string
+          p_especie: Database['public']['Enums']['especie_enum']
+          p_raza_id: string
+          p_sexo: Database['public']['Enums']['sexo_enum']
+          p_tipo: string
+        }
+        Returns: string
+      }
       _resolve_animal_especie: {
         Args: { p_animal_id: string }
         Returns: Database['public']['Enums']['especie_enum']
@@ -1266,6 +1347,20 @@ export type Database = {
       cambiar_tipo_productivo: {
         Args: { p_animal_id: string; p_nuevo_tipo_productivo_id: string }
         Returns: undefined
+      }
+      editar_datos_animal: {
+        Args: {
+          p_animal_id: string
+          p_crotal?: string
+          p_fecha_nacimiento?: string
+          p_fecha_nacimiento_es_estimada?: boolean
+          p_motivo?: string
+          p_nombre?: string
+          p_num_hierro?: string
+          p_raza_id?: string
+          p_sexo?: Database['public']['Enums']['sexo_enum']
+        }
+        Returns: Database['public']['Enums']['estado_identificacion_enum']
       }
       nombre_explotacion: { Args: Record<PropertyKey, never>; Returns: string }
       registrar_aborto: {
@@ -1328,8 +1423,6 @@ export type Database = {
           p_numero_nacidos: number
           p_numero_vivos: number
           p_observaciones?: string
-          p_padre_id?: string
-          p_raza_cria_id?: string
           p_tipo_parto: Database['public']['Enums']['tipo_parto_enum']
         }
         Returns: Json

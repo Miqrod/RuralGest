@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/select'
 
 import { crotalZodField, normalizeCrotal } from '@/modules/ganadero/animales/domain/IdentificationRules'
-import { validarFechaCompra, validarTipoProductivoEntrada } from '@/modules/ganadero/animales/domain/rules'
+import { validarFechaCompra, validarTipoProductivoEntrada, datosMinimosFaltantes } from '@/modules/ganadero/animales/domain/rules'
 import { isoStringToDate } from '@/lib/format'
 import { submitEntradaCompra } from '@/app/(main)/vacuno/animales/entrada/actions'
 import type { RazaOption } from '@/modules/ganadero/animales/application/queries/listarRazas'
@@ -31,7 +31,10 @@ type InstalacionOption = Pick<InstalacionListItem, 'id' | 'nombre'>
 
 // ── Schema de validación ─────────────────────────────────────────────────────
 
-const schema = z
+// Se construye con los tipos productivos porque los datos mínimos dependen del nombre del tipo
+// elegido, que llega por props.
+function crearSchema(tiposProductivos: TipoProductivoOption[]) {
+  return z
   .object({
     // Zod v4: usa 'message' como catch-all en lugar de 'required_error'
     sexo:               z.enum(['macho', 'hembra'], { message: 'Selecciona el sexo.' }),
@@ -65,8 +68,32 @@ const schema = z
       })
     }
   })
+  // Reglas que dependen del tipo elegido. when: se evalúan aunque otros campos tengan errores, para
+  // que al enviar se marquen a la vez todos los problemas; sin él, zod omite esta comprobación
+  // hasta que el resto es válido. El RPC aplica las mismas reglas.
+  .superRefine((data, ctx) => {
+    const tipoNombre = tiposProductivos.find((t) => t.id === data.tipo_productivo_id)?.nombre
+    if (!tipoNombre) return
 
-type FormValues = z.infer<typeof schema>
+    // Coherencia sexo ↔ tipo (p. ej. macho → Reproductora) y Cría no admitida en compra. Sin sexo
+    // elegido solo se comprueba Cría: la falta de sexo ya la marca su propio campo.
+    const sexo = data.sexo === 'macho' || data.sexo === 'hembra' ? data.sexo : null
+    const errorTipo = sexo || tipoNombre === 'Cría' ? validarTipoProductivoEntrada(sexo, tipoNombre) : null
+    if (errorTipo) ctx.addIssue({ code: 'custom', message: errorTipo, path: ['tipo_productivo_id'] })
+
+    // Datos mínimos (PRD016 §5.3): en vacuno, Engorde, Reproductora y Semental exigen raza y
+    // crotal (el sexo ya es obligatorio arriba).
+    const faltan = datosMinimosFaltantes(
+      { especie: 'vacuno', sexo: null, raza_id: data.raza_id || null, crotal: data.crotal || null },
+      tipoNombre,
+    )
+    const message = `Obligatorio para comprar como ${tipoNombre}.`
+    if (faltan.includes('crotal')) ctx.addIssue({ code: 'custom', message, path: ['crotal'] })
+    if (faltan.includes('raza'))   ctx.addIssue({ code: 'custom', message, path: ['raza_id'] })
+  }, { when: () => true })
+}
+
+type FormValues = z.infer<ReturnType<typeof crearSchema>>
 
 // ── Props ────────────────────────────────────────────────────────────────────
 
@@ -83,7 +110,7 @@ export function FormEntradaCompra({ razas, tiposProductivos, instalaciones }: Pr
   const [serverError, setServerError] = useState<string | null>(null)
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(crearSchema(tiposProductivos)),
     defaultValues: {
       // String vacío: el Select queda siempre controlled (value nunca es undefined).
       // Zod rechaza '' en el enum al hacer submit, mostrando el mensaje de error correcto.
@@ -104,17 +131,16 @@ export function FormEntradaCompra({ razas, tiposProductivos, instalaciones }: Pr
   // Fecha de nacimiento indicada (real o estimada): límite inferior de la fecha de compra
   const fechaNac = form.watch('fecha_nac')
 
+  // Tipo elegido: decide si raza y crotal son obligatorios (PRD016 §5.3). En vacuno, Engorde,
+  // Reproductora y Semental los exigen; Recría no. El asterisco de la etiqueta lo refleja.
+  const tipoId = form.watch('tipo_productivo_id')
+  const tipoElegido = tiposProductivos.find((t) => t.id === tipoId)?.nombre
+  const exigeDatosMinimos = tipoElegido
+    ? datosMinimosFaltantes({ especie: 'vacuno', sexo: null, raza_id: null, crotal: null }, tipoElegido).length > 0
+    : false
+
   async function onSubmit(values: FormValues) {
     setServerError(null)
-
-    // Coherencia sexo ↔ tipo (p.ej. macho → Reproductora). No va en el schema zod porque
-    // necesita el nombre del tipo, que llega por props. El RPC aplica la misma regla.
-    const tipoNombre = tiposProductivos.find((t) => t.id === values.tipo_productivo_id)?.nombre
-    const errorTipo = tipoNombre ? validarTipoProductivoEntrada(values.sexo, tipoNombre) : null
-    if (errorTipo) {
-      form.setError('tipo_productivo_id', { message: errorTipo })
-      return
-    }
 
     // Construimos el input de dominio a partir del estado del formulario.
     // Solo se incluye un campo de fecha de nacimiento, nunca ambos.
@@ -150,7 +176,7 @@ export function FormEntradaCompra({ razas, tiposProductivos, instalaciones }: Pr
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <Controller name="crotal" control={form.control} render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={field.name}>Crotal</FieldLabel>
+              <FieldLabel htmlFor={field.name}>{exigeDatosMinimos ? 'Crotal *' : 'Crotal'}</FieldLabel>
               <Input {...field} onChange={(e) => field.onChange(normalizeCrotal(e.target.value))} id={field.name} placeholder="ES001234567890" aria-invalid={fieldState.invalid} />
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
@@ -220,7 +246,7 @@ export function FormEntradaCompra({ razas, tiposProductivos, instalaciones }: Pr
 
           <Controller name="raza_id" control={form.control} render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
-              <FieldLabel>Raza</FieldLabel>
+              <FieldLabel>{exigeDatosMinimos ? 'Raza *' : 'Raza'}</FieldLabel>
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger className="w-full" aria-invalid={fieldState.invalid}>
                   <SelectValue>

@@ -713,3 +713,33 @@ UPDATE explotacion
 SET nombre   = 'Hermanos Rodríguez',
     latitud  = 40.91874,
     longitud = -6.198609;
+
+-- =============================================================================
+-- Fecha de entrada de los animales del seed
+--
+-- Los animales del seed se insertan directamente (sin registrar_compra_animal ni registrar_parto),
+-- así que no reciben fecha_entrada, y el backfill de la migración 20260819000000 no les afecta
+-- porque el seed se carga después de las migraciones. En los datos reales siempre existe:
+-- la guardan la compra y el parto. Sin ella no se prueban las validaciones que la usan (fecha de
+-- nacimiento en la edición de datos, fecha de salida, reubicación).
+--
+-- Mismo criterio que el backfill:
+--   · nacidos en la explotación: fecha_entrada = fecha de nacimiento;
+--   · comprados: una fecha de compra verosímil (un año después del nacimiento), nunca anterior
+--     al nacimiento ni posterior a su primer hecho registrado. Va al final del seed para tener
+--     en cuenta todos sus eventos.
+-- =============================================================================
+UPDATE animal
+SET    fecha_entrada = fecha_nacimiento
+WHERE  origen = 'interno' AND fecha_entrada IS NULL AND fecha_nacimiento IS NOT NULL;
+
+UPDATE animal a
+SET    fecha_entrada = GREATEST(
+         COALESCE(a.fecha_nacimiento, a.fecha_nacimiento_estimada),
+         LEAST(
+           COALESCE(a.fecha_nacimiento, a.fecha_nacimiento_estimada) + INTERVAL '1 year',
+           COALESCE((SELECT min(e.fecha) FROM evento_animales ea JOIN eventos e ON e.id = ea.evento_id
+                     WHERE ea.animal_id = a.id), 'infinity'::DATE)
+         )
+       )::DATE
+WHERE  a.origen = 'compra' AND a.fecha_entrada IS NULL;

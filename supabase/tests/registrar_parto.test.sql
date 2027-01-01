@@ -21,7 +21,7 @@ SELECT plan(6);
 CREATE FUNCTION pg_temp.cubierta(p_crotal TEXT) RETURNS UUID LANGUAGE plpgsql AS $$
 DECLARE v_animal UUID; v_ciclo UUID;
 BEGIN
-  v_animal := registrar_compra_animal(
+  v_animal := registrar_compra_animal(p_raza_id := (SELECT id FROM raza WHERE nombre = 'Morucha'),
     p_especie            := 'vacuno',
     p_sexo               := 'hembra',
     p_tipo_productivo_id := (SELECT id FROM tipo_productivo WHERE nombre = 'Reproductora' AND especie = 'vacuno'),
@@ -39,10 +39,10 @@ $$;
 
 CREATE TEMP TABLE fx (clave TEXT PRIMARY KEY, id UUID);
 INSERT INTO fx VALUES
-  ('sin_vivos', pg_temp.cubierta('TEST-PARTO-0VIVOS')),
-  ('con_vivos', pg_temp.cubierta('TEST-PARTO-1VIVO')),
-  ('fecha',     pg_temp.cubierta('TEST-PARTO-FECHA')),
-  ('resultado', pg_temp.cubierta('TEST-PARTO-RESULTADO'));
+  ('sin_vivos', pg_temp.cubierta('ES991000000001')),
+  ('con_vivos', pg_temp.cubierta('ES991000000002')),
+  ('fecha',     pg_temp.cubierta('ES991000000003')),
+  ('resultado', pg_temp.cubierta('ES991000000004'));
 CREATE FUNCTION pg_temp.fx(p TEXT) RETURNS UUID LANGUAGE sql AS $$ SELECT id FROM fx WHERE clave = p $$;
 
 -- ── 0 crías vivas: ciclo cerrado en la fecha del parto ────────────────────────

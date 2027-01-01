@@ -12,6 +12,11 @@ import { SeccionAcciones } from '@/modules/ganadero/animales/ui/ficha/SeccionAcc
 import { SeccionEventos } from '@/modules/ganadero/animales/ui/ficha/SeccionEventos'
 import { SeccionUsoProductivo } from '@/modules/ganadero/animales/ui/ficha/SeccionUsoProductivo'
 import { AccionIdentificar } from '@/modules/ganadero/animales/ui/identificacion/AccionIdentificar'
+import { AccionesDatosAnimal } from '@/modules/ganadero/animales/ui/ficha/AccionesDatosAnimal'
+import { DatosAnimalProvider } from '@/modules/ganadero/animales/ui/ficha/DatosAnimalProvider'
+import { getContextoEdicion } from '@/modules/ganadero/animales/application/queries/getContextoEdicion'
+import { getHistoricoModificaciones } from '@/modules/ganadero/animales/application/queries/getHistoricoModificaciones'
+import { listarRazas } from '@/modules/ganadero/animales/application/queries/listarRazas'
 import { SeccionHistorialReproductivo } from '@/modules/ganadero/reproductivo/ui/SeccionHistorialReproductivo'
 import { SeccionCriasDependientes } from '@/modules/ganadero/reproductivo/ui/SeccionCriasDependientes'
 import { getCicloAbiertoParaFicha } from '@/modules/ganadero/reproductivo/application/queries/getCicloAbiertoParaFicha'
@@ -99,10 +104,30 @@ export default async function AnimalDetailPage({ params }: Props) {
     return getHistorialUbicacionesAnimal(id)
   }
 
+  // Server action inline — datos del drawer "Datos del animal" (PRD016): valores actuales,
+  // dependencias que bloquean campos, razas e histórico. Se ejecuta al abrir el drawer.
+  const especie = animal.especie
+  async function fetchDatosEdicion() {
+    'use server'
+    const [contexto, historico, razas] = await Promise.all([
+      getContextoEdicion(id),
+      getHistoricoModificaciones(id),
+      listarRazas(especie),
+    ])
+    return { ...contexto, historico, razas }
+  }
+
   return (
     <PageContainer>
+      {/* Drawer "Datos del animal" compartido: lo abren los botones del título y, cuando faltan
+          datos, el cambio de tipo productivo ("Completar datos"). */}
+      <DatosAnimalProvider animalId={animal.id} fetchDatos={fetchDatosEdicion}>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-world">Ficha detalle animal</h1>
+        {/* Título + acciones sobre los datos generales del animal (PRD016) */}
+        <div className="flex items-center gap-5">
+          <h1 className="text-2xl font-bold text-world">Ficha detalle animal</h1>
+          <AccionesDatosAnimal />
+        </div>
         <Link
           href="/vacuno/animales"
           className="inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink transition-colors"
@@ -188,6 +213,7 @@ export default async function AnimalDetailPage({ params }: Props) {
         )}
         <SeccionEventos animalId={animal.id} />
       </AnimatedPageContent>
+      </DatosAnimalProvider>
     </PageContainer>
   )
 }

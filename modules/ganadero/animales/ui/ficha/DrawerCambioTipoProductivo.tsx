@@ -21,13 +21,22 @@ import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
 import { submitCambiarTipoProductivo } from '@/app/(main)/vacuno/animales/[id]/actions'
 import type { TipoProductivoOption } from '@/modules/ganadero/animales/application/queries/listarTiposProductivos'
-import type { EstadoReproductivo, Sexo } from '@/modules/ganadero/shared/domain/types'
+import type { Especie, EstadoReproductivo, Sexo } from '@/modules/ganadero/shared/domain/types'
 import type { UUID } from '@/modules/shared/types'
-import { validarTipoProductivoDestino, getMensajeCambioTipoProductivo } from '@/modules/ganadero/animales/domain/rules'
+import {
+  validarTipoProductivoDestino,
+  getMensajeCambioTipoProductivo,
+  datosMinimosFaltantes,
+  formatearDatosFaltantes,
+} from '@/modules/ganadero/animales/domain/rules'
+import { useDatosAnimal } from './DatosAnimalProvider'
 
 interface Props {
   animalId:           UUID
+  especie:            Especie
   sexo:               Sexo
+  razaId:             UUID | null
+  crotal:             string | null
   tipoActualNombre:   string | null
   estadoReproductivo: EstadoReproductivo | null
   tiposDisponibles:   TipoProductivoOption[]
@@ -37,7 +46,10 @@ interface Props {
 
 export function DrawerCambioTipoProductivo({
   animalId,
+  especie,
   sexo,
+  razaId,
+  crotal,
   tipoActualNombre,
   estadoReproductivo,
   tiposDisponibles,
@@ -45,6 +57,7 @@ export function DrawerCambioTipoProductivo({
   onOpenChange,
 }: Props) {
   const router = useRouter()
+  const { abrir: abrirDatosAnimal, cargando: cargandoDatos } = useDatosAnimal()
   const [pending, startTransition] = useTransition()
 
   const [nuevoTipoId, setNuevoTipoId] = useState<string>('')
@@ -59,6 +72,14 @@ export function DrawerCambioTipoProductivo({
   // puede elegir otro tipo. El RPC aplica la misma regla como red de seguridad.
   const errorDestino      = tipoNuevoNombre ? validarTipoProductivoDestino(sexo, tipoNuevoNombre) : null
 
+  // Datos mínimos del tipo destino (PRD016 §5.3): en vacuno, Engorde, Reproductora y Semental
+  // exigen sexo, raza y crotal. Se avisa antes de confirmar, con el mismo texto que la RPC, y se
+  // ofrece completarlos en "Editar datos". Solo si el destino es válido: si el sexo no encaja,
+  // manda el error de destino.
+  const faltan = tipoNuevoNombre && !errorDestino
+    ? datosMinimosFaltantes({ especie, sexo, raza_id: razaId, crotal }, tipoNuevoNombre)
+    : []
+
   const esSalidaDeReproductora = tipoActualNombre === 'Reproductora' && tipoNuevoNombre !== 'Reproductora'
   const requiereConfirmacion   = esSalidaDeReproductora && estadoReproductivo === 'cubierta'
 
@@ -66,6 +87,13 @@ export function DrawerCambioTipoProductivo({
     setNuevoTipoId('')
     setConfirmadoCierre(false)
     onOpenChange(false)
+  }
+
+  // Cierra este drawer y abre "Editar datos". No se apilan dos drawers: tras guardar, la ficha se
+  // refresca y el usuario vuelve a abrir el cambio de tipo con los datos ya completos.
+  function handleCompletarDatos() {
+    handleClose()
+    abrirDatosAnimal('editar', { trasOtroDrawer: true })
   }
 
   function handleConfirmar() {
@@ -136,6 +164,18 @@ export function DrawerCambioTipoProductivo({
                 </p>
               )}
 
+              {/* Faltan datos mínimos del tipo destino: impide confirmar y ofrece completarlos */}
+              {faltan.length > 0 && (
+                <div className="flex flex-col items-start gap-2.5 text-sm text-alert bg-alert-soft rounded-md px-3 py-2.5">
+                  <p>
+                    Para cambiar el tipo productivo a {tipoNuevoNombre} falta: {formatearDatosFaltantes(faltan)}.
+                  </p>
+                  <Button size="sm" variant="outline" onClick={handleCompletarDatos} disabled={cargandoDatos}>
+                    Completar datos
+                  </Button>
+                </div>
+              )}
+
               {/* Aviso contextual: vacía o cubierta */}
               {mensaje && !errorDestino && (
                 <p className="text-sm text-warning bg-warning-soft rounded-md px-3 py-2.5">
@@ -174,7 +214,7 @@ export function DrawerCambioTipoProductivo({
               </Button>
               <Button
                 onClick={handleConfirmar}
-                disabled={!nuevoTipoId || pending || !!errorDestino || (requiereConfirmacion && !confirmadoCierre)}
+                disabled={!nuevoTipoId || pending || !!errorDestino || faltan.length > 0 || (requiereConfirmacion && !confirmadoCierre)}
               >
                 {pending ? 'Guardando…' : 'Confirmar cambio'}
               </Button>
