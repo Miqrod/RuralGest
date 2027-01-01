@@ -8,7 +8,7 @@ import {
   type DatosEditables,
 } from '@/modules/ganadero/animales/domain/EdicionDatosRules'
 import { normalizeCrotal, isValidCrotalFormat } from '@/modules/ganadero/animales/domain/IdentificationRules'
-import { datosMinimosFaltantes } from '@/modules/ganadero/animales/domain/rules'
+import { datosMinimosFaltantes, formatearDatosFaltantes } from '@/modules/ganadero/animales/domain/rules'
 import { presentarModificaciones, razasReferenciadas } from '@/modules/ganadero/animales/domain/historicoModificaciones'
 
 // =============================================================================
@@ -209,6 +209,13 @@ describe('EVAL: Datos mínimos por tipo productivo (vacuno)', () => {
 
   it('porcino: sin exigencias de crotal ni raza (pendiente de definir)', () => {
     expect(datosMinimosFaltantes({ ...animal, especie: 'porcino' }, 'Reproductora')).toEqual([])
+  })
+
+  it('el texto de lo que falta coincide con el de la RPC ("raza y crotal")', () => {
+    expect(formatearDatosFaltantes([])).toBe('')
+    expect(formatearDatosFaltantes(['crotal'])).toBe('crotal')
+    expect(formatearDatosFaltantes(['raza', 'crotal'])).toBe('raza y crotal')
+    expect(formatearDatosFaltantes(['sexo', 'raza', 'crotal'])).toBe('sexo, raza y crotal')
   })
 })
 

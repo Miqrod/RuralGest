@@ -50,6 +50,9 @@ interface Props {
   onPestana:   (p: PestanaDatos) => void
   open:        boolean
   onOpenChange: (open: boolean) => void
+  // Entrada más pausada (500 ms en lugar de 200 ms), para cuando se abre justo después de cerrar
+  // otro drawer ("Completar datos"): evita que el cambio de uno a otro resulte brusco.
+  entradaSuave?: boolean
 }
 
 // ── Formulario ────────────────────────────────────────────────────────────────
@@ -144,6 +147,7 @@ function Segmentado<T extends string>({
 
 export function DrawerDatosAnimal({
   animalId, contexto, datos, razas, razaActual, historico, pestana, onPestana, open, onOpenChange,
+  entradaSuave = false,
 }: Props) {
   const router = useRouter()
   const reglas = useMemo(() => evaluarEdicionDatos(contexto), [contexto])
@@ -206,7 +210,7 @@ export function DrawerDatosAnimal({
 
   return (
     <Sheet open={open} onOpenChange={(o) => (o ? onOpenChange(true) : cerrar())}>
-      <SheetContent>
+      <SheetContent className={entradaSuave ? 'data-open:duration-500 data-open:ease-out' : undefined}>
         <SheetHeader>
           <SheetTitle>Datos del animal</SheetTitle>
         </SheetHeader>

@@ -65,7 +65,10 @@ export function SeccionUsoProductivo({ animal, tiposDisponibles }: Props) {
       {puedeEditar && (
         <DrawerCambioTipoProductivo
           animalId={animal.id}
+          especie={animal.especie}
           sexo={animal.sexo}
+          razaId={animal.raza_id}
+          crotal={animal.crotal}
           tipoActualNombre={animal.tipo_productivo_nombre}
           estadoReproductivo={animal.estado_reproductivo}
           tiposDisponibles={opciones}

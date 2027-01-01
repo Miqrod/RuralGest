@@ -84,7 +84,7 @@ export function validarTipoProductivoEntrada(sexo: Sexo, tipoNombre: string): st
 // (validarSexoParaTipo); crotal y raza quedan pendientes de definir.
 // Devuelve los datos que faltan (vacío si el animal puede pasar al tipo). Que el sexo sea el
 // correcto para el tipo lo comprueba validarTipoProductivoDestino / validarTipoProductivoEntrada.
-// La aplicarán las RPC cambiar_tipo_productivo y registrar_compra_animal (PRD016, entrega B).
+// La aplican también las RPC cambiar_tipo_productivo y registrar_compra_animal (PRD016, entrega B).
 export type DatoMinimo = 'sexo' | 'raza' | 'crotal'
 
 export function datosMinimosFaltantes(
@@ -99,6 +99,14 @@ export function datosMinimosFaltantes(
   if (!animal.raza_id) faltan.push('raza')
   if (!animal.crotal) faltan.push('crotal')
   return faltan
+}
+
+// Lista de datos que faltan en lenguaje natural: ['raza', 'crotal'] → "raza y crotal".
+// Mismo texto que _datos_minimos_faltantes en la base de datos, para que el aviso de la interfaz
+// y el mensaje de la RPC digan exactamente lo mismo.
+export function formatearDatosFaltantes(faltan: DatoMinimo[]): string {
+  if (faltan.length <= 1) return faltan.join('')
+  return `${faltan.slice(0, -1).join(', ')} y ${faltan[faltan.length - 1]}`
 }
 
 export function assertFechaNacimientoPresente(

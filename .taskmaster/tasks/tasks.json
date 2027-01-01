@@ -1619,11 +1619,12 @@
           "300",
           "305"
         ],
-        "status": "pending",
-        "subtasks": []
+        "status": "done",
+        "subtasks": [],
+        "updatedAt": "2027-01-01T20:25:00.242Z"
       },
       {
-        "status": "pending",
+        "status": "done",
         "priority": "high",
         "subtasks": [],
         "id": "307",
@@ -1634,7 +1635,8 @@
         "dependencies": [
           "303",
           "306"
-        ]
+        ],
+        "updatedAt": "2027-01-01T23:39:11.533Z"
       },
       {
         "status": "pending",
@@ -1669,9 +1671,9 @@
     ],
     "metadata": {
       "version": "1.0.0",
-      "lastModified": "2026-12-31T17:47:37.595Z",
+      "lastModified": "2027-01-01T23:39:11.533Z",
       "taskCount": 123,
-      "completedCount": 76,
+      "completedCount": 78,
       "tags": [
         "master"
       ]

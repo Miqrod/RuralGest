@@ -13,6 +13,7 @@ import { SeccionEventos } from '@/modules/ganadero/animales/ui/ficha/SeccionEven
 import { SeccionUsoProductivo } from '@/modules/ganadero/animales/ui/ficha/SeccionUsoProductivo'
 import { AccionIdentificar } from '@/modules/ganadero/animales/ui/identificacion/AccionIdentificar'
 import { AccionesDatosAnimal } from '@/modules/ganadero/animales/ui/ficha/AccionesDatosAnimal'
+import { DatosAnimalProvider } from '@/modules/ganadero/animales/ui/ficha/DatosAnimalProvider'
 import { getContextoEdicion } from '@/modules/ganadero/animales/application/queries/getContextoEdicion'
 import { getHistoricoModificaciones } from '@/modules/ganadero/animales/application/queries/getHistoricoModificaciones'
 import { listarRazas } from '@/modules/ganadero/animales/application/queries/listarRazas'
@@ -118,11 +119,14 @@ export default async function AnimalDetailPage({ params }: Props) {
 
   return (
     <PageContainer>
+      {/* Drawer "Datos del animal" compartido: lo abren los botones del título y, cuando faltan
+          datos, el cambio de tipo productivo ("Completar datos"). */}
+      <DatosAnimalProvider animalId={animal.id} fetchDatos={fetchDatosEdicion}>
       <div className="flex items-center justify-between mb-6">
         {/* Título + acciones sobre los datos generales del animal (PRD016) */}
         <div className="flex items-center gap-5">
           <h1 className="text-2xl font-bold text-world">Ficha detalle animal</h1>
-          <AccionesDatosAnimal animalId={animal.id} fetchDatos={fetchDatosEdicion} />
+          <AccionesDatosAnimal />
         </div>
         <Link
           href="/vacuno/animales"
@@ -209,6 +213,7 @@ export default async function AnimalDetailPage({ params }: Props) {
         )}
         <SeccionEventos animalId={animal.id} />
       </AnimatedPageContent>
+      </DatosAnimalProvider>
     </PageContainer>
   )
 }
